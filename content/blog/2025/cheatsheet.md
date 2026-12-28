@@ -41,7 +41,7 @@ Personal Cheatsheet for the programs that I use the most.
 |   Command   | Description          |
 | :---------: | -------------------- |
 |    cmd+t    | New tab              |
-|    cmd+w    | Close tab            |
+|    cmd+w    | Close split or tab   |
 |  cmd+[1~8]  | Jump to another tab  |
 |    cmd+9    | Jump to the last tab |
 | cmd+shift+[ | Previous tab         |
@@ -70,32 +70,83 @@ ghostty +list-keybinds
 
 ---
 
-### Issues
+## Rex Terminal
 
-**Issues with Ghostty Tabs and quick Terminal while using Aerospace,
-for both to work correctly:**
-
-The fix is to set the Ghostty Terminal in aerospace to floating,
-Then once you open Ghostty hit
+### Rex config location
 
 ```bash
-Alt+Shift+;
+~/.config/rex/init.lua
 ```
-
-to enter config mode followed by **f**.
-
-This will now "unfloat" the Ghostty Terminal.
-Doing this will also fix the Tabs issues with aerospace.
 
 ---
 
-## Aerospace
+### Shortcuts
+
+#### "Prefix (same as tmux)"
+
+|        Command         | Description                                              |
+| :--------------------: | -------------------------------------------------------- |
+|     Ctrl+space=>\|     | Split pane right                                         |
+|     Ctrl+space=>-      | Split pane down                                          |
+| Ctrl+space=>[h,j,k,l]  | Resize pane left/down/up/right                           |
+|     Ctrl+space=>m      | Zoom pane                                                |
+|     Ctrl+space=>x      | Close pane                                               |
+|     Ctrl+space=>g      | New tab                                                  |
+|     Ctrl+space=>r      | Reload config                                            |
+|   Ctrl+space=>Ctrl+r   | Repeat mode: keep pressing h/j/k/l/m, Esc to exit        |
+| Ctrl+space=>Ctrl+space | Send Ctrl+space to the program in the pane, such as tmux |
+
+#### "Modes"
+
+Press the mode key, then one of its keys. Enter or Esc goes back to normal.
+
+| Command | Description                             |
+| :-----: | --------------------------------------- |
+|  Ctrl+p | Pane mode                               |
+|  Ctrl+t | Tab mode                                |
+|  Ctrl+n | Resize mode                             |
+|  Ctrl+h | Move mode                               |
+|  Ctrl+b | Tmux mode                               |
+|  Ctrl+g | Lock or unlock (keys go to the program) |
+
+#### "Inside a mode"
+
+|      Command      | Description                   |
+| :---------------: | ----------------------------- |
+| Ctrl+p=>[h,j,k,l] | Focus pane left/down/up/right |
+|     Ctrl+p=>n     | New pane                      |
+|     Ctrl+p=>d     | Split pane down               |
+|     Ctrl+p=>r     | Split pane right              |
+|     Ctrl+p=>f     | Zoom pane                     |
+|     Ctrl+p=>x     | Close pane                    |
+|   Ctrl+t=>[h,l]   | Previous/next tab             |
+|   Ctrl+t=>[1~9]   | Jump to tab                   |
+|     Ctrl+t=>n     | New tab                       |
+|     Ctrl+t=>r     | Rename tab                    |
+|     Ctrl+t=>b     | Move pane to a new tab        |
+|     Ctrl+t=>x     | Close tab                     |
+| Ctrl+n=>[h,j,k,l] | Resize pane                   |
+| Ctrl+h=>[h,j,k,l] | Move pane                     |
+
+#### "Tabs"
+
+| Command | Description       |
+| :-----: | ----------------- |
+|  Alt+i  | Move tab backward |
+|  Alt+o  | Move tab forward  |
+
+---
+
+## OmniWM
 
 ### Config location
 
 ```bash
-~/.config/aerospace/aerospace.toml
+~/.config/omniwm/settings.luau
+~/.config/omniwm/init.luau
 ```
+
+[**OmniWM on GitHub**](https://github.com/OmniNull/OmniWM)
 
 ---
 
@@ -103,21 +154,27 @@ Doing this will also fix the Tabs issues with aerospace.
 
 #### "Navigation"
 
-|       Command        | Description                      |
-| :------------------: | -------------------------------- |
-| alt-number or letter | Changing to different workspaces |
-|        alt-h         | 'focus left'                     |
-|        alt-j         | 'focus down'                     |
-|        alt-k         | 'focus up'                       |
-|        alt-l         | 'focus right'                    |
-|       alt-tab        | 'navigate through apps'          |
+|         Command         | Description                         |
+| :---------------------: | ----------------------------------- |
+|   alt-number or letter  | Switch to workspace                 |
+| alt-[h,j,k,l] or arrows | Focus left/down/up/right            |
+|      ctrl-alt-[1~9]     | Focus column by number              |
+|    alt-home / alt-end   | Focus first/last column             |
+|         alt-tab         | Window switcher (all workspaces)    |
+|         cmd-tab         | Window switcher (current workspace) |
+|       ctrl-alt-tab      | Go to the last workspace            |
+|       ctrl-cmd-tab      | Focus next monitor                  |
+|        ctrl-cmd-`       | Focus last monitor                  |
+|       alt-shift-o       | Overview                            |
 
 #### "Workspaces"
 
 |  Command  | Description      |
 | :-------: | ---------------- |
-| alt-[1~5] | Top Monitor      |
-| alt-[6~9] | Bottom Monitor   |
+| alt-[1~4] | Main monitor     |
+| alt-[5~7] | Second monitor   |
+| alt-[8~9] | Third monitor    |
+|   alt-a   | AI apps          |
 |   alt-b   | Browsers         |
 |   alt-c   | Chat             |
 |   alt-e   | Finder           |
@@ -126,26 +183,50 @@ Doing this will also fix the Tabs issues with aerospace.
 |   alt-p   | iPhone Mirroring |
 |   alt-t   | Terminal         |
 
-#### "Layout"
+#### "Moving windows"
 
-|               Command                | Description                            |
-| :----------------------------------: | -------------------------------------- |
-|              alt-slash               | 'layout tiles horizontal vertical'     |
-|              alt-comma               | 'layout accordion horizontal vertical' |
-|             alt-shift-h              | 'move App left'                        |
-|             alt-shift-j              | 'move App down'                        |
-|             alt-shift-k              | 'move App up'                          |
-|             alt-shift-l              | 'move App right'                       |
-| alt-shift-workspace number or letter | 'move App to another workspace'        |
+|            Command             | Description                              |
+| :----------------------------: | ---------------------------------------- |
+|   alt-shift-number or letter   | Move window to workspace                 |
+| alt-shift-[h,j,k,l] or arrows  | Move window left/down/up/right           |
+|   ctrl-alt-shift-left/right    | Move column left/right                   |
+|  ctrl-alt-home / ctrl-alt-end  | Move column to first/last                |
+|     ctrl-alt-shift-up/down     | Move window to the workspace above/below |
+| ctrl-alt-shift-pageup/pagedown | Move column to the workspace above/below |
+
+#### "Layout and size"
+
+|           Command           | Description                          |
+| :-------------------------: | ------------------------------------ |
+|          alt-enter          | Toggle fullscreen                    |
+|         alt-shift-f         | Toggle full-width column             |
+|          ctrl-alt-f         | Expand column to the available width |
+|        alt-. / alt-,        | Next/previous column width           |
+|        alt-- / alt-=        | Shrink/grow column width             |
+|  alt-shift-- / alt-shift-=  | Shrink/grow window height            |
+|          ctrl-alt-r         | Reset window height                  |
+| alt-cmd-z / alt-shift-cmd-z | Undo/redo                            |
+
+#### "Tools"
+
+|    Command     | Description                  |
+| :------------: | ---------------------------- |
+| ctrl-alt-space | Command palette              |
+|     alt-`      | Drop-down terminal (Ghostty) |
+|   ctrl-alt-m   | Open the app's menu anywhere |
+|  alt-shift-r   | Raise all floating windows   |
 
 #### "Service Mode"
 
-|             Command              | Description                           |
-| :------------------------------: | ------------------------------------- |
-|       alt-shift-semicolon        | 'mode service'                        |
-|    alt-shift-semicolon => esc    | 'reload config'                       |
-|     alt-shift-semicolon => f     | 'change layout to floating or tiling' |
-| alt-shift-semicolon => backspace | 'close all windows but current'       |
+|         Command          | Description                              |
+| :----------------------: | ---------------------------------------- |
+|       alt-shift-;        | Enter service mode                       |
+|     alt-shift-; => f     | Toggle floating                          |
+|     alt-shift-; => r     | Balance sizes                            |
+|     alt-shift-; => t     | Toggle tabbed column                     |
+|     alt-shift-; => l     | Switch layout                            |
+| alt-shift-; => backspace | Close the other windows on the workspace |
+|    alt-shift-; => esc    | Cancel                                   |
 
 ---
 
@@ -175,8 +256,8 @@ Doing this will also fix the Tabs issues with aerospace.
 |    J    | Seek down 5 units in the preview                |
 |  g=>g   | Move cursor to the top                          |
 |    G    | Move cursor to the bottom                       |
-|    z    | Jump to directory using zoxide                  |
-|    Z    | Jump to a directory or reveal a file using fzf  |
+|    z    | Jump to a file or directory using fzf           |
+|    Z    | Jump to a directory using zoxide                |
 
 #### "Selection"
 
@@ -261,6 +342,7 @@ Doing this will also fix the Tabs issues with aerospace.
 | **Command** | **Description**            |
 | :---------: | -------------------------- |
 |    Space    | Leader key                 |
+|     jj      | Exit insert mode           |
 |  space+bb   | Switch to other buffer     |
 |  space+bd   | Delete buffer              |
 |  space+bo   | Delete Other Buffers       |
@@ -306,8 +388,7 @@ Doing this will also fix the Tabs issues with aerospace.
 |  space+fp   | Projects                            |
 |  space+fr   | Recent                              |
 |  space+fR   | Recent (cwd)                        |
-|  space+gc   | Git Log                             |
-|  space+gd   | Git Diff (hunks)                    |
+|  space+gD   | Git Diff (origin)                   |
 |  space+gs   | Git Status                          |
 |  space+gS   | Git Stash                           |
 |   space+n   | Notification History                |
@@ -360,8 +441,7 @@ Doing this will also fix the Tabs issues with aerospace.
 |  space+cA   | Source Action              |
 |     ]]      | Next Reference             |
 |     [[      | Prev Reference             |
-|     a-n     | Next Reference             |
-|     a-p     | Prev Reference             |
+|  space+ul   | Toggle lsp_lines           |
 
 ##### "bufferline.nvim"
 
@@ -396,7 +476,6 @@ Doing this will also fix the Tabs issues with aerospace.
 | **Command** | **Description**  |
 | :---------: | ---------------- |
 |  space+gg   | Open lazygit     |
-|  space+gc   | Commits          |
 |  space+gl   | Git Log          |
 |  space+gs   | Git Status       |
 |  space+gb   | Git Blame Line   |
@@ -406,7 +485,7 @@ Doing this will also fix the Tabs issues with aerospace.
 
 | **Command** | **Description**               |
 | :---------: | ----------------------------- |
-|     z+=     | Spelling suggestions          |
+|     z=      | Spelling suggestions          |
 |     ]s      | Go to next spelling error     |
 |     [s      | Go to previous spelling error |
 
@@ -423,6 +502,21 @@ Doing this will also fix the Tabs issues with aerospace.
 |  space+gw   | List Git Worktrees  |
 |  space+gW   | Create Git Worktree |
 |  space+gd   | Delete Git Worktree |
+
+##### "opencode.nvim"
+
+| **Command**  | **Description**        |
+| :----------: | ---------------------- |
+|   space+oa   | Ask about this         |
+|   space+o+   | Add this to the prompt |
+|   space+os   | Select prompt          |
+|   space+ot   | Toggle opencode        |
+|   space+oc   | Select command         |
+|   space+on   | New session            |
+|   space+oi   | Interrupt session      |
+|   space+oA   | Cycle agent            |
+| Ctrl+Shift+u | Scroll messages up     |
+| Ctrl+Shift+d | Scroll messages down   |
 
 #### "Vim/Neovim"
 
@@ -624,21 +718,28 @@ Doing this will also fix the Tabs issues with aerospace.
 
 ### Shortcuts
 
+Rex uses the same prefix, so inside Rex press Ctrl+space twice to reach tmux.
+
 #### General
 
 | **Command** | **Description** |
 | :---------: | --------------- |
 | Ctrl+space=>d | Detach from session |
-| Ctrl+space=>f | Sessionx Session Manager |
-| Ctrl+space=>s | Sesh Session Manager |
-| Ctrl+space=>s | Show all sessions |
+| Ctrl+space=>f | Sesh Session Manager |
+| Ctrl+space=>s | Sessionx Session Manager |
+| Ctrl+space=>L | Last session |
+| Ctrl+space=>9 | Root session of the current project |
+| Ctrl+space=>R | Pick a session within the current root |
+| Ctrl+space=>g | Open lazygit in a new window |
+| Ctrl+space=>p | Toggle floating pane (Floax) |
+| Ctrl+space=>P | Floax menu |
 | Ctrl+space=>w | Session and Window Preview |
 | Ctrl+space=>( | Move to previous session |
 | Ctrl+space=>) | Move to Next session |
 | Ctrl+space=>c | Create Window |
 | Ctrl+space=>w | List Windows |
 | Ctrl+space=>n | Next Window |
-| Ctrl+space=>0~9 | Switch/select window by number |
+| Ctrl+space=>1~8 | Switch/select window by number |
 | Ctrl+space=>[ | Enter vi mode |
 
 #### Panes and Navigation
@@ -656,6 +757,7 @@ Doing this will also fix the Tabs issues with aerospace.
 | Ctrl+space=>k  | Resize pane Up              |
 | Ctrl+space=>l  | Resize pane Right           |
 | Ctrl+space=>m  | Focus on one pane           |
+| Ctrl+space=>x  | Close pane                  |
 
 #### Config
 
@@ -677,13 +779,13 @@ Doing this will also fix the Tabs issues with aerospace.
 | **Command**  | **Description**           |
 | :----------: | ------------------------- |
 | Option+Cmd+c | Toggle Compact Mode       |
-| Option+Cmd+t | New tab                   |
-| Option+Cmd+n | New Window                |
-| Option+Cmd+w | Close Tab                 |
+|    Cmd+t     | New tab                   |
+|    Cmd+n     | New Window                |
+|    Cmd+w     | Close Tab                 |
 |    Cmd+r     | Reload page               |
 | Shift+Cmd+h  | Go to history             |
 |    Cmd+k     | Focus Search              |
-| Option+Cmd+f | Find on Page              |
+|    Cmd+f     | Find on Page              |
 |    Cmd+d     | Bookmark this page        |
 | Shift+Cmd+c  | Copy current URL          |
 |    Ctrl+x    | Toggle AI Chatbot Sidebar |
@@ -774,6 +876,9 @@ Doing this will also fix the Tabs issues with aerospace.
 | reload | "source ~/.zshrc" |
 | brewup | "brew update && brew upgrade && brew doctor && brew cleanup" |
 | y | Yazi but also changes you to that directory when you quit |
-| Esc+s | fzf prompt to connect to tmux session using sesh |
+| mcd | Create a folder and change into it |
+| killps | Kill all processes that match a name |
+| ? | Search DuckDuckGo in the terminal with w3m |
+| Alt+s or Esc+s | fzf prompt to connect to tmux session using sesh |
 
 ---
