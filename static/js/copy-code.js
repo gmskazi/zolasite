@@ -3,6 +3,8 @@
   document.querySelectorAll(".content pre:not(.lab pre)").forEach(function (pre) {
     const wrapper = document.createElement("div");
     wrapper.className = "code";
+    // The wrapper takes the place of the block in its section's layout.
+    if ("wide" in pre.dataset) wrapper.dataset.wide = "";
     pre.replaceWith(wrapper);
     wrapper.appendChild(pre);
 

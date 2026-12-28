@@ -8,40 +8,70 @@ The site is a keyboard. The blog is mostly about terminal tools and the shortcut
 workbench: a working keyboard as wide as the screen, with every action printed on its key. Everything else borrows from
 it: posts, tags and topics are keycaps, and code sits on the same dark panel as the shortcuts below the keyboard.
 
-The keyboard is the loud part. Everything around it stays quiet: plain text on a flat background, lots of space, and no
-cards, borders or shadows beyond the keys themselves.
+The keyboard is the loud part. Around it, colour says what something is about, and everything else stays quiet: plain
+text, lots of space, and no cards, borders or shadows beyond the keys themselves.
 
 ## Colour
 
-Every colour comes from a token, and every token belongs to a keycap set. Never write a hex value outside the three
+Every colour comes from a token, and every token belongs to a keycap set. Never write a hex value outside the
 mixins at the top of `sass/main.scss`. The swatches in the header are the only exception, because they show all three
 sets at once.
 
 | Token | Role | Slate | Carbon | Moss |
 | --- | --- | --- | --- | --- |
-| `--ground` | Page background | `#e3e7ee` | `#2c2e34` | `#dce6db` |
-| `--case` | Header, home page side column, small keyboard, inline code, table lines, hover | `#c3cad7` | `#1d1f24` | `#a8bea9` |
-| `--key`, `--key-skirt` | Ordinary key and its lower edge | `#fbfcfe`, `#d3d9e3` | `#4a4d56`, `#363941` | `#f8fbf3`, `#cfdacb` |
-| `--mod`, `--mod-skirt` | Modifier keys and buttons | `#5a6781`, `#434e66` | `#34373e`, `#25272c` | `#2f5d45`, `#1e4230` |
-| `--mod-text` | Text on `--mod` | `#fff` | `#d9dbe0` | `#fff` |
+| `--ground` | Page background | `#e3e7ee` | `#2a2d3a` | `#dce6db` |
+| `--case` | Header, home page side column, small keyboard, inline code, table lines, hover | `#c3cad7` | `#1b1d28` | `#a8bea9` |
+| `--key`, `--key-skirt` | Ordinary key and its lower edge | `#fbfcfe`, `#d3d9e3` | `#474c5f`, `#343848` | `#f8fbf3`, `#cfdacb` |
+| `--mod`, `--mod-skirt` | Modifier keys and buttons | `#5a6781`, `#434e66` | `#333849`, `#232735` | `#2f5d45`, `#1e4230` |
+| `--mod-text` | Text on `--mod` | `#fff` | `#d9dbe6` | `#fff` |
 | `--ink` | Text, focus ring | `#212938` | `#f3f2ee` | `#17301f` |
-| `--muted` | Secondary text | `#4f5a72` | `#b9bbc2` | `#3f5846` |
+| `--muted` | Secondary text | `#4f5a72` | `#bbbdc8` | `#3f5846` |
 | `--lit`, `--lit-skirt` | Lit key, selected app | `#d11f5d`, `#971143` | `#ff8f45`, `#c35e1b` | `#f2b632`, `#b98312` |
 | `--lit-text` | Text on `--lit` | `#fff` | `#241303` | `#2b1d00` |
-| `--panel` | Shortcut panels, small keyboard display, code blocks, held key | `#212938` | `#101114` | `#17301f` |
+| `--tone-1` | Network, infrastructure, OmniWM | `#1f62c8` | `#7ab2ff` | `#2f56bd` |
+| `--tone-2` | Programming, switching, LazyVim | `#1f7a45` | `#86d67c` | `#00698c` |
+| `--tone-3` | Mac, routing, macshot | `#7043c0` | `#b9a0ff` | `#6d46ab` |
+| `--tone-4` | Web, services and security | `#ad4a12` | `#ff8fb3` | `#a83a62` |
+| `--tone-5` | Linux, operations, Homerow | `#0b7480` | `#58d3cb` | `#a5430f` |
+| `--tone-text` | Text on a tone | `#fff` | `#12141c` | `#fff` |
+| `--panel` | Shortcut panels, small keyboard display, code blocks, held key | `#212938` | `#0f1119` | `#17301f` |
 | `--panel-text` | Text on `--panel` | `#edf0f6` | `#f3f2ee` | `#edf4ea` |
-| `--panel-key` | Small keycaps and button hover on `--panel` | `#2f394c` | `#24262c` | `#264733` |
-| `--panel-muted` | Secondary text on `--panel`, comments in code | `#a3adc2` | `#a2a5ae` | `#a5bbab` |
+| `--panel-key` | Small keycaps and button hover on `--panel` | `#2f394c` | `#232738` | `#264733` |
+| `--panel-muted` | Secondary text on `--panel`, comments in code | `#a3adc2` | `#a2a6b8` | `#a5bbab` |
 
 Rules:
 
 - `--lit` means "this key does something". Use it for lit keys, whatever is selected, and the first item in a set of keys.
   In a practice test it also marks the button that moves you forward. It is never a text or link colour.
-- Text needs a contrast of at least 4.5:1. `--muted` passes on `--ground` but not on `--case`, so use `--ink` there.
+- Text needs a contrast of at least 4.5:1, or 3:1 for headings. `--muted` passes on `--ground` but not on `--case` or on
+  a title band, so use `--ink` there. `tests/colours.test.js` checks every set.
 - Carbon is the default for visitors whose system is in dark mode, and Slate is the default for everyone else. A choice
   made in the header is saved in the browser and wins over both.
-- To add a set: write a mixin, add its `:root[data-keycaps]` rule and swatch, then add its name to
+- To add a set: write a mixin with all five tones, add its `:root[data-keycaps]` rule and swatch, then add its name to
   `templates/base.html` and `templates/partials/header.html`.
+
+### What the five tones mean
+
+A tone says what something is about, and it's the same everywhere: a Mac guide has the Mac colour on its keycap, its
+tags, its title and its headings. Never pick one because it looks good in a spot.
+
+- Put `data-tone="1"` to `"5"` on an element and style it with `--tone`, `--tone-skirt`, `--on-tone` and `--band`. Don't
+  use `--tone-1` to `--tone-5` directly. The network diagram, a finished lab task and the strip below are the exceptions.
+- `templates/components/tone.html` picks the number for a guide, topic or tag, from `areas` and `colours` in `zola.toml`.
+  Apps set theirs with `colour` in `data/shortcuts.toml`. Rex, the first app, has none, so it keeps the set's `--lit`.
+- A CCNA guide's tone is the part of the exam it covers. The CCNA list and the Labs page say which is which.
+- The set's own `--lit` still marks what's chosen, apart from the home page, where the chosen app lends its tone.
+- On `--panel`, which is dark in every set, the tones are always Carbon's.
+
+| Where | How the tone shows |
+| --- | --- |
+| Keycaps for guides, topics, tags and labs | The whole key |
+| Lists with no room for a keycap | A small blank key, `.swatch-key`. It's hidden from screen readers, because the name is beside it |
+| Page and post titles | A band behind the title, from edge to edge |
+| Guides | Section headings, list markers, link underlines and the line under a table's headings |
+| Home page and small keyboards | The lit keys and the chosen app |
+
+A page about every subject, such as Guides, has no tone. Its band is `--case` with a strip of all five along the bottom.
 
 ## Type
 
@@ -78,12 +108,13 @@ or 3px on the big keyboard. Small keycaps on `--panel` have no edge.
 | Down (`.is-down`) | `--panel`, moved down, edge almost gone |
 | Chosen (`.is-chosen`) | Lit, with a 3px `--ink` outline |
 
-Posts, tags and topics use the same shape. A keycap is always a link, a button, or something to press on a real
+Guides, tags, topics and labs use the same shape, in the tone of their subject. A keycap is always a link, a button, or something to press on a real
 keyboard. Never use one as decoration.
 
 ### Workbench
 
-The home page. `templates/index.html` draws it and `static/js/workbench.js` runs it, from `data/shortcuts.toml`.
+The home page. `templates/index.html` draws it and `static/js/workbench.js` runs it, from the `keyboard` list of each
+app in `data/shortcuts.toml`.
 
 - A layer is everything pressed before the last key, such as Ctrl+Space. The row above the keyboard lists each app's
   layers, biggest first, with "Everything" in front. "Everything" also lists all of the app's shortcuts below the
@@ -98,9 +129,28 @@ The home page. `templates/index.html` draws it and `static/js/workbench.js` runs
   keyboard, and combinations with Cmd, Ctrl or Alt are left to the browser.
 - Unlit keys are disabled and hidden from screen readers. The line under the app name announces its changes.
 
+### Bottom bar
+
+The menu on phones, drawn by `templates/partials/tab_bar.html`. It has four tabs: Shortcuts, Guides, Labs and Search. The
+current one is a raised `--key` key on `--case`, and it moves to Search while the search is open.
+
+In a guide, the reading bar takes its place. It shows the section you're in and how many there are, with Back on its left
+and the previous and next section on its right. Pressing the section opens "On this page" above the bar, over a dimmed
+page. `static/js/post.js` runs it.
+
+### Chips and rows
+
+What phones use in place of the keyboard, the side column and the post keycaps.
+
+- `.chip` is a choice in a row that scrolls sideways (`.strip`): apps, groups of shortcuts, topics, and devices in a lab.
+  The chosen one is `--mod`, a `--key` key for the second row on the home page, or `--lit` for an app. The rows stay at the top as you scroll.
+- `.list-row` is a line you can tap from edge to edge, at least 52px tall: a shortcut with its keycaps, a guide or a lab.
+- `.big-key` is a wide key for the one thing to do next, such as "Carry on reading" or the full practice exam.
+- On the home page, tapping a shortcut pins it. Pinned ones have `--lit` keycaps and get their own chip.
+
 ### Small keyboard
 
-Sits beside a post title. `templates/macros/keyboard.html` draws it and `static/js/keyboard.js` runs it.
+Sits beside a post title. `templates/components/keyboard.html` draws it and `static/js/keyboard.js` runs it.
 
 - It has no bottom row and labels only the lit keys.
 - Pressing a key shows every shortcut on it in the display and holds down the modifiers that the first one needs.
@@ -109,10 +159,11 @@ Sits beside a post title. `templates/macros/keyboard.html` draws it and `static/
 ### Network diagram
 
 A drawing of the network a guide is about, in the same place as the small keyboard. It's an SVG built from the post's
-front matter by `templates/macros/diagram.html`, so it follows the colour set and stays sharp at any size.
+front matter by `templates/components/diagram.html`, so it follows the colour set and stays sharp at any size.
 
 - Shape says what a device is: rounded ends for routers, filled boxes for switches, outlined boxes for PCs, servers and
-  the internet. They're flat, because keycaps are for things you can press.
+  the internet. Colour repeats it: routers are `--tone-3`, switches `--tone-2` and the outlines `--tone-1`. They're flat,
+  because keycaps are for things you can press.
 - A dashed line is a link that isn't carrying traffic.
 - Use three columns at most. Every diagram needs `alt` text that says how things connect.
 
@@ -127,8 +178,8 @@ the chosen app on the home page.
 
 ### Practice test
 
-A timed test that runs like the real exam, at the end of each study guide. `templates/shortcodes/exam.html` draws the
-start panel and `static/js/exam.js` runs the test.
+A timed test that runs like the real exam, at the end of each study guide. `templates/components/exam.html` draws the
+start panel, `static/js/exam.js` draws the test, and `static/js/exam-sitting.js` has its rules.
 
 - The start panel sits on `--case` and says how many questions there are, how long you get, and the rules. If a test is
   in progress, it offers to carry on.
@@ -149,18 +200,30 @@ start panel and `static/js/exam.js` runs the test.
 
 ### Practice lab
 
-Tasks beside a working terminal, in the study guides. `templates/shortcodes/lab.html` draws the tasks and
-`static/js/lab.js` adds the terminal.
+Tasks beside a working terminal, in the study guides. `templates/components/lab.html` draws the tasks and
+`static/js/lab.js` adds the terminal, which follows `static/js/lab-session.js`.
 
 - It takes the full width. On wide screens the terminal stays in view while the tasks scroll. Below 1261px it's one
   column, and the terminal says what the next task is.
-- The next task sits on `--case` with a `--lit` number. A finished one has a tick on `--mod`.
+- The next task sits on `--case` with a `--lit` number. A finished one has a tick on `--tone-2`.
 - The terminal is `--panel` in every colour set. Prompts are `--panel-muted`, and what you typed and the output are
-  `--panel-text`. Output never wraps, because its columns have to line up.
+  `--panel-text`. Output never wraps, because its columns have to line up. On phones a single sentence does.
 - Every task has its answer behind "Show the commands", and works without JavaScript.
 - Tab completes a word only when there's text on the line, so it never traps keyboard users. The buttons under the line
-  do the same jobs as the `?`, Tab and up arrow keys, for phones.
+  do the same jobs as the `?`, Tab and up arrow keys, for tablets.
 - "Start again" asks once before it clears anything.
+
+On phones the guide has a button, "Open the lab", and the lab fills the screen:
+
+- From the top: the task and "Show me" for its answer, the devices, the output, the line, then keys to tap.
+- The keys are the words that can come next, the ones this lab uses first, or a number pad where a number or an address
+  goes. They're keycaps because pressing them types. They come from `offers` in `static/js/lab-session.js`.
+- The phone's own keyboard opens only when you tap the line or "abc", for names and passwords. The keys then make way.
+- "Run" turns `--lit` once the line is a whole command.
+- Finishing a task says so in the output and moves on to the next one. Close, or the phone's Back, returns to the guide
+  with everything kept.
+- On its side, the output goes to the left of the keys.
+- A lab in a practice test gets the same keys, but stays inside the test and never says when a task is done.
 
 ### Code block
 
@@ -170,15 +233,21 @@ which are overridden for contrast.
 
 ### Shortcut table
 
-Tables whose first column is headed `Command` get keycaps, with one cap for each step.
+Tables whose first column is headed `Command` get keycaps, with one cap for each step. On phones each row says what it does
+first, with the keycaps on the right, as on the home page.
+
+Other tables become a list on phones: each row starts with its first cell in bold, and the rest carry their column's
+heading. Nothing has to be scrolled sideways.
 
 ### Search
 
-The search field sits in the header on every page, in the same place.
+The search field sits in the header on every page, in the same place, except on phones.
 
 - On the home page it filters in place. The keyboard lights the matching keys, each app shows its number of matches, and
   the panel lists the first 12 shortcuts and up to 4 guides.
 - Everywhere else it opens a dialog over a dimmed page that searches guides.
+- On phones it's a tab, or an icon in the header of a guide. It fills the screen above the bar, with the field at the
+  bottom near your thumb, and finds shortcuts as well as guides.
 - When nothing matches, it says so and suggests what to try.
 
 ## Layout
@@ -199,17 +268,23 @@ The search field sits in the header on every page, in the same place.
 | 1400px and below | The side column narrows to 208px, so actions still fit on the keys. |
 | 1260px and below | Keys lose their printed actions. Apps move above the keyboard, and guides move below the panels. Guides become one column of text and code. |
 | 960px and below | No side column. "On this page" sits above the post and starts closed, and topics and tags follow the list. Search gets its own row. |
-| 820px and below | The keyboard becomes a list of the shortcuts in the chosen layer. Keycaps leave the post rows. |
-| 620px and below | The small keyboard is hidden, and Copy moves below the code. |
+| 820px and below | The phone layout: the bottom bar replaces the menu, the keyboard becomes a list of every shortcut, guides are one line each, tables become lists, and labs fill the screen. |
+| 620px and below | The small keyboard is hidden. |
+
+`static/js/phone.js` holds the same 820px for scripts, as `phone.query`. Change it in both places. It also measures the
+space left when the phone's keyboard is open (`--view-height`), so the lab and the search never sit behind it.
 
 ### Guides
 
-`templates/page.html` splits a guide at each h2 and lays out every section by what it holds.
+`templates/components/sections.html` splits a guide at each h2 and names a layout for every section by what it holds. It's the
+only place that decides. `sass/main.scss` draws the layout it's given, so don't add rules there that look at what a
+section contains to choose its width.
 
 | Section | Layout |
 | --- | --- |
 | Has code or a table | Text on the left, and its code or table beside it on the right |
 | Text only | Two columns of text |
+| Has a practice lab or a test | The full width |
 | Has code or a table, in a guide with `layout = "sheet"` | Up to three columns of tables, for reference pages like the cheatsheet |
 
 - The small keyboard, network diagram or demo image sits beside the title. Without one, the description and date do.
@@ -225,9 +300,11 @@ instant for visitors who ask for reduced motion.
 ## Accessibility
 
 - Controls are at least 44px tall. Tags are 36px with space around them.
+- On phones, text you type is at least 16px, because iPhones zoom in on anything smaller. The bars keep clear of the
+  notch and the home indicator with `env(safe-area-inset-*)`.
 - The focus ring is 3px of `--ink`, or `--panel-text` inside the shortcut panels.
 - Pinning or stepping into a layer redraws the page, so focus goes back to the same control or the one that replaced it.
-- Colour is never the only signal. Lit keys are also bold, and the current page is underlined.
+- Colour is never the only signal. A tone always sits beside the name of what it stands for. Lit keys are also bold, and the current page is underlined.
 
 ## Writing
 

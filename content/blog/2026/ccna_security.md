@@ -14,6 +14,7 @@ search_title = "Threats, exploits and password policy - CCNA 15"
 keycap = 'secure'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Services and security'
 +++
 
 [Guide 10](@/blog/2026/ccna_acls.md) covers the commands that protect a network. This one covers what you're protecting it from, and the parts that no command can fix.
@@ -179,11 +180,11 @@ no ip http server
 
 ## Practice lab
 
-{{ lab(id="security") }}
+{{ <lab id="security" /> }}
 
 ## Test yourself
 
-{{ exam(id="security") }}
+{{ <exam id="security" /> }}
 
 ## Next
 

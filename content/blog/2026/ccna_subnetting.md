@@ -14,8 +14,9 @@ search_title = "How to subnet IPv4, with practice - CCNA 2"
 keycap = 'subnets'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Infrastructure'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Router R1 connects to three networks of different sizes, a slash 25, a slash 26 and a slash 27, and to router R2 over a slash 30.'
 cols = 3
@@ -195,11 +196,11 @@ A wrong mask is easy to miss, because half the network still works. A PC with a 
 
 Put real addresses on real interfaces, in a simulator.
 
-{{ lab(id="subnetting") }}
+{{ <lab id="subnetting" /> }}
 
 ## Test yourself
 
-{{ exam(id="subnetting") }}
+{{ <exam id="subnetting" /> }}
 
 ## Next
 

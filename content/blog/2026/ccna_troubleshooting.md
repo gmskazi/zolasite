@@ -14,8 +14,9 @@ search_title = "Network troubleshooting with show commands - CCNA 21"
 keycap = 'fix'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Switching'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'PC1 connects to switch SW1, then router R1, then router R2. R2 connects to server SRV1 and to the internet.'
 cols = 3
@@ -254,11 +255,11 @@ Rule out the PC before you log in to a switch.
 
 This is the hardest lab in the set. It has five faults, and each one hides the next. Try to say what's wrong before you open an answer.
 
-{{ lab(id="troubleshooting") }}
+{{ <lab id="troubleshooting" /> }}
 
 ## Test yourself
 
-{{ exam(id="troubleshooting") }}
+{{ <exam id="troubleshooting" /> }}
 
 ## Where to go from here
 

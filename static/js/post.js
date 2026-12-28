@@ -1,9 +1,17 @@
-// Small upgrades for guides: contents that collapse on narrow screens and show where you
-// are, and keycaps in shortcut tables.
+// Small upgrades for guides: contents that collapse on narrow screens and show where you are, the bar that
+// takes over from them on phones, and keycaps and labels in tables.
 (function () {
+  const phone = window.phone.query;
   const contents = document.querySelector("[data-toc]");
-  if (contents && window.matchMedia("(max-width: 960px)").matches) {
-    contents.open = false;
+  const bar = document.querySelector("[data-reading]");
+
+  // On phones the list opens from the bar, so it's never folded up.
+  function fold() {
+    contents.open = phone.matches || !window.matchMedia("(max-width: 960px)").matches;
+  }
+  if (contents) {
+    fold();
+    phone.addEventListener("change", fold);
   }
 
   // Marks the section being read under "On this page".
@@ -17,6 +25,7 @@
     });
     if (!entries.length) return;
 
+    const moved = bar ? readingBar(entries) : function () {};
     const root = document.documentElement;
     const gap = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
     let current = null;
@@ -79,6 +88,7 @@
       if (next === current) return;
       if (current) current.link.removeAttribute("aria-current");
       current = next;
+      moved(current);
       if (!current) return;
       current.link.setAttribute("aria-current", "location");
 
@@ -100,7 +110,74 @@
     window.addEventListener("hashchange", queue);
     // Opening an answer or loading an image moves everything below it.
     new ResizeObserver(queue).observe(document.querySelector(".content"));
+    moved(null);
     queue();
+  }
+
+  // The bar at the bottom of a phone: the section you're in, the ones either side, and the whole list. Gives a
+  // function to call with the entry being read, or null above the first one.
+  function readingBar(entries) {
+    const sections = entries.filter((entry) => !entry.parent);
+    const sheet = contents.parentElement;
+    const veil = document.querySelector("[data-veil]");
+    const where = bar.querySelector("[data-where]");
+    let at = -1;
+    bar.hidden = false;
+
+    function toggle(open) {
+      sheet.classList.toggle("is-open", open);
+      veil.hidden = !open;
+      where.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      const here = contents.querySelector("[aria-current]");
+      (here || contents.querySelector("a")).focus({ preventScroll: true });
+      contents.scrollTop = here ? here.offsetTop - contents.clientHeight / 2 : 0;
+    }
+
+    where.addEventListener("click", function () {
+      toggle(!sheet.classList.contains("is-open"));
+    });
+    veil.addEventListener("click", function () {
+      toggle(false);
+    });
+    contents.addEventListener("click", function (event) {
+      if (event.target.closest("a")) toggle(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !sheet.classList.contains("is-open")) return;
+      toggle(false);
+      where.focus();
+    });
+    sheet.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && !sheet.contains(event.relatedTarget) && !bar.contains(event.relatedTarget)) toggle(false);
+    });
+
+    // The address follows along, without a step in the browser's history for every section.
+    bar.querySelectorAll("[data-step]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        toggle(false);
+        const to = Math.min(at + Number(button.dataset.step), sections.length - 1);
+        window.history.replaceState(window.history.state, "", to < 0 ? window.location.pathname : sections[to].link.hash);
+        if (to < 0) window.scrollTo(0, 0);
+        else sections[to].heading.scrollIntoView();
+        // Straight away, so quick taps count from the right place.
+        show(to < 0 ? null : sections[to]);
+      });
+    });
+
+    function show(current) {
+      at = sections.findIndex((entry) => current && entry.link === (current.parent || current.link));
+      bar.querySelector("[data-here]").textContent = at < 0 ? "On this page" : sections[at].link.textContent;
+      bar.querySelector("[data-place]").textContent = at < 0 ? sections.length + " sections" : at + 1 + " of " + sections.length;
+      if (at < 0) return;
+      try {
+        const title = document.querySelector("h1").textContent;
+        localStorage.setItem("reading", JSON.stringify({ url: window.location.pathname + sections[at].link.hash, title: title }));
+      } catch (error) {
+        // Storage is blocked, so there's no "Carry on reading".
+      }
+    }
+    return show;
   }
 
   if (contents) followSections();
@@ -136,8 +213,16 @@
   }
 
   document.querySelectorAll(".content table").forEach(function (table) {
-    const heading = table.querySelector("th");
-    if (!heading || heading.textContent.trim() !== "Command") return;
+    const headings = Array.from(table.querySelectorAll("th"), (heading) => heading.textContent.trim());
+    if (headings[0] !== "Command") {
+      // Phones stack each row, so its cells need to say which column they were in.
+      table.querySelectorAll("tbody tr").forEach(function (row) {
+        Array.from(row.cells).forEach(function (cell, index) {
+          if (index && headings.length > 2) cell.dataset.label = headings[index];
+        });
+      });
+      return;
+    }
 
     table.classList.add("shortcut-table");
     table.querySelectorAll("tbody td:first-child").forEach(toKeycaps);

@@ -1,0 +1,37 @@
+{#
+  Lays out a guide. This is the only place that decides how a section looks; sass/main.scss draws whatever
+  is named here. The content is split at each h2, and every section becomes one of these:
+
+    part--wide   a practice lab or a test: the full width
+    part--split  has code or a table: each block goes beside the text that explains it
+    part--sheet  the same, in a guide with `layout = "sheet"`: as many columns of tables as fit
+    part--text   anything else: two columns of text
+
+  In part--split, `data-wide` marks a block that takes the full width: code of more than 40 lines, such as a
+  whole config file, and a block straight after the h2, with no text to go beside. Either would leave half
+  the screen empty.
+#}
+{% component sections(content, layout) %}
+  {% for part in content | split(pat="<h2") %}
+    {% if part | trim | length > 0 %}
+      {% if part is containing(pat='class="lab"') or part is containing(pat='class="exam"') %}
+        {% set kind = "wide" %}
+      {% elif part is containing(pat="<pre") or part is containing(pat="<table") %}
+        {% set kind = layout %}
+      {% else %}
+        {% set kind = "text" %}
+      {% endif %}
+      <div class="part part--{{ kind }}">{% if not loop.first %}<h2{% endif %}
+        {%- if kind != "split" %}{{ part | safe }}{% else %}
+          {%- set marked = part | replace(from="</h2>\n<table", to="</h2>\n<table data-wide") | replace(from="</h2>\n<pre", to="</h2>\n<pre data-wide") %}
+          {%- for piece in marked | split(pat="<pre") %}
+            {%- if not loop.first %}
+              {%- set code = piece | split(pat="</pre>") | first %}
+              {%- set lines = code | split(pat='class="giallo-l"') | length - 1 %}<pre{% if lines > 40 and piece is not starting_with(pat=" data-wide") %} data-wide{% endif %}
+            {%- endif %}{{ piece | safe }}
+          {%- endfor %}
+        {%- endif -%}
+      </div>
+    {% endif %}
+  {% endfor %}
+{% endcomponent sections %}

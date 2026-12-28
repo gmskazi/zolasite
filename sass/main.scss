@@ -1,6 +1,17 @@
 // Keycap sets. Every colour on the site comes from one of these.
 // DESIGN.md lists each token's role and the contrast it has to keep.
 
+// The five subject colours, bright enough for a dark background. Carbon uses them everywhere, and the other
+// sets on their dark panels.
+@mixin bright-tones {
+  --tone-1: #7ab2ff;
+  --tone-2: #86d67c;
+  --tone-3: #b9a0ff;
+  --tone-4: #ff8fb3;
+  --tone-5: #58d3cb;
+  --tone-text: #12141c;
+}
+
 @mixin slate {
   color-scheme: light;
 
@@ -16,32 +27,44 @@
   --lit: #d11f5d;
   --lit-skirt: #971143;
   --lit-text: #fff;
+  --tone-1: #1f62c8;
+  --tone-2: #1f7a45;
+  --tone-3: #7043c0;
+  --tone-4: #ad4a12;
+  --tone-5: #0b7480;
+  --tone-text: #fff;
   --panel: #212938;
   --panel-text: #edf0f6;
   --panel-key: #2f394c;
   --panel-muted: #a3adc2;
+  --band-base: var(--ground);
+  --band-mix: 22%;
   --logo-filter: none;
 }
 
 @mixin carbon {
   color-scheme: dark;
 
-  --ground: #2c2e34;
-  --case: #1d1f24;
-  --key: #4a4d56;
-  --key-skirt: #363941;
-  --mod: #34373e;
-  --mod-skirt: #25272c;
-  --mod-text: #d9dbe0;
+  @include bright-tones;
+
+  --ground: #2a2d3a;
+  --case: #1b1d28;
+  --key: #474c5f;
+  --key-skirt: #343848;
+  --mod: #333849;
+  --mod-skirt: #232735;
+  --mod-text: #d9dbe6;
   --ink: #f3f2ee;
-  --muted: #b9bbc2;
+  --muted: #bbbdc8;
   --lit: #ff8f45;
   --lit-skirt: #c35e1b;
   --lit-text: #241303;
-  --panel: #101114;
+  --panel: #0f1119;
   --panel-text: #f3f2ee;
-  --panel-key: #24262c;
-  --panel-muted: #a2a5ae;
+  --panel-key: #232738;
+  --panel-muted: #a2a6b8;
+  --band-base: var(--panel);
+  --band-mix: 36%;
   --logo-filter: invert(1);
 }
 
@@ -60,10 +83,18 @@
   --lit: #f2b632;
   --lit-skirt: #b98312;
   --lit-text: #2b1d00;
+  --tone-1: #2f56bd;
+  --tone-2: #00698c;
+  --tone-3: #6d46ab;
+  --tone-4: #a83a62;
+  --tone-5: #a5430f;
+  --tone-text: #fff;
   --panel: #17301f;
   --panel-text: #edf4ea;
   --panel-key: #264733;
   --panel-muted: #a5bbab;
+  --band-base: var(--ground);
+  --band-mix: 22%;
   --logo-filter: none;
 }
 
@@ -92,6 +123,30 @@
   @include moss;
 }
 
+// Subjects. `data-tone` is 1 to 5 for a subject, from templates/components/tone.html, or 0 for the set's own
+// lead colour. Anything inside can then use --tone, --tone-skirt and --on-tone.
+
+:root,
+[data-tone] {
+  --tone: var(--tone-0);
+  --tone-skirt: color-mix(in srgb, var(--tone) 70%, black);
+  --band: color-mix(in srgb, var(--tone) var(--band-mix), var(--band-base));
+  --on-tone: var(--tone-0-text);
+}
+
+// Kept apart from --lit, which the home page changes to the chosen app's colour.
+:root {
+  --tone-0: var(--lit);
+  --tone-0-text: var(--lit-text);
+}
+
+@for $tone from 1 through 5 {
+  [data-tone="#{$tone}"] {
+    --tone: var(--tone-#{$tone});
+    --on-tone: var(--tone-text);
+  }
+}
+
 // Base
 
 * {
@@ -104,6 +159,8 @@ html {
 }
 
 body {
+  // Clear of the notch when a phone is on its side. It's 0 everywhere else.
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   margin: 0;
   background: var(--ground);
   color: var(--ink);
@@ -272,6 +329,7 @@ button {
 }
 
 .search-field input {
+  text-overflow: ellipsis;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -420,6 +478,15 @@ button {
   font-weight: 700;
 }
 
+.key[data-tone],
+.cap[data-tone],
+.tag-list a[data-tone],
+.big-key {
+  background: var(--tone);
+  box-shadow: 0 var(--depth, 4px) 0 var(--tone-skirt);
+  color: var(--on-tone);
+}
+
 .key.is-down {
   background: var(--panel);
   box-shadow: 0 1px 0 var(--panel);
@@ -450,6 +517,18 @@ button {
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+// A small blank key that shows a subject's colour beside its name.
+.swatch-key {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 11px;
+  margin-bottom: 3px;
+  border-radius: 3px;
+  background: var(--tone);
+  box-shadow: 0 3px 0 var(--tone-skirt);
 }
 
 // Keyboard
@@ -581,9 +660,26 @@ button {
   font-weight: 700;
 }
 
+.side-row > .swatch-key + span {
+  flex: 1;
+}
+
 .bench-all {
   font-weight: 700;
   text-decoration: underline;
+}
+
+// The lit keys and the chosen app take the app's colour.
+.bench[data-tone],
+.keyboard[data-tone] {
+  --lit: var(--tone);
+  --lit-skirt: var(--tone-skirt);
+  --lit-text: var(--on-tone);
+}
+
+.side-row[aria-pressed="true"] .swatch-key {
+  background: var(--lit-text);
+  box-shadow: none;
 }
 
 .bench-main {
@@ -715,6 +811,8 @@ button {
 }
 
 .bench-panels {
+  @include bright-tones;
+
   display: grid;
   flex: 1;
 
@@ -816,6 +914,10 @@ button.bench-name:hover,
   color: var(--panel-muted);
 }
 
+.bench-app-name .swatch-key {
+  margin: 0 7px 2px 4px;
+}
+
 .bench-guide {
   padding-block: 10px;
   font-weight: 600;
@@ -881,6 +983,294 @@ button.bench-name:hover,
   margin: -7px 0 3px;
 }
 
+// Rows, chips and bars. Phones use most of these; the media query further down shows them.
+
+.strip {
+  position: relative;
+}
+
+.pocket,
+.topic-chips,
+.post-list .post-series,
+.site-footer .footer-nav,
+.search-hint,
+.bar,
+.veil,
+.lab-launch,
+.lab-next,
+.lab-taps,
+.keycap-next {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  text-decoration: none;
+}
+
+.pocket-groups .chip {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.pocket-groups .chip[aria-pressed="true"] {
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-skirt);
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-row > :first-child {
+  flex: 1 1 40%;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.list-row > .swatch-key {
+  flex: none;
+}
+
+.list-row > .swatch-key + span {
+  flex: 1;
+}
+
+.list-row .caps {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px 5px;
+  max-width: 62%;
+}
+
+.list-row .cap {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  box-shadow: 0 3px 0 var(--key-skirt);
+}
+
+.list-row .or {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.list-row[aria-pressed="true"] .cap {
+  background: var(--lit);
+  box-shadow: 0 3px 0 var(--lit-skirt);
+  color: var(--lit-text);
+}
+
+.list-note {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.pocket h2 {
+  padding: 18px 0 4px;
+  font-size: 21px;
+}
+
+.pocket p {
+  padding: 18px 0 8px;
+}
+
+.pocket p a {
+  text-decoration: underline;
+}
+
+// A key wide enough for a line of text, for the one thing to do next.
+.big-key {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  max-width: 480px;
+  min-height: 64px;
+  margin: 8px 0 22px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+
+  --depth: 5px;
+}
+
+.big-key:hover {
+  text-decoration: none;
+}
+
+.big-key span + span {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.big-key[hidden],
+.shell-main > .big-key[data-resume] {
+  display: none;
+}
+
+.lab-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 0 56px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-index .list-row > .cap {
+  flex: none;
+  width: 38px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.lab-index .list-row > .cap + span {
+  flex: 1 1 40%;
+  min-width: 0;
+}
+
+.lab-index .cap + span .list-note {
+  display: block;
+}
+
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 0;
+  padding: 6px 0 18px;
+  font-weight: 500;
+  list-style: none;
+}
+
+.areas .swatch-key {
+  margin-right: 9px;
+}
+
+.bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 65;
+  gap: 4px;
+  height: var(--bar);
+  padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: var(--case);
+}
+
+.bar svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab,
+.bar-step,
+.bar-where {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.tab {
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tab:hover {
+  text-decoration: none;
+}
+
+.bar-step {
+  flex: none;
+  width: 50px;
+}
+
+.bar-where {
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0 14px;
+  text-align: left;
+}
+
+.bar-where > :not(.visually-hidden) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-where [data-here] {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bar-where,
+.tab[aria-expanded="true"],
+.tab-bar:not(:has([aria-expanded="true"])) .tab[aria-current] {
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-skirt);
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  background: rgb(0 0 0 / 55%);
+}
+
 // Page shell: every page but home. A side column, and the page across the rest.
 
 .shell {
@@ -894,10 +1284,33 @@ button.bench-name:hover,
 }
 
 .shell-main {
+  --gutter: clamp(20px, 3vw, 56px);
+
   grid-row: 1;
   grid-column: 2;
   min-width: 0;
-  padding: 0 clamp(20px, 3vw, 56px) 64px;
+  padding: 0 var(--gutter) 64px;
+}
+
+// The title sits on a band of its subject's colour, from edge to edge.
+.page-head,
+.post-head {
+  margin-inline: calc(-1 * var(--gutter));
+  background: var(--band);
+}
+
+// A page about every subject has all five colours along the edge of its band.
+.page-head:not([data-tone]) {
+  background:
+    linear-gradient(
+      90deg,
+      var(--tone-1) 20%,
+      var(--tone-2) 20% 40%,
+      var(--tone-3) 40% 60%,
+      var(--tone-4) 60% 80%,
+      var(--tone-5) 80%
+    ) bottom / 100% 8px no-repeat,
+    var(--case);
 }
 
 .side {
@@ -921,7 +1334,8 @@ button.bench-name:hover,
 }
 
 .page-head {
-  padding: 44px 0 20px;
+  margin-bottom: 28px;
+  padding: 40px var(--gutter) 32px;
 }
 
 .page-head h1 {
@@ -934,7 +1348,6 @@ button.bench-name:hover,
 .page-head p {
   max-width: 56ch;
   margin-top: 16px;
-  color: var(--muted);
   font-size: 20px;
   line-height: 1.5;
 }
@@ -960,8 +1373,6 @@ button.bench-name:hover,
   height: 36px;
   padding: 0 12px;
   border-radius: 7px;
-  background: var(--key);
-  box-shadow: 0 4px 0 var(--key-skirt);
   font-size: 15px;
   font-weight: 600;
 }
@@ -1054,7 +1465,8 @@ button.bench-name:hover,
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 36px 56px;
-  padding: 48px 0 56px;
+  margin-bottom: 44px;
+  padding: 44px var(--gutter);
 }
 
 .post-intro {
@@ -1073,18 +1485,15 @@ button.bench-name:hover,
 .post-lead {
   max-width: 50ch;
   margin-top: 20px;
-  color: var(--muted);
   font-size: 20px;
   line-height: 1.5;
 }
 
 .post-meta {
   margin-top: 22px;
-  color: var(--muted);
 }
 
 .post-meta a {
-  color: var(--ink);
   font-weight: 600;
   text-decoration: underline;
 }
@@ -1149,6 +1558,8 @@ button.bench-name:hover,
 
 // Text is sized in the drawing's own units, so it grows and shrinks with it.
 .network {
+  @include bright-tones;
+
   flex: 1 1 520px;
   width: 100%;
   min-width: 0;
@@ -1187,18 +1598,22 @@ button.bench-name:hover,
 }
 
 .network-router {
-  fill: var(--mod);
+  fill: var(--tone-3);
 }
 
 .network-switch {
-  fill: var(--panel-key);
+  fill: var(--tone-2);
+}
+
+.network .is-filled {
+  fill: var(--tone-text);
 }
 
 .network-host,
 .network-cloud {
   fill: var(--panel);
-  stroke: var(--panel-muted);
-  stroke-width: 1.5;
+  stroke: var(--tone-1);
+  stroke-width: 2;
 }
 
 .post-tags {
@@ -1243,19 +1658,20 @@ button.bench-name:hover,
 }
 
 .content li::marker {
-  color: var(--muted);
+  color: var(--tone);
 }
 
 .content a {
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: underline 2px var(--tone);
 }
 
 .content a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 3px;
 }
 
 .content h2 {
+  color: var(--tone);
   margin: 0 0 16px;
   font-size: 32px;
   font-weight: 700;
@@ -1373,8 +1789,8 @@ button.bench-name:hover,
 }
 
 .lab-tasks .is-done::before {
-  background: var(--mod);
-  color: var(--mod-text);
+  background: var(--tone-2);
+  color: var(--tone-text);
   content: "\2713" / "Done";
 }
 
@@ -1400,6 +1816,55 @@ button.bench-name:hover,
 
 .lab + .lab {
   margin-top: 56px;
+}
+
+.lab-dialog {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  border: 0;
+  background: var(--ground);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.lab-task {
+  flex: none;
+  padding: calc(4px + env(safe-area-inset-top)) 18px 10px;
+}
+
+.lab-task-row {
+  display: flex;
+  align-items: center;
+  margin-right: -14px;
+}
+
+.lab-task-row > p {
+  flex: 1;
+}
+
+.lab-task-text {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.34;
+}
+
+.lab-task pre {
+  max-height: 112px;
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--key);
+  font: 500 14px/1.55 var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+.lab-tick {
+  padding: 4px 0;
+  font-weight: 700;
 }
 
 .lab-terminal {
@@ -1625,7 +2090,7 @@ button.bench-name:hover,
   color: var(--lit-text);
 }
 
-html:has(.exam-dialog[open]) {
+html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   overflow: hidden;
 }
 
@@ -1635,7 +2100,7 @@ html:has(.exam-dialog[open]) {
   height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: 0;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   border: 0;
   background: var(--ground);
   color: var(--ink);
@@ -2090,9 +2555,14 @@ html:has(.exam-dialog[open]) {
 }
 
 .content th {
+  border-bottom: 2px solid var(--tone);
   color: var(--muted);
   font-size: 16px;
   font-weight: 600;
+}
+
+.content th code {
+  color: var(--ink);
 }
 
 .content .shortcut-table {
@@ -2200,7 +2670,7 @@ html:has(.exam-dialog[open]) {
 }
 
 // Guides use the whole width: code sits beside the text that explains it, and sections
-// without code run in two columns.
+// without code run in two columns. templates/components/sections.html chooses.
 
 @media (min-width: 1261px) {
   .post-head {
@@ -2238,10 +2708,7 @@ html:has(.exam-dialog[open]) {
     grid-column: 2;
   }
 
-  // More than 40 lines, such as a whole config file. It would leave half the screen empty.
-  // So would a section that starts with a table, because there's no text to put beside it.
-  .part--split > .code:has(.giallo-l:nth-child(41)),
-  .part--split > h2 + :is(.code, pre, table) {
+  .part--split > [data-wide] {
     grid-column: 1 / -1;
   }
 
@@ -2365,6 +2832,19 @@ html:has(.exam-dialog[open]) {
 }
 
 @media (max-width: 1260px) {
+  // Keeps the menu on the same row as the search.
+  .site-header {
+    column-gap: 20px;
+  }
+
+  .main-nav {
+    gap: 18px;
+  }
+
+  .search-field {
+    flex-basis: 180px;
+  }
+
   .bench {
     display: block;
     min-height: 0;
@@ -2462,54 +2942,6 @@ html:has(.exam-dialog[open]) {
   }
 }
 
-// The big keyboard no longer fits, so the home page lists the shortcuts instead.
-
-@media (max-width: 820px) {
-  .bench-title p,
-  .bench-keys,
-  .bench-key {
-    display: none;
-  }
-
-  .bench-list:not([hidden]) {
-    display: block;
-  }
-
-  .bench-panels {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: 20px;
-  }
-
-  .bench-results,
-  .bench-list,
-  .bench-list.is-below {
-    grid-column: auto;
-  }
-
-  .bench-intro {
-    padding: 22px 20px 0;
-  }
-
-  .bench-apps,
-  .bench-guides {
-    padding-inline: 6px;
-  }
-
-  .post-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .post-cap {
-    display: none;
-  }
-
-  .post-row .post-row-meta {
-    flex-direction: row;
-    gap: 16px;
-  }
-}
-
 @media (max-width: 620px) {
   // The drawing shrinks to fit a phone, so its text has to grow to stay readable.
   .network {
@@ -2524,83 +2956,27 @@ html:has(.exam-dialog[open]) {
     font-size: 19px;
   }
 
-  .site-header {
-    gap: 8px 16px;
-    padding: 14px 20px;
-  }
-
   .brand img {
     width: 180px;
     height: auto;
-  }
-
-  .main-nav {
-    order: 2;
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .bench-name {
-    flex-basis: 110px;
-  }
-
-  .keycap-sets {
-    margin: 0 -10px 0 auto;
-  }
-
-  .site-footer {
-    padding-inline: 20px;
-  }
-
-  .page-head {
-    padding-top: 32px;
-  }
-
-  .post-head {
-    padding: 32px 0 40px;
   }
 
   .keyboard {
     display: none;
   }
 
+  // Long lines scroll under the button.
+  .content .code pre {
+    padding: 17px 84px 17px 18px;
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+
   .code .btn {
-    position: static;
-    margin: 0 0 16px 24px;
-  }
-
-  .code pre {
-    padding-right: 24px;
-  }
-
-  // Short enough to see the task and the line you're typing above a phone's keyboard.
-  .lab-screen {
-    height: 220px;
-    padding-inline: 14px;
-  }
-
-  .lab-screens {
-    font-size: 13px;
-  }
-
-  .lab-line {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-
-  .lab-line .lab-prompt {
-    padding-top: 8px;
-    font-size: 13px;
-  }
-
-  .lab-line input {
-    flex: none;
-    height: 40px;
-  }
-
-  :is(.content, .exam-dialog) .lab-terminal p {
-    padding-inline: 14px;
+    top: 6px;
+    right: 6px;
+    background: var(--panel);
+    color: var(--panel-muted);
   }
 
   .exam {
@@ -2662,41 +3038,6 @@ html:has(.exam-dialog[open]) {
     font-size: 28px;
   }
 
-  // Fixed columns, and long combos wrap inside their cap, so no table is wider than the phone.
-  .content .shortcut-table {
-    table-layout: fixed;
-  }
-
-  .content .shortcut-table :is(th, td) {
-    padding-right: 14px;
-  }
-
-  .shortcut-table th:first-child {
-    width: 48%;
-  }
-
-  .shortcut-table td:first-child {
-    white-space: normal;
-  }
-
-  .shortcut-table wbr {
-    display: inline;
-  }
-
-  .shortcut-table .caps {
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-
-  .shortcut-table .cap {
-    height: auto;
-    min-height: 34px;
-    padding-block: 5px;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
   .term-keys {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2708,7 +3049,885 @@ html:has(.exam-dialog[open]) {
   }
 
   .term-keys .key span:last-child {
-    font-size: clamp(14px, 4.7vw, 21px);
+    font-size: clamp(14px, 4.4vw, 21px);
+  }
+}
+
+// Phones: the menu moves to a bar at the bottom, lists become rows to tap, and a lab fills the screen.
+// static/js/phone.js uses the same width.
+
+@media (max-width: 820px) {
+  :root {
+    --edge: 20px;
+    --bar: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  html {
+    // Keeps whatever has the focus clear of the bar.
+    scroll-padding-bottom: calc(var(--bar) + 12px);
+  }
+
+  body {
+    padding-bottom: var(--bar);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :is(a, button) {
+    touch-action: manipulation;
+  }
+
+  // Header and footer. The bar has the menu and the search.
+  .site-header {
+    flex-wrap: nowrap;
+    padding: 6px 10px 6px var(--edge);
+    background: none;
+  }
+
+  .brand {
+    align-items: center;
+    height: 44px;
+  }
+
+  .main-nav,
+  .site-header .search-field,
+  .keycap-sets [data-keycap-set] {
+    display: none;
+  }
+
+  // A guide's bar has no search, so its header keeps one.
+  body:has(.reading-bar:not([hidden])) .site-header button.search-field {
+    display: flex;
+    flex: none;
+    order: 0;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    background: none;
+
+    span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  .keycap-sets {
+    margin-left: auto;
+  }
+
+  body:has(.reading-bar:not([hidden])) .keycap-sets {
+    margin-left: 0;
+  }
+
+  .keycap-next {
+    --swatch-mod: var(--mod);
+    --swatch-lit: var(--lit);
+
+    display: flex;
+  }
+
+  .site-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px var(--edge);
+  }
+
+  .site-footer .footer-nav {
+    display: flex;
+  }
+
+  .bar {
+    display: flex;
+  }
+
+  .reading-bar[hidden],
+  .reading-bar:not([hidden]) + .tab-bar {
+    display: none;
+  }
+
+  // Home: chips for the apps and their groups stay at the top while the list scrolls.
+  .bench {
+    background: var(--ground);
+  }
+
+  .strip {
+    display: flex;
+    gap: 6px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .strip[hidden] {
+    display: none;
+  }
+
+  .bench-main,
+  .bench-guides,
+  .bench-apps h2,
+  .bench-apps [data-count] {
+    display: none;
+  }
+
+  .bench-apps,
+  .pocket-groups {
+    position: sticky;
+    z-index: 2;
+    background: var(--ground);
+  }
+
+  .bench-apps {
+    top: 0;
+    padding: 6px 0 0;
+  }
+
+  .bench-apps > div {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .bench-apps .side-row {
+    flex: none;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+
+  .pocket {
+    display: block;
+    padding: 0 var(--edge) 12px;
+    scroll-margin-top: 50px;
+  }
+
+  .pocket-groups {
+    top: 50px;
+    margin: 0 calc(-1 * var(--edge));
+    padding-block: 6px 10px;
+  }
+
+  // Lists of guides: one line each, and the whole line is the link.
+  .page-head {
+    margin-bottom: 8px;
+    padding-block: 16px 18px;
+  }
+
+  .page-head h1 {
+    font-size: 34px;
+  }
+
+  .page-head p {
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+
+  .topic-chips {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 calc(-1 * var(--edge)) 8px;
+    padding-block: 6px 8px;
+    background: var(--ground);
+  }
+
+  .topic-chips [aria-current] {
+    background: var(--mod);
+    color: var(--mod-text);
+  }
+
+  .shell-main {
+    --gutter: var(--edge);
+
+    padding-bottom: 32px;
+  }
+
+  .post-list {
+    display: block;
+  }
+
+  .shell-main > .big-key[data-resume]:not([hidden]) {
+    display: flex;
+    max-width: none;
+  }
+
+  .post-list .post-series {
+    display: flex;
+    font-weight: 700;
+  }
+
+  .post-list--grouped .post-row--series,
+  .post-row div > p,
+  .post-row time,
+  .post-row-read,
+  .side section:has(.topic-list) {
+    display: none;
+  }
+
+  .post-row {
+    display: flex;
+    position: relative;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 52px;
+    padding: 8px 0;
+  }
+
+  .post-row > div {
+    flex: 1;
+  }
+
+  // The keycap keeps its colour but loses its label, like the small blank keys elsewhere.
+  .post-cap {
+    padding: 0;
+  }
+
+  .post-cap .key {
+    --depth: 3px;
+
+    width: 14px;
+    min-width: 0;
+    height: 11px;
+    margin-bottom: 3px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 3px;
+    font-size: 0;
+  }
+
+  .post-row-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  .post-row-title a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .post-row .post-row-meta {
+    flex: none;
+    font-size: 15px;
+  }
+
+  .side {
+    padding: 28px calc(var(--edge) - 14px);
+  }
+
+  .lab-index {
+    display: block;
+  }
+
+  // Guides: the list of headings opens above the bar.
+  .post-head {
+    margin-bottom: 26px;
+    padding-block: 16px 26px;
+  }
+
+  .post-head h1 {
+    font-size: 34px;
+    line-height: 1.08;
+  }
+
+  .post-lead {
+    margin-top: 12px;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
+  .post-meta {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  body:has(.reading-bar:not([hidden])) .post-toc {
+    display: none;
+    position: fixed;
+    inset: auto 0 var(--bar);
+    z-index: 42;
+    max-height: 66vh;
+    padding: 0;
+    background: var(--ground);
+
+    &.is-open {
+      display: block;
+    }
+
+    summary {
+      display: none;
+    }
+
+    details {
+      max-height: 66vh;
+      padding: 10px;
+      overscroll-behavior: contain;
+    }
+
+    a {
+      padding: 13px 14px;
+      font-size: 17px;
+    }
+
+    ul ul a {
+      padding-left: 30px;
+    }
+
+    a[aria-current] {
+      background: var(--mod);
+      color: var(--mod-text);
+    }
+  }
+
+  .veil:not([hidden]) {
+    display: block;
+  }
+
+  .post-tags {
+    margin-top: 40px;
+  }
+
+  .read-next {
+    padding-top: 48px;
+  }
+
+  .read-next .section-title {
+    font-size: 28px;
+  }
+
+  // Each row of a table becomes a small list, so nothing has to scroll sideways.
+  .content table:not(.shortcut-table) {
+    display: block;
+    padding: 6px 18px;
+    border-radius: 10px;
+    background: var(--key);
+    font-size: 17px;
+
+    thead {
+      display: block;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding: 12px 0;
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+    }
+
+    td:first-child {
+      font-weight: 700;
+    }
+
+    td + td {
+      margin-top: 4px;
+    }
+
+    // A bigger area to tap, without moving the text.
+    td > a {
+      display: inline-block;
+      margin-block: -10px;
+      padding-block: 10px;
+    }
+
+    [data-label]::before {
+      margin-right: 8px;
+      color: var(--muted);
+      content: attr(data-label);
+    }
+
+    [data-label]:empty {
+      display: none;
+    }
+  }
+
+  // Shortcuts read the same way as on the home page: what it does, then what to press.
+  .content .shortcut-table {
+    display: block;
+    max-width: none;
+
+    thead {
+      display: block;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: flex;
+      flex-direction: row-reverse;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      padding: 8px 0;
+    }
+
+    td {
+      width: auto;
+      padding: 0;
+      border: 0;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+
+    td:first-child {
+      flex: 0 1 auto;
+      max-width: 60%;
+      text-align: right !important;
+      white-space: normal;
+    }
+
+    td + td {
+      flex: 1 1 40%;
+    }
+
+    wbr {
+      display: inline;
+    }
+
+    .caps {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 100%;
+    }
+
+    .cap {
+      height: auto;
+      min-height: 30px;
+      padding: 4px 8px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
+  // Search takes the screen above the bar, with the field by your thumb.
+  .search-modal {
+    inset: 0 0 var(--bar);
+    background: var(--ground);
+  }
+
+  .search-backdrop,
+  .search-results:not(:empty) ~ .search-hint {
+    display: none;
+  }
+
+  .search-panel {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    padding: 12px 0 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .search-panel-header {
+    margin: 0;
+    padding: 0 12px 0 var(--edge);
+  }
+
+  .search-panel-header h2 {
+    font-size: 34px;
+  }
+
+  .search-panel-header .btn {
+    background: none;
+    color: inherit;
+    font-size: 17px;
+  }
+
+  .search-kind {
+    display: none;
+  }
+
+  .search-hint {
+    display: block;
+    flex: 1;
+    padding: 6px var(--edge);
+  }
+
+  .search-results {
+    max-height: none;
+    margin: 0;
+    padding: 0 var(--edge);
+    overscroll-behavior: contain;
+  }
+
+  .search-results:not(:empty) {
+    flex: 1;
+  }
+
+  .search-results li {
+    padding: 6px 0;
+  }
+
+  .search-results h3 {
+    padding: 12px 0 2px;
+    font-size: 20px;
+  }
+
+  .search-results .list-row {
+    font-size: 17px;
+    font-weight: 500;
+  }
+
+  #search-input {
+    flex: none;
+    order: 1;
+    width: calc(100% - 24px);
+    margin: 10px 12px;
+  }
+
+  // The keyboard covers the bar, so the space it left goes to the results.
+  [data-typing] .search-modal {
+    top: var(--view-top);
+    bottom: auto;
+    height: var(--view-height);
+  }
+
+  // Labs. The guide has a button, and the lab fills the screen: task, devices, output, then what to tap.
+  .lab-launch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: center;
+  }
+
+  .lab-launch .btn {
+    height: 52px;
+    padding-inline: 22px;
+    font-size: 17px;
+  }
+
+  .lab-launch [hidden] {
+    display: none;
+  }
+
+  .content .lab-launch p {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+
+  .lab.is-live > :is(.lab-terminal, .lab-list) {
+    display: none;
+  }
+
+  .lab-terminal {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    color-scheme: inherit;
+  }
+
+  .lab-tabs {
+    flex-wrap: nowrap;
+    flex: none;
+    gap: 6px;
+    padding: 0 12px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .lab-tab {
+    flex: none;
+    border-radius: 10px;
+    color: inherit;
+    font-size: 17px;
+  }
+
+  .lab-tab[aria-pressed="true"] {
+    background: var(--mod);
+    color: var(--mod-text);
+  }
+
+  .lab-screens {
+    flex: 1;
+    min-height: 0;
+    background: var(--panel);
+    color: var(--panel-text);
+    font-size: 13.5px;
+  }
+
+  .lab-screen {
+    height: 100%;
+    padding: 12px 16px;
+  }
+
+  .is-sentence {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .lab-line {
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 0;
+    background: var(--case);
+  }
+
+  .lab-line:focus-within {
+    outline: 0;
+  }
+
+  .lab-line .lab-prompt {
+    padding: 0 2px 6px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .lab-line input {
+    flex: none;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: var(--key);
+  }
+
+  .lab-line input:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -3px;
+  }
+
+  .lab-next,
+  .lab-taps {
+    display: flex;
+    flex: none;
+    background: var(--case);
+  }
+
+  .lab-next {
+    flex-wrap: wrap;
+    gap: 10px 7px;
+    align-content: flex-start;
+    height: 162px;
+    padding: 0 12px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .lab-next p {
+    flex: 1 0 100%;
+    padding: 4px 2px;
+    font-size: 16px;
+  }
+
+  .lab-pad {
+    display: grid;
+    grid-template-columns: repeat(var(--keys), minmax(0, 1fr));
+  }
+
+  .lab-taps {
+    gap: 7px;
+    padding: 4px 12px 14px;
+  }
+
+  .lab-tap {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--key);
+    box-shadow: 0 4px 0 var(--key-skirt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-variant-ligatures: none;
+    font-weight: 600;
+  }
+
+  .lab-tap:active {
+    box-shadow: 0 1px 0 var(--key-skirt);
+    transform: translateY(3px);
+  }
+
+  .lab-pad .lab-tap {
+    padding: 0;
+    font-size: 19px;
+  }
+
+  .lab-taps .lab-tap {
+    background: var(--mod);
+    box-shadow: 0 4px 0 var(--mod-skirt);
+    color: var(--mod-text);
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  .lab-taps .lab-tap:active {
+    box-shadow: 0 1px 0 var(--mod-skirt);
+  }
+
+  .lab-taps .lab-tap:disabled {
+    opacity: 0.55;
+  }
+
+  .lab-taps .lab-tap:nth-child(3) {
+    flex: 1;
+  }
+
+  .lab-taps .lab-tap:last-child {
+    width: 100px;
+  }
+
+  .lab-taps .is-lit {
+    background: var(--lit);
+    box-shadow: 0 4px 0 var(--lit-skirt);
+    color: var(--lit-text);
+  }
+
+  .lab-taps .is-lit:active {
+    box-shadow: 0 1px 0 var(--lit-skirt);
+  }
+
+  // With the phone's keyboard open there's no room for these keys, and no need.
+  [data-typing] .lab-next {
+    display: none;
+  }
+
+  .lab-keys,
+  .lab-terminal .lab-about,
+  .lab-dialog .lab-now {
+    display: none;
+  }
+
+  .lab-dialog,
+  .exam-dialog {
+    top: var(--view-top, 0);
+    bottom: auto;
+    height: var(--view-height, 100dvh);
+  }
+
+  .lab-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lab-dialog .lab-terminal {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lab-dialog .lab-taps {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  [data-typing] .lab-taps {
+    padding-bottom: 14px;
+  }
+
+  // In a test the tasks are above the terminal, which goes edge to edge.
+  .exam-dialog .lab-terminal {
+    margin: 0 -18px -24px;
+  }
+
+  .exam-dialog .lab-screen {
+    height: 220px;
+  }
+
+  .exam-dialog .lab-keys {
+    display: flex;
+    padding: 0 12px 14px;
+    background: var(--case);
+  }
+
+  .exam-dialog .lab-keys .btn {
+    background: none;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .exam-dialog .lab-keys .btn:not(:last-child) {
+    display: none;
+  }
+
+  .exam-foot {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
+
+// A phone on its side: the lab's output goes beside the keys, because there's no room above them.
+
+@media (max-width: 820px) and (max-height: 480px) {
+  .lab-task-text {
+    font-size: 16px;
+  }
+
+  .lab-task pre {
+    max-height: 72px;
+  }
+
+  .lab-dialog .lab-terminal {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lab-dialog .lab-tabs {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .lab-dialog .lab-screens {
+    grid-row: 2 / -1;
+    grid-column: 1;
+  }
+
+  .lab-dialog :is(.lab-line, .lab-next, .lab-taps) {
+    grid-column: 2;
+  }
+
+  .lab-dialog .lab-next {
+    height: auto;
+    min-height: 0;
+  }
+
+  .lab-dialog .lab-taps {
+    grid-row: 4;
+  }
+
+  .lab-dialog .lab-pad {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 5px;
+  }
+
+  .lab-dialog .lab-pad .lab-tap {
+    min-width: 0;
   }
 }
 

@@ -217,6 +217,7 @@
     router: "(config-router)#", router6: "(config-rtr)#", af: "(config-router-af)#", dhcp: "(dhcp-config)#", std: "(config-std-nacl)#", ext: "(config-ext-nacl)#",
     tacacs: "(config-server-tacacs)#", radius: "(config-radius-server)#", raguard: "(config-nd-raguard)#", arpacl: "(config-arp-nacl)#",
   };
+  const FILTERS = [["begin", "Start at the first line with this text"], ["exclude", "Leave out lines with this text"], ["include", "Only lines with this text"], ["section", "Only sections with this text"]];
   const NOTE = "(Check the part above the ^, or use ? to see what fits.\n This simulator only knows the commands in these guides.)";
 
   class Shell {
@@ -397,6 +398,15 @@
         }
         if (tokens.length && rows.size) break;
       }
+      if (partial === null && tokens.length && (!rows.size || /\b(permit|deny)\b/i.test(text))) {
+        for (const [name, about] of this.restOf(lists, text)) if (!rows.has(name)) rows.set(name, about);
+      }
+      // Output can be filtered: "show running-config | include ip route".
+      if (partial === null && /^show /i.test(text) && !text.includes("|") && rows.has("<cr>")) rows.set("|", "Filter the output");
+      const filter = /^show [^|]*\|\s*(\S+\s+)?$/i.exec(text);
+      if (/^show [^|]*\|\s*\S+\s+\S/i.test(text)) rows.set("<cr>", "");
+      else if (filter && filter[1]) rows.set("LINE", "Text to look for");
+      else if (filter) for (const [name, about] of FILTERS) rows.set(name, about);
       if (configuring && !tokens.length && !lead) {
         for (const word of ["do", "no"]) if (partial === null || word.startsWith(partial)) rows.set(word, HELP[word]);
       }
@@ -405,6 +415,17 @@
       if (partial !== null) return sorted.map(([name]) => name).join("  ");
       const width = Math.max(...sorted.map(([name]) => name.length)) + 2;
       return sorted.map(([name, about]) => ("  " + pad(name, width) + about).trimEnd()).join("\n");
+    }
+
+    // Some values are more than one word, such as "host 10.0.0.1" or "GigabitEthernet 0/1". Part way through
+    // one, what comes next is whatever makes the command valid again.
+    restOf(lists, text) {
+      const fits = (sample) => lists.some((list) => !follow(list, tokenize(text.trimEnd() + " " + sample), this.dev, text.trimEnd() + " " + sample).error);
+      const [, word] = /(\S+)\s*$/.exec(text);
+      if (parse4(word) !== null) return fits("0.0.0.255") ? [["A.B.C.D", "Wildcard bits"]] : [];
+      if (/^host$/i.test(word)) return fits("10.0.0.1") ? [["A.B.C.D", "IP address"]] : [];
+      if (/^(eq|gt|lt|neq|range)$/i.test(word)) return fits("80") ? [...Object.keys(PORTS).map((name) => [name, "Port " + PORTS[name]]), ["<0-65535>", "Port number"]] : [];
+      return ["0/1", "1"].some(fits) ? [["<0-4094>", "Interface number"]] : [];
     }
 
     // Tab: finish the last word if only one fits.

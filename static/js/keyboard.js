@@ -76,7 +76,7 @@
     return row;
   }
 
-  // The small keyboard beside a post title. templates/macros/keyboard.html has already
+  // The small keyboard beside a post title. templates/components/keyboard.html has already
   // drawn it, lit and with its first key pressed.
   function setUp(board) {
     const app = JSON.parse(board.querySelector("[data-shortcuts]").textContent);

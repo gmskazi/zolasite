@@ -14,8 +14,9 @@ search_title = "Spanning tree protocol and EtherChannel - CCNA 6"
 keycap = 'STP'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Switching'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Switches SW1, SW2 and SW3 are connected in a triangle. SW1 is the root. The link between SW2 and SW3 is blocked at the SW3 end.'
 cols = 3
@@ -251,13 +252,13 @@ Group  Port-channel  Protocol    Ports
 
 There are two labs here: one for spanning tree, and one for EtherChannel.
 
-{{ lab(id="spanning-tree") }}
+{{ <lab id="spanning-tree" /> }}
 
-{{ lab(id="etherchannel") }}
+{{ <lab id="etherchannel" /> }}
 
 ## Test yourself
 
-{{ exam(id="spanning-tree") }}
+{{ <exam id="spanning-tree" /> }}
 
 ## Next
 

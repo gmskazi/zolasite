@@ -14,8 +14,9 @@ search_title = "IPsec VPNs: IKE, ESP, AH and tunnel mode - CCNA 16"
 keycap = 'VPN'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Services and security'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Router R1 at the head office and router R5 at a branch connect across the internet with an IPsec tunnel. A laptop at home also connects to R1.'
 cols = 3
@@ -182,7 +183,7 @@ This table is for v1.1, which asks about WANs.
 
 There's no lab here, because neither exam asks you to configure a VPN.
 
-{{ exam(id="vpns") }}
+{{ <exam id="vpns" /> }}
 
 ## Next
 

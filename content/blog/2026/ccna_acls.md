@@ -14,8 +14,9 @@ search_title = "Cisco ACLs and port security - CCNA 10"
 keycap = 'ACLs'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Services and security'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'PC2, a guest, connects to switch SW2, which has security on its ports. SW2 connects to switch SW1, then to router R1, which filters guest traffic before it reaches R2 and server SRV1.'
 cols = 3
@@ -292,11 +293,11 @@ For an `err-disabled` port, run `show interfaces status err-disabled` to see why
 
 Write the guest ACL, prove what it blocks and what it lets through, then lock a port.
 
-{{ lab(id="acls") }}
+{{ <lab id="acls" /> }}
 
 ## Test yourself
 
-{{ exam(id="acls") }}
+{{ <exam id="acls" /> }}
 
 ## Next
 

@@ -8,6 +8,15 @@
         "value": "instrument sans",
         "createdAt": "2026-12-28T07:56:11.979Z",
         "reason": "Claude: the user picked the Workbench mock, which is set in this font. Its condensed width fits actions on keys, see Type in DESIGN.md. The user has not commented on the font itself."
+      },
+      {
+        "rule": "marketing-buzzword",
+        "value": "*",
+        "files": [
+          "public/blog/2026/ccna-cables/index.html"
+        ],
+        "createdAt": "2026-12-28T11:51:03.278Z",
+        "reason": "Claude: 'Next-generation firewall' is the device's name in Cisco's CCNA v1.1 exam topics (1.1.c), used twice in this guide. The user has not commented on it."
       }
     ]
   }

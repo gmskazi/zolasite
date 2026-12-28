@@ -14,24 +14,14 @@ search_title = "Rex terminal guide - Panes and tabs without tmux"
 keycap = 'Rex'
 author = 'Aito Nakajima'
 
-# Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.
+# Keys lit on the keyboard at the top of the guide, by what you press. They're in data/shortcuts.toml.
 [[extra.keyboard]]
+app = 'rex'
 start = 'h'
-shortcuts = [
-    { key = 'h', press = ['Ctrl', 'Cmd', 'h'], does = 'Focus pane left' },
-    { key = 'j', press = ['Ctrl', 'Cmd', 'j'], does = 'Focus pane down' },
-    { key = 'k', press = ['Ctrl', 'Cmd', 'k'], does = 'Focus pane up' },
-    { key = 'l', press = ['Ctrl', 'Cmd', 'l'], does = 'Focus pane right' },
-    { key = 'h', press = ['Ctrl', 'Shift', 'Cmd', 'h'], does = 'Resize pane left' },
-    { key = 'j', press = ['Ctrl', 'Shift', 'Cmd', 'j'], does = 'Resize pane down' },
-    { key = 'k', press = ['Ctrl', 'Shift', 'Cmd', 'k'], does = 'Resize pane up' },
-    { key = 'l', press = ['Ctrl', 'Shift', 'Cmd', 'l'], does = 'Resize pane right' },
-    { key = 'd', press = ['Cmd', 'd'], does = 'Split pane right' },
-    { key = 'd', press = ['Shift', 'Cmd', 'd'], does = 'Split pane down' },
-    { key = 't', press = ['Cmd', 't'], does = 'New tab' },
-    { key = 'w', press = ['Cmd', 'w'], does = 'Close pane' },
-    { key = 'return', press = ['Shift', 'Cmd', 'Return'], does = 'Zoom pane' },
-    { key = 'p', press = ['Shift', 'Cmd', 'p'], does = 'Command palette' },
+keys = [
+    'Ctrl+Cmd+h', 'Ctrl+Cmd+j', 'Ctrl+Cmd+k', 'Ctrl+Cmd+l', 'Ctrl+Shift+Cmd+h', 'Ctrl+Shift+Cmd+j',
+    'Ctrl+Shift+Cmd+k', 'Ctrl+Shift+Cmd+l', 'Cmd+d', 'Shift+Cmd+d', 'Cmd+t', 'Cmd+w', 'Shift+Cmd+Return',
+    'Shift+Cmd+p',
 ]
 +++
 

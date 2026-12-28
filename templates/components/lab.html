@@ -1,0 +1,36 @@
+{# A practice lab from data/labs.toml: {{ <lab id="vlans" /> }}. The tasks and answers work without
+   JavaScript. static/js/lab.js adds the terminal and ticks the tasks off, following static/js/lab-session.js.
+
+   Zola puts what a component writes into the Markdown, then renders that. So text isn't escaped unless it
+   says so here, and there can't be a blank line, which would end the HTML. #}
+{%- component lab(id) %}
+{%- set data = load_data(path="data/labs.toml") %}
+{%- set found = [one for one in data.labs if one.id == id] %}
+{%- if found | length == 0 %}{{ throw(message="No lab called " ~ id ~ " in data/labs.toml") }}{% endif %}
+{%- set lab = found | first %}
+<div class="lab" id="lab-{{ lab.id }}">
+  <div class="lab-head">
+    <h3>{{ lab.title | escape_html }}</h3>
+    <p>{{ lab.intro | escape_html }}</p>
+    <p class="lab-cables">Cables: {% for cable in lab.cables %}{% if not loop.first %}, {% endif %}{{ cable | replace(from=" - ", to=" to ") | escape_html }}{% endfor %}.</p>
+  </div>
+  <div class="lab-terminal" data-lab-terminal>
+    <p>Turn on JavaScript to use the practice terminal. The tasks and answers still work without it.</p>
+  </div>
+  <div class="lab-list">
+    <p class="lab-progress" data-lab-progress role="status">{{ lab.tasks | length }} tasks</p>
+    <ol class="lab-tasks">
+      {%- for task in lab.tasks %}
+        <li>
+          <p><strong>On {{ task.on | escape_html }}:</strong> {{ task.text | escape_html }}</p>
+          <details>
+            <summary>Show the commands</summary>
+            <pre>{{ task.answer | trim | escape_html | replace(from="\n\n", to="\n&#10;") | safe }}</pre>
+          </details>
+        </li>
+      {%- endfor %}
+    </ol>
+  </div>
+  <script type="application/json">{{ <lab_json lab={lab} setups={data.setups} /> }}</script>
+</div>
+{%- endcomponent lab %}

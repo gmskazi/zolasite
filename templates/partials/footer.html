@@ -7,6 +7,12 @@
     </section>
   {% endif %}
   <p>{{ config.title }}, by {{ config.extra.author }}</p>
+  {# Phones have a bottom bar in place of the menu, so what it leaves out goes here. #}
+  <ul class="footer-nav">
+    {% for item in config.extra.main_nav %}
+      <li><a href="{{ item.url }}">{{ item.name }}</a></li>
+    {% endfor %}
+  </ul>
   <ul>
     <li><a href="{{ config.extra.business.url | safe }}" target="_blank" rel="noopener">{{ config.extra.business.name }}</a></li>
     {% for social in config.extra.social_links %}

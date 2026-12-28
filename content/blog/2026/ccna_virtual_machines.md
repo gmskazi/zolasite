@@ -14,8 +14,9 @@ search_title = "Virtual machines, containers and VRFs - CCNA 14"
 keycap = 'VM'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Infrastructure'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Switch SW1 connects to a server, HV1, with a trunk. Inside HV1, a virtual switch connects VM1 in VLAN 10 and VM2 in VLAN 20.'
 cols = 3
@@ -186,11 +187,11 @@ A cloud can be **public** (shared with other customers), **private** (for one co
 
 ## Practice lab
 
-{{ lab(id="virtual-machines") }}
+{{ <lab id="virtual-machines" /> }}
 
 ## Test yourself
 
-{{ exam(id="virtual-machines") }}
+{{ <exam id="virtual-machines" /> }}
 
 ## Next
 

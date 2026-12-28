@@ -3,7 +3,8 @@
   <h2>Tags</h2>
   <ul class="tag-list">
     {% for term in all_tags.items %}
-      <li><a href="{{ term.permalink | replace(from=config.base_url, to='') }}">{{ term.name }}</a></li>
+      {% set newest = term.pages | first %}
+      <li><a data-tone="{{ <tone name={term.name} page={newest} /> }}" href="{{ term.permalink | replace(from=config.base_url, to='') }}">{{ term.name }}</a></li>
     {% endfor %}
   </ul>
 </section>

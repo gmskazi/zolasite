@@ -1,0 +1,56 @@
+{#
+  Some of an app's shortcuts from data/shortcuts.toml, as JSON for a keyboard to draw:
+
+    { "id", "name", "anchor", "colour", "shortcuts": [{ "key", "also", "press", "does" }], "groups": [{ "name", "rows" }] }
+
+  `key` is the key that lights up, an id from data/keyboard.toml. `also` is any others. `groups` has every
+  shortcut in the cheatsheet, as { "press", "does" }, for phones, which don't show the keyboard.
+
+  app:   one of `apps` in data/shortcuts.toml
+  keys:  the shortcuts to show, in order, by what you press
+  groups: true to add `groups`
+#}
+{%- component shortcuts_json(app, keys, groups=false) -%}
+  {%- set layout = load_data(path="data/keyboard.toml") -%}
+  {%- set known = [] -%}
+  {%- for group in app.groups -%}
+    {%- for row in group.rows | default(value=[]) -%}
+      {%- for one in row.on | default(value=[{}]) -%}
+        {%- set_global known = [...known, {"press": one.press | default(value=row.keys), "does": one.does | default(value=row.does)}] -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endfor -%}
+  { "id": {{ app.id | json_encode | safe }}, "name": {{ app.name | json_encode | safe }}, "anchor": {{ app.anchor | json_encode | safe }}, "colour": {{ app.colour | default(value=0) }}, "shortcuts": [
+    {%- for press in keys -%}
+      {%- set found = [one for one in known if one.press == press] | first -%}
+      {%- if not found -%}{{ throw(message=press ~ " isn't a shortcut for " ~ app.name ~ " in data/shortcuts.toml") }}{%- endif -%}
+      {%- set caps = press | split(pat="+") -%}
+      {%- set cap = caps | last -%}
+      {%- set id = cap | lower -%}
+      {%- set_global key = "" -%}
+      {%- if cap == "1–9" -%}
+        {%- set_global key = "1" -%}
+      {%- else -%}
+        {%- for row in layout.rows -%}
+          {%- for one in row.keys -%}
+            {%- if one.id == id or one.shift | default(value="") == cap -%}{%- set_global key = one.id -%}{%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- if not key -%}{{ throw(message=press ~ " in data/shortcuts.toml ends with " ~ cap ~ ", which isn't in data/keyboard.toml") }}{%- endif -%}
+      {%- if not loop.first -%}, {%- endif -%}{ "key": {{ key | json_encode | safe }},{%- if cap == "1–9" -%} "also": ["2", "3", "4", "5", "6", "7", "8", "9"],{%- endif -%} "press": {{ caps | json_encode | safe }}, "does": {{ found.does | json_encode | safe }} }
+    {%- endfor -%}
+  ]
+  {%- if groups -%}, "groups": [
+    {%- for group in [one for one in app.groups if one.rows] -%}
+      {%- if not loop.first -%}, {%- endif -%}{ "name": {{ group.name | trim(pat='"') | json_encode | safe }}, "rows": [
+      {%- for row in group.rows -%}
+        {%- if not loop.first -%}, {%- endif -%}
+        {%- for one in row.on | default(value=[{}]) -%}
+          {%- if not loop.first -%}, {%- endif -%}{ "press": {{ one.press | default(value=row.keys) | json_encode | safe }}, "does": {{ one.does | default(value=row.does) | json_encode | safe }} }
+        {%- endfor -%}
+      {%- endfor -%}
+      ] }
+    {%- endfor -%}
+  ]{%- endif -%} }
+{%- endcomponent shortcuts_json -%}

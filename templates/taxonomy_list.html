@@ -10,7 +10,8 @@
     <ul class="term-keys">
       {% for term in terms | sort(attribute="page_count") | reverse %}
         <li>
-          <a class="key{% if loop.first %} is-lit{% endif %}" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.page_count }} guide{{ term.page_count | pluralize }}</span><span>{{ term.name }}</span></a>
+          {% set newest = term.pages | first %}
+          <a class="key" data-tone="{{ <tone name={term.name} page={newest} /> }}" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.page_count }} guide{{ term.page_count | pluralize }}</span><span>{{ term.name }}</span></a>
         </li>
       {% endfor %}
     </ul>

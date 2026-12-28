@@ -1,0 +1,43 @@
+{# A timed practice test from data/exams.toml. {{ <exam id="vlans" /> }} is one guide's test, and
+   {{ <exam id="all" /> }} draws a full exam from every guide's questions. static/js/exam.js runs it,
+   by the rules in static/js/exam-sitting.js. As in lab.html, there can't be a blank line here. #}
+{%- component exam(id, @config) %}
+{%- set data = load_data(path="data/exams.toml") %}
+{%- set labs = load_data(path="data/labs.toml") %}
+{%- if id == "all" %}
+  {%- set exams = data.exams %}
+  {%- set title = "CCNA practice exam" %}
+  {%- set count = data.full %}
+{%- else %}
+  {%- set exams = [one for one in data.exams if one.id == id] %}
+  {%- if exams | length == 0 %}{{ throw(message="No exam called " ~ id ~ " in data/exams.toml") }}{% endif %}
+  {%- set found = exams | first %}
+  {%- set title = found.topic %}
+  {%- set count = data.short %}
+{%- endif %}
+{%- set needed = [] %}
+{%- for exam in exams %}
+  {%- for question in exam.questions %}
+    {%- if question.lab %}{% set_global needed = [...needed, question.lab] %}{% endif %}
+  {%- endfor %}
+{%- endfor %}
+{#- The real exam is 120 minutes. This keeps the same pace for a shorter test. #}
+{%- set minutes = (count * data.seconds / 60) | round | int %}
+<div class="exam" id="exam-{{ id }}">
+  <p><strong>{{ count }} questions in {{ minutes }} minutes, run like the real exam.</strong> There are multiple-choice and drag-and-drop questions{% if id == "all" %}, and up to {{ data.full_labs }} labs to configure{% elif needed | length == 1 %}, and a lab to configure{% endif %}. You can't go back to a question, and you don't see your score or the answers until the end.</p>
+  <div data-exam-start><p>Turn on JavaScript to take the test.</p></div>
+  {%- if id != "all" %}<p class="exam-more">For every topic at once, take the <a href="{{ get_url(path="@/blog/2026/ccna_practice_exam.md") | replace(from=config.base_url, to="") }}">CCNA practice exam</a>.</p>{% endif %}
+  <script type="application/json">
+    {
+      "id": {{ id | json_encode | safe }},
+      "title": {{ title | json_encode | safe }},
+      "minutes": {{ minutes }},
+      "count": {{ count }},
+      "most": {{ data.full_labs }},
+      "versions": {% if id == "all" %}{{ data.versions | json_encode | safe }}{% else %}[]{% endif %},
+      "exams": {{ exams | json_encode | safe }},
+      "labs": { {% for name in needed %}{% set found = [one for one in data.labs if one.id == name] %}{% if found | length == 0 %}{{ throw(message="No exam lab called " ~ name ~ " in data/exams.toml") }}{% endif %}{% if not loop.first %}, {% endif %}{{ name | json_encode | safe }}: {{ <lab_json lab={found | first} setups={labs.setups} /> }}{% endfor %} }
+    }
+  </script>
+</div>
+{%- endcomponent exam %}

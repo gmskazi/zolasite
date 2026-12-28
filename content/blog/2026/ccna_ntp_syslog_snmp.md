@@ -14,8 +14,9 @@ search_title = "NTP, syslog severity levels and SNMP - CCNA 17"
 keycap = 'logs'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Operations'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'SW1 gets its time from R1. R1 gets its time from SRV1, through R2. SRV1 also collects log messages and SNMP traps.'
 cols = 3
@@ -230,11 +231,11 @@ On most versions, SNMPv3 users with a password don't appear in `show running-con
 
 ## Practice lab
 
-{{ lab(id="monitoring") }}
+{{ <lab id="monitoring" /> }}
 
 ## Test yourself
 
-{{ exam(id="monitoring") }}
+{{ <exam id="monitoring" /> }}
 
 ## Next
 

@@ -14,6 +14,7 @@ search_title = "QoS marking, queuing and shaping, TFTP - CCNA 18"
 keycap = 'QoS'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Services and security'
 +++
 
 When a link is full, something has to wait. Without QoS, a phone call waits behind a backup. QoS, or quality of service, decides who goes first.
@@ -193,11 +194,11 @@ Check that there's room for the file, and that its hash matches the one on Cisco
 
 The simulator doesn't have a busy link to test QoS on, so this lab is about copying files.
 
-{{ lab(id="file-copies") }}
+{{ <lab id="file-copies" /> }}
 
 ## Test yourself
 
-{{ exam(id="qos") }}
+{{ <exam id="qos" /> }}
 
 ## Next
 

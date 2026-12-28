@@ -10,15 +10,15 @@
   {% set first_app = shortcuts.apps | first %}
 
   {# static/js/workbench.js lights the keys and fills everything marked data-*. #}
-  <script type="application/json" data-shortcuts>{{ shortcuts.apps | json_encode() | safe }}</script>
+  <script type="application/json" data-shortcuts>[{% for app in shortcuts.apps %}{% if not loop.first %}, {% endif %}{{ <shortcuts_json app={app} keys={app.keyboard} groups={true} /> }}{% endfor %}]</script>
   <h1 class="visually-hidden">{{ section.extra.heading }}</h1>
 
   <div class="bench-apps">
     <h2 id="bench-apps">Apps</h2>
-    <div role="group" aria-labelledby="bench-apps">
+    <div class="strip" role="group" aria-labelledby="bench-apps">
       {% for app in shortcuts.apps %}
         <button type="button" class="side-row" data-app="{{ loop.index0 }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}">
-          <span>{{ app.name }}</span><span data-count>{{ app.shortcuts | length }}</span>
+          <span class="swatch-key" data-tone="{{ app.colour | default(value=0) }}" aria-hidden="true"></span><span>{{ app.name }}</span><span data-count>{{ app.keyboard | length }}</span>
         </button>
       {% endfor %}
     </div>
@@ -65,6 +65,14 @@
     </div>
   </div>
 
+  {# Phones get this list in place of the keyboard and the panels. #}
+  <div class="pocket">
+    <div class="pocket-groups strip" role="group" aria-label="Kinds of shortcut" data-groups></div>
+    <div data-pocket></div>
+    <noscript><p>The list needs JavaScript. Every shortcut is also in <a href="{{ cheatsheet }}">the cheatsheet</a>.</p></noscript>
+    <p>Tap a shortcut to pin it. tmux, Yazi, Git and more are in <a href="{{ cheatsheet }}">the cheatsheet</a>.</p>
+  </div>
+
   <nav class="bench-guides" aria-labelledby="bench-guides">
     <h2 id="bench-guides">Guides</h2>
     {# A series takes one row, so 21 study guides don't push everything else off the list. #}
@@ -73,12 +81,12 @@
     {% for page in blog_section.pages %}
       {% if rows == 8 %}{% break %}{% endif %}
       {% if not page.extra.series %}
-        <a class="side-row" href="{{ page.permalink | replace(from=config.base_url, to='') }}">{{ page.title }}</a>
+        <a class="side-row" href="{{ page.permalink | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone page={page} /> }}" aria-hidden="true"></span><span>{{ page.title }}</span></a>
         {% set_global rows = rows + 1 %}
       {% elif page.extra.series not in listed %}
-        <a class="side-row" href="{{ get_taxonomy_url(kind='tags', name=page.extra.series) | replace(from=config.base_url, to='') }}">{{ page.extra.series }} study guides</a>
+        <a class="side-row" href="{{ get_taxonomy_url(kind='tags', term=page.extra.series) | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone name={page.extra.series} page={page} /> }}" aria-hidden="true"></span><span>{{ page.extra.series }} study guides</span></a>
         {% set_global rows = rows + 1 %}
-        {% set_global listed = listed | concat(with=page.extra.series) %}
+        {% set_global listed = [...listed, page.extra.series] %}
       {% endif %}
     {% endfor %}
     <a class="side-row bench-all" href="/blog/">See all {{ blog_section.pages | length }} guides</a>

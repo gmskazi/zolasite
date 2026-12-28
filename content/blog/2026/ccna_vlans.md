@@ -14,8 +14,9 @@ search_title = "VLANs, trunks and router on a stick - CCNA 5"
 keycap = 'VLANs'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Switching'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'PC1 in VLAN 10 connects to switch SW1. PC2 in VLAN 20 connects to switch SW2. The switches share a trunk, and SW1 has a trunk to router R1.'
 cols = 3
@@ -273,11 +274,11 @@ Read it from top to bottom. A VLAN that's in the first list but missing from the
 
 Build the VLANs, the trunks and the router side, then prove they work with one ping.
 
-{{ lab(id="vlans") }}
+{{ <lab id="vlans" /> }}
 
 ## Test yourself
 
-{{ exam(id="vlans") }}
+{{ <exam id="vlans" /> }}
 
 ## Next
 

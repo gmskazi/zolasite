@@ -7,13 +7,13 @@
                note is optional. Keep it to about 15 characters so it fits the box.
   links:       { from, to, label, blocked }. label and blocked are optional.
 #}
-{% macro network(diagram) %}
+{% component network(diagram) %}
   {% set col = 140 %}
   {% set row = 104 %}
   <svg class="network" viewBox="0 0 {{ diagram.cols * col }} {{ diagram.rows * row }}" role="img" aria-label="{{ diagram.alt }}">
     {% for link in diagram.links %}
-      {% set from = diagram.nodes | filter(attribute="id", value=link.from) | first %}
-      {% set to = diagram.nodes | filter(attribute="id", value=link.to) | first %}
+      {% set from = [node for node in diagram.nodes if node.id == link.from] | first %}
+      {% set to = [node for node in diagram.nodes if node.id == link.to] | first %}
       {% set x1 = from.x * col - col / 2 %}
       {% set y1 = from.y * row - row / 2 %}
       {% set x2 = to.x * col - col / 2 %}
@@ -38,9 +38,10 @@
       {% set x = node.x * col - col / 2 %}
       {% set y = node.y * row - row / 2 %}
       {% if node.kind == "router" or node.kind == "cloud" %}{% set radius = 27 %}{% else %}{% set radius = 6 %}{% endif %}
+      {% if node.kind == "router" or node.kind == "switch" %}{% set filled = " is-filled" %}{% else %}{% set filled = "" %}{% endif %}
       <rect class="network-{{ node.kind }}" x="{{ x - 64 }}" y="{{ y - 27 }}" width="128" height="54" rx="{{ radius }}" />
-      <text class="network-name" text-anchor="middle" x="{{ x }}" y="{% if node.note %}{{ y - 3 }}{% else %}{{ y + 6 }}{% endif %}">{{ node.id }}</text>
-      {% if node.note %}<text class="network-note" text-anchor="middle" x="{{ x }}" y="{{ y + 16 }}">{{ node.note }}</text>{% endif %}
+      <text class="network-name{{ filled }}" text-anchor="middle" x="{{ x }}" y="{% if node.note %}{{ y - 3 }}{% else %}{{ y + 6 }}{% endif %}">{{ node.id }}</text>
+      {% if node.note %}<text class="network-note{{ filled }}" text-anchor="middle" x="{{ x }}" y="{{ y + 16 }}">{{ node.note }}</text>{% endif %}
     {% endfor %}
   </svg>
-{% endmacro network %}
+{% endcomponent network %}

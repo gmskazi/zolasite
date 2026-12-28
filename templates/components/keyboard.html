@@ -1,36 +1,48 @@
 {# One keycap per entry in `press`. #}
-{% macro caps(press) %}
+{% component caps(press) %}
   <span class="caps">{% for cap in press %}<kbd class="cap">{{ cap }}</kbd>{% endfor %}</span>
-{% endmacro caps %}
+{% endcomponent caps %}
 
 {#
   The small keyboard beside a post title. Its lit keys look up the shortcuts the post sets
   up. It is drawn complete here, before static/js/keyboard.js takes over. The big one on
   the home page is in templates/index.html.
 
-  apps: list shaped like `apps` in data/shortcuts.toml, plus `start`, the key that is
-  chosen first. Only the first app is shown.
+  apps: `extra.keyboard` from the post. Only the first is shown. It has:
+    start      the key that is chosen first
+    app, keys  an app in data/shortcuts.toml, and which of its shortcuts to show
+    shortcuts  or, for keys that are only in this guide, its own list of { key, press, does }
 #}
-{% macro board(apps, label) %}
+{% component small_keyboard(apps, label) %}
   {% set layout = load_data(path="data/keyboard.toml") %}
-  {% set app = apps | first %}
+  {% set post = apps | first %}
+  {% if post.app %}
+    {% set data = load_data(path="data/shortcuts.toml") %}
+    {% set source = [one for one in data.apps if one.id == post.app] | first %}
+    {% if not source %}{{ throw(message="No app called " ~ post.app ~ " in data/shortcuts.toml") }}{% endif %}
+    {% set picked = <shortcuts_json app={source} keys={post.keys} /> %}
+    {% set app = load_data(literal=picked, format="json") %}
+  {% else %}
+    {% set app = post %}
+  {% endif %}
   {% set lit = [] %}
   {% for shortcut in app.shortcuts %}
-    {% set_global lit = lit | concat(with=shortcut.key) %}
+    {% set_global lit = [...lit, shortcut.key] %}
     {% if shortcut.also %}
-      {% set_global lit = lit | concat(with=shortcut.also) %}
+      {% set_global lit = [...lit, ...shortcut.also] %}
     {% endif %}
   {% endfor %}
-  {% set shown = app.shortcuts | filter(attribute="key", value=app.start) %}
+  {% set shown = [one for one in app.shortcuts if one.key == post.start] %}
+  {% if shown | length == 0 %}{{ throw(message="A guide's keyboard starts on " ~ post.start ~ ", and none of its shortcuts use that key") }}{% endif %}
   {% set first_shown = shown | first %}
   {% set held = first_shown.press | join(sep=" ") | lower | split(pat=" ") %}
 
-  <section class="keyboard" aria-label="{{ label }}" data-keyboard>
+  <section class="keyboard" aria-label="{{ label }}" data-tone="{{ app.colour | default(value=0) }}" data-keyboard>
     <script type="application/json" data-shortcuts>{{ app | json_encode() | safe }}</script>
 
     <div class="readout" aria-live="polite" data-readout>
       {% for shortcut in shown %}
-        <p class="readout-row"><span>{{ shortcut.does }}</span>{{ self::caps(press=shortcut.press) }}</p>
+        <p class="readout-row"><span>{{ shortcut.does }}</span>{{ <caps press={shortcut.press} /> }}</p>
       {% endfor %}
     </div>
 
@@ -41,7 +53,7 @@
           {% for key in row.keys %}
             {% set is_lit = key.id in lit %}
             {% set is_down = false %}
-            {% if is_lit and key.id == app.start %}{% set is_down = true %}{% endif %}
+            {% if is_lit and key.id == post.start %}{% set is_down = true %}{% endif %}
             {% if key.mod and key.id in held %}{% set is_down = true %}{% endif %}
             <button
               type="button"
@@ -50,9 +62,9 @@
               data-key="{{ key.id }}"
               {% if key.shift %}data-shift="{{ key.shift }}"{% endif %}
               {% if is_lit %}aria-label="{{ key.id }}"{% else %}aria-hidden="true" disabled{% endif %}
-              tabindex="{% if is_lit and key.id == app.start %}0{% else %}-1{% endif %}">
+              tabindex="{% if is_lit and key.id == post.start %}0{% else %}-1{% endif %}">
               {%- if is_lit -%}
-                {%- set hit = app.shortcuts | filter(attribute="key", value=key.id) | first -%}
+                {%- set hit = [one for one in app.shortcuts if one.key == key.id] | first -%}
                 <span>{{ hit.press | last | upper }}</span>
               {%- endif -%}
             </button>
@@ -61,4 +73,4 @@
       {% endfor %}
     </div>
   </section>
-{% endmacro board %}
+{% endcomponent small_keyboard %}

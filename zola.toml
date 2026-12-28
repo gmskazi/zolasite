@@ -24,9 +24,15 @@ share_image = "/images/share.png"
 share_image_alt = "NakaTechLabs, spelled out in keycaps"
 main_nav = [
     { name = "Guides", url = "/blog/" },
+    { name = "Labs", url = "/labs/" },
     { name = "Cheatsheet", url = "/blog/2025/cheatsheet/" },
     { name = "Topics", url = "/categories/" },
 ]
+# Which of the five keycap colours in sass/main.scss each subject gets. A CCNA guide takes the colour of its
+# `area`, by the area's place in this list. Any other guide takes the colour of the last topic in its
+# `categories`. A tag takes the colour of the newest guide that uses it, unless it's named here.
+areas = ["Infrastructure", "Switching", "Routing", "Services and security", "Operations"]
+colours = { Network = 1, CCNA = 1, Cisco = 1, Programming = 2, Mac = 3, Web = 4, Linux = 5, Security = 4 }
 # Linked in the footer and named as the author's business in the structured data.
 business = { name = "Made Easy IT", url = "https://madeeasyit.com.au/" }
 social_links = [

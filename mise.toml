@@ -1,8 +1,8 @@
 [tools]
-node = "22"
-zola = "0.22.1"
+node = "26"
+zola = "0.23.6"
 gitleaks = "latest"
-python = "3.13"
+python = "3.15"
 uv = "latest"
 
 [tasks.deps]
@@ -27,9 +27,14 @@ run = "gitleaks git --redact --verbose"
 description = "Build the site"
 run = "zola build"
 
+[tasks.test]
+description = "Test the labs, practice tests, shortcuts and layouts in the built site"
+depends = ["build"]
+run = "node --test \"tests/*.test.js\""
+
 [tasks.check]
 description = "Run all checks"
-depends = ["scan:secrets", "lint:md", "lint:scss", "build"]
+depends = ["scan:secrets", "lint:md", "lint:scss", "test"]
 
 [tasks."graphify:init"]
 description = "Install Graphify and OpenCode integration"

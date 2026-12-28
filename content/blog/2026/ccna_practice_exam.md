@@ -1,7 +1,7 @@
 +++
 title = 'CCNA practice exam'
 description = '100 questions in 120 minutes for CCNA v1.1 or v2.0, with labs and drag-and-drop. See your score for each section of the exam.'
-date = '2026-12-28T05:00:00Z'
+date = '2026-12-28T05:01:00Z'
 draft = false
 in_search_index = true
 
@@ -24,7 +24,7 @@ If you haven't read the guides yet, start with [guide 1](@/blog/2026/ccna_packet
 
 ## Take the exam
 
-{{ exam(id="all") }}
+{{ <exam id="all" /> }}
 
 ## How close is it to the real one?
 

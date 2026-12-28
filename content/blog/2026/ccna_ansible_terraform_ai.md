@@ -14,8 +14,9 @@ search_title = "Ansible, Terraform and AI in networking - CCNA 20"
 keycap = 'ansible'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Operations'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'CTRL, a Linux machine with Ansible, connects to SW1. SW1 connects to SW2. CTRL manages both switches with SSH.'
 cols = 3
@@ -248,11 +249,11 @@ A running configuration has all three in it. Remove the secrets, even the hashed
 
 The switches are simulated, and so is Ansible. It has the parts that this guide covers.
 
-{{ lab(id="ansible") }}
+{{ <lab id="ansible" /> }}
 
 ## Test yourself
 
-{{ exam(id="automation-ai") }}
+{{ <exam id="automation-ai" /> }}
 
 ## Next
 

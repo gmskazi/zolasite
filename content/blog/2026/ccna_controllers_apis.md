@@ -14,8 +14,9 @@ search_title = "SDN controllers, REST APIs and JSON - CCNA 19"
 keycap = 'API'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Operations'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'A script talks to a controller through its northbound interface. The controller talks to R1, SW1 and SW2 through its southbound interface.'
 cols = 3
@@ -242,7 +243,7 @@ To find a value, follow the path. The second interface's name is `interfaces`, t
 
 There's no lab in this guide. The next one has you change two switches from a script.
 
-{{ exam(id="controllers") }}
+{{ <exam id="controllers" /> }}
 
 ## Next
 

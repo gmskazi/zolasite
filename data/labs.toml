@@ -1,4 +1,4 @@
-# The practice labs in the CCNA guides. A guide shows one with {{ lab(id="vlans") }}.
+# The practice labs in the CCNA guides. A guide shows one with {{ <lab id="vlans" /> }}.
 #
 # consoles: the devices you can type on, in tab order.
 # devices:  every device. A router has g0/0 to g0/3. A switch has f0/1 to f0/24, g0/1 and g0/2.

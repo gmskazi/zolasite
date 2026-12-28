@@ -4,7 +4,7 @@
   <ul class="topic-list">
     {% for term in categories.items | sort(attribute="page_count") | reverse %}
       <li>
-        <a class="side-row" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.name }}</span><span>{{ term.page_count }}</span></a>
+        <a class="side-row" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone name={term.name} /> }}" aria-hidden="true"></span><span>{{ term.name }}</span><span>{{ term.page_count }}</span></a>
       </li>
     {% endfor %}
   </ul>

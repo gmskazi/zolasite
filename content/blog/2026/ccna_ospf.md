@@ -14,8 +14,9 @@ search_title = "Single-area OSPF configuration - CCNA 8"
 keycap = 'OSPF'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Routing'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Routers R1 and R2 are OSPF neighbours in area 0. R1 announces VLANs 10, 20 and 99. R2 announces the server network.'
 cols = 3
@@ -251,11 +252,11 @@ interface g0/1
 
 Bring up a neighbour, find the route it sent, then change the link type.
 
-{{ lab(id="ospf") }}
+{{ <lab id="ospf" /> }}
 
 ## Test yourself
 
-{{ exam(id="ospf") }}
+{{ <exam id="ospf" /> }}
 
 ## Next
 

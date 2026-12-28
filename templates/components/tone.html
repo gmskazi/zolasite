@@ -1,0 +1,19 @@
+{#
+  Which keycap colour something gets, as the number for `data-tone`. `areas` and `colours` in zola.toml decide.
+
+  name:  a topic or a tag
+  page:  a guide or, for a tag, the newest guide that uses it
+#}
+{%- component tone(name="", page={}, @config) -%}
+  {%- set found = config.extra.colours[name] | default(value=0) -%}
+  {%- if not found and page.extra.area -%}
+    {%- for area in config.extra.areas -%}
+      {%- if area == page.extra.area -%}{%- set_global found = loop.index -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if not found -%}{{ throw(message=page.title ~ " has an area that isn't in zola.toml: " ~ page.extra.area) }}{%- endif -%}
+  {%- elif not found and page.taxonomies.categories -%}
+    {%- set topic = page.taxonomies.categories | last -%}
+    {%- set_global found = config.extra.colours[topic] | default(value=0) -%}
+  {%- endif -%}
+  {{ found }}
+{%- endcomponent tone -%}

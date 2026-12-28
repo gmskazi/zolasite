@@ -14,8 +14,9 @@ search_title = "Cisco WLC, AP modes and WLAN setup - CCNA 13"
 keycap = 'WLC'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Switching'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Access point AP1 connects to switch SW1 with an access port. The wireless controller, WLC, connects to SW1 with a trunk made of two links.'
 cols = 3
@@ -206,11 +207,11 @@ Then you put the policy tag on the access points. If a new SSID doesn't appear, 
 
 This lab is the wired side: the access point's port, and the bundle to the controller.
 
-{{ lab(id="wireless-ports") }}
+{{ <lab id="wireless-ports" /> }}
 
 ## Test yourself
 
-{{ exam(id="wireless-controllers") }}
+{{ <exam id="wireless-controllers" /> }}
 
 ## Next
 

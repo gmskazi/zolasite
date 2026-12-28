@@ -1,0 +1,10 @@
+{# How long a post takes to read. Zola counts only the words written in the post, so for a sheet, whose tables
+   come from data/, count what's on the page, at the same 238 words a minute. #}
+{% component reading_minutes(page) %}
+  {%- if page.extra.layout | default(value="") == "sheet" -%}
+    {%- set words = page.content | replace(from="<", to=" <") | striptags | replace(from="+", to=" ") | replace(from="-", to=" ") | replace(from="/", to=" ") | replace(from=",", to=" ") | wordcount -%}
+    {{ (words / 238) | round(method="ceil") | int }}
+  {%- else -%}
+    {{ page.reading_time }}
+  {%- endif -%}
+{% endcomponent reading_minutes %}

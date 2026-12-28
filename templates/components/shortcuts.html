@@ -1,0 +1,18 @@
+{#- An app's tables in the cheatsheet, from data/shortcuts.toml: {{ <shortcuts app="rex" /> }} -#}
+{%- component shortcuts(app) -%}
+{%- set data = load_data(path="data/shortcuts.toml") -%}
+{%- set found = [one for one in data.apps if one.id == app] | first -%}
+{%- if not found -%}{{ throw(message="No app called " ~ app ~ " in data/shortcuts.toml") }}{%- endif -%}
+{%- for group in found.groups %}
+{% for i in range(end=group.level | default(value=4)) %}#{% endfor %} {{ group.name }}
+{% if group.rows %}
+| Command | Description |
+| :-----: | ----------- |
+{% for row in group.rows -%}
+| {{ row.keys | replace(from="|", to="\\|") }} | {{ row.does | replace(from="|", to="\\|") }} |
+{% endfor -%}
+{%- endif %}
+{% if group.note %}{{ group.note }}
+{% endif -%}
+{%- endfor -%}
+{%- endcomponent shortcuts -%}

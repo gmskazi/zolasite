@@ -14,8 +14,9 @@ search_title = "Copper, fiber, PoE and network designs - CCNA 11"
 keycap = 'cables'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Infrastructure'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'A two-tier network. Two core switches, C1 and C2, each connect to three access switches, A1, A2 and A3.'
 cols = 3
@@ -219,7 +220,7 @@ Any two servers on different leaf switches are the same distance apart: leaf, sp
 
 There's no lab in this guide, because you can't unplug a cable in a web page.
 
-{{ exam(id="cables") }}
+{{ <exam id="cables" /> }}
 
 ## Next
 

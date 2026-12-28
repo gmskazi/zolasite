@@ -1,5 +1,5 @@
-# The practice tests in the CCNA guides. A guide shows one with {{ exam(id="vlans") }}, and
-# {{ exam(id="all") }} puts every question in one sitting. Restart zola serve after changing this file.
+# The practice tests in the CCNA guides. A guide shows one with {{ <exam id="vlans" /> }}, and
+# {{ <exam id="all" /> }} puts every question in one sitting. Restart zola serve after changing this file.
 #
 # These are original questions about what the guides teach. Never add real exam questions: Cisco's are
 # confidential.

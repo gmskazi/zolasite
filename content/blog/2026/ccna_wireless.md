@@ -14,8 +14,9 @@ search_title = "Wi-Fi channels, RSSI, SNR, WPA2 and WPA3 - CCNA 12"
 keycap = 'wifi'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Infrastructure'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Three access points, AP1, AP2 and AP3, connect to switch SW1. They use channels 1, 6 and 11, which do not overlap.'
 cols = 3
@@ -193,7 +194,7 @@ Interface names differ. On a Mac, Wi-Fi is often `en0`, and on Linux it's often 
 
 There's no lab here, because the simulator doesn't have any air. [Guide 13](@/blog/2026/ccna_wireless_controllers.md) has one for the wired side.
 
-{{ exam(id="wireless") }}
+{{ <exam id="wireless" /> }}
 
 ## Next
 

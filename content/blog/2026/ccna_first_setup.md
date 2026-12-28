@@ -14,8 +14,9 @@ search_title = "Cisco switch configuration basics and SSH - CCNA 4"
 keycap = 'IOS'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Services and security'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'A laptop connects to switch SW1 with SSH. SW1 connects to router R1, which reaches server SRV1 for logins and backups.'
 cols = 3
@@ -261,11 +262,11 @@ Add `detail` to see the neighbour's IP address and software version. For the sam
 
 Set up a new switch until you can log in to it over the network.
 
-{{ lab(id="first-setup") }}
+{{ <lab id="first-setup" /> }}
 
 ## Test yourself
 
-{{ exam(id="first-setup") }}
+{{ <exam id="first-setup" /> }}
 
 ## Next
 

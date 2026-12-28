@@ -14,8 +14,9 @@ search_title = "How ARP, switches and routers move a packet - CCNA 1"
 keycap = 'packets'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Switching'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'PC1 connects to switch SW1, then router R1, then router R2, then server SRV1.'
 cols = 3
@@ -226,11 +227,11 @@ The problem is usually at the last router that answers, or the one after it. A r
 
 Follow one ping through every device on the way, then break the network on purpose.
 
-{{ lab(id="packets") }}
+{{ <lab id="packets" /> }}
 
 ## Test yourself
 
-{{ exam(id="packets") }}
+{{ <exam id="packets" /> }}
 
 ## Next
 

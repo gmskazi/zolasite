@@ -14,7 +14,8 @@ search_title = "My tmux config explained line by line"
 keycap = 'tmux'
 author = 'Aito Nakajima'
 
-# Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.
+# Keys lit on the keyboard at the top of the guide. They go with the config in this guide, which is simpler than
+# the one behind the tmux tables in the cheatsheet, so the two differ on purpose.
 [[extra.keyboard]]
 start = '\'
 shortcuts = [

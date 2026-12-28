@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% set blog_section = get_section(path="blog/_index.md") %}
+  {% set data = load_data(path="data/labs.toml") %}
+  {% set exam = get_page(path="blog/2026/ccna_practice_exam.md") %}
+
+  <div class="shell-main">
+    <div class="page-head" data-tone="{{ <tone name="Network" /> }}">
+      <h1>{{ section.title }}</h1>
+      <p>{{ section.description }}</p>
+    </div>
+
+    <a class="big-key" href="{{ exam.permalink | replace(from=config.base_url, to='') }}"><span>Full practice exam</span><span>Questions and labs, against the clock</span></a>
+
+    {% include "partials/areas.html" %}
+
+    {# Each lab is wherever a guide shows it, so nothing here needs changing when one is added. #}
+    <ul class="lab-index">
+      {% for post in blog_section.pages %}
+        {% for lab in data.labs %}
+          {% set anchor = "lab-" ~ lab.id %}
+          {% set marker = 'id="' ~ anchor ~ '"' %}
+          {% if post.content is containing(pat=marker) %}
+            <li>
+              <a class="list-row" href="{{ post.permalink | replace(from=config.base_url, to='') }}#{{ anchor }}">
+                <span class="cap" data-tone="{{ <tone page={post} /> }}" aria-hidden="true">{{ post.title | split(pat=" - ") | first | split(pat=" ") | last }}</span>
+                <span>{{ lab.title }}<span class="list-note">{{ post.title }}</span></span>
+                <span class="list-note">{{ lab.tasks | length }} tasks</span>
+              </a>
+            </li>
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+
+  <aside class="side">
+    {% include "partials/topics.html" %}
+    {% include "partials/tags.html" %}
+  </aside>
+{% endblock content %}

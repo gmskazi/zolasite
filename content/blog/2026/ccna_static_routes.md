@@ -14,8 +14,9 @@ search_title = "Routing tables and floating static routes - CCNA 7"
 keycap = 'routes'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Routing'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Router R1 reaches router R2 directly over 10.0.12.0/30, or through router R3 as a backup. Server SRV1 is behind R2.'
 cols = 3
@@ -240,11 +241,11 @@ The rest of this series keeps R1 on `192.168.10.1` without HSRP.
 
 Add a route in each direction, then a backup that only appears when the main link fails.
 
-{{ lab(id="static-routes") }}
+{{ <lab id="static-routes" /> }}
 
 ## Test yourself
 
-{{ exam(id="static-routes") }}
+{{ <exam id="static-routes" /> }}
 
 ## Next
 

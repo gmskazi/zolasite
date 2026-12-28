@@ -1,5 +1,5 @@
-// Runs the home page: the big keyboard, the shortcut search and the visitor's own sheet.
-// templates/index.html draws the parts that never change.
+// Runs the home page: the big keyboard, the shortcut search and the visitor's own sheet. On phones, a list
+// takes their place. templates/index.html draws the parts that never change.
 (function () {
   const bench = document.querySelector(".bench");
   if (!bench) return;
@@ -7,7 +7,8 @@
   const RESULT_LIMIT = 12;
   const MODIFIERS = ["Ctrl", "Opt", "Cmd", "Shift"];
 
-  const apps = JSON.parse(bench.querySelector("[data-shortcuts]").textContent);
+  const phone = window.phone;
+  const apps = Shortcuts.read(bench.querySelector("[data-shortcuts]").textContent);
   const search = document.getElementById("bench-search");
   const appButtons = Array.from(bench.querySelectorAll("[data-app]"));
   const title = bench.querySelector("[data-title]");
@@ -16,32 +17,24 @@
   const layerRow = bench.querySelector("[data-layers]");
   const keyArea = bench.querySelector("[data-keys]");
   const keys = Array.from(keyArea.querySelectorAll("[data-key]"));
+  const pocket = bench.querySelector(".pocket");
+  const groupRow = bench.querySelector("[data-groups]");
+  const pocketList = bench.querySelector("[data-pocket]");
   const panels = {};
   bench.querySelectorAll("[data-panel]").forEach(function (panel) {
     panels[panel.dataset.panel] = panel;
   });
 
-  // A layer is everything pressed before the last key: "Ctrl Space" for Ctrl+Space, then g.
-  // The empty layer holds single keys.
-  apps.forEach(function (app) {
-    const counts = new Map();
-    app.shortcuts.forEach(function (shortcut) {
-      shortcut.app = app;
-      shortcut.keys = [shortcut.key].concat(shortcut.also || []);
-      shortcut.layer = shortcut.press.slice(0, -1).join(" ");
-      shortcut.id = [app.id, shortcut.press.join(" "), shortcut.does].join("|");
-      counts.set(shortcut.layer, (counts.get(shortcut.layer) || 0) + 1);
-    });
-    app.layers = Array.from(counts, function (entry) {
-      return { name: entry[0], count: entry[1] };
-    }).sort(function (a, b) {
-      return b.count - a.count;
-    });
-  });
-
   const allShortcuts = apps.flatMap(function (app) {
     return app.shortcuts;
   });
+
+  // The ones that aren't on the keyboard too, which phones can pin.
+  const everyShortcut = new Set(allShortcuts.concat(apps.flatMap(function (app) {
+    return app.groups.flatMap(function (group) {
+      return group.shortcuts;
+    });
+  })));
 
   // Finds the physical key for a label, so "|" is the \ key.
   const keyIds = {};
@@ -54,13 +47,15 @@
     return keyIds[label.toLowerCase()];
   }
 
-  // `layer` is null when every shortcut shows at once, and `key` is empty until one is chosen.
-  const state = { app: null, layer: null, key: "", words: [], sheet: loadSheet() };
+  // `layer` is null when every shortcut shows at once, and `key` is empty until one is chosen. `group` is for
+  // phones: the name of a group, PINNED, or empty for all of them.
+  const PINNED = "Pinned";
+  const state = { app: null, layer: null, key: "", group: "", words: [], sheet: loadSheet() };
 
   function loadSheet() {
     try {
       const saved = JSON.parse(localStorage.getItem("sheet")) || [];
-      return allShortcuts.filter(function (shortcut) {
+      return Array.from(everyShortcut).filter(function (shortcut) {
         return saved.includes(shortcut.id);
       }).sort(function (a, b) {
         return saved.indexOf(a.id) - saved.indexOf(b.id);
@@ -134,7 +129,18 @@
   // An app always opens on "Everything".
   function openApp(app) {
     state.app = app;
+    state.group = "";
     openLayer(null);
+  }
+
+  // "/#app=rex&group=Panes" is how the phone search opens a shortcut from any page.
+  function openLink() {
+    const link = new URLSearchParams(window.location.hash.slice(1));
+    const app = apps.find((one) => one.id === link.get("app"));
+    if (!app) return false;
+    openApp(app);
+    if (app.groups.some((group) => group.name === link.get("group"))) state.group = link.get("group");
+    return true;
   }
 
   // Keeps the selected key if it does something in the new layer. "Everything" starts with
@@ -163,11 +169,9 @@
     state.layer = shortcut.layer;
     state.key = shortcut.key;
     render();
-    // Small screens have no keyboard, so go to the top of the list instead.
-    const key = keys.find(function (item) {
+    keys.find(function (item) {
       return item.dataset.key === state.key;
-    });
-    (key.offsetParent ? key : title).focus();
+    }).focus();
   }
 
   function togglePin(shortcut) {
@@ -203,27 +207,35 @@
     return heading;
   }
 
+  // An app's name, with a small blank key in its colour.
+  function buildAppName(app) {
+    const name = build("span", "bench-app-name");
+    const swatch = build("span", "swatch-key");
+    swatch.dataset.tone = app.colour;
+    swatch.setAttribute("aria-hidden", "true");
+    name.append(swatch, app.name);
+    return name;
+  }
+
   // options.link: the name jumps to the shortcut and says which app it is from
   // options.pin: adds a Pin or Unpin button
   function buildLine(shortcut, options) {
     const line = build("div", "bench-line");
 
-    if (options.link) {
+    if (options.link && shortcut.key) {
       const name = buildButton("bench-name", shortcut.does + " ", "go " + shortcut.id, function () {
         goTo(shortcut);
       });
-      name.appendChild(build("span", "bench-app-name", shortcut.app.name));
+      name.appendChild(buildAppName(shortcut.app));
       line.appendChild(name);
     } else {
-      line.appendChild(build("span", "bench-name", shortcut.does));
+      const name = build("span", "bench-name", shortcut.does + " ");
+      if (options.link) name.appendChild(buildAppName(shortcut.app));
+      line.appendChild(name);
     }
 
     const end = build("span", "bench-line-end");
-    const caps = build("span", "caps");
-    shortcut.press.forEach(function (label) {
-      caps.appendChild(build("kbd", "cap", label));
-    });
-    end.appendChild(caps);
+    end.appendChild(Shortcuts.draw(shortcut));
     line.appendChild(end);
 
     if (options.pin) {
@@ -244,9 +256,11 @@
   }
 
   function drawApps() {
+    bench.dataset.tone = state.app.colour;
     appButtons.forEach(function (button, index) {
       const app = apps[index];
       button.setAttribute("aria-pressed", String(app === state.app));
+      if (app === state.app && phone.query.matches) phone.reveal(button);
       button.querySelector("[data-count]").textContent = state.words.length
         ? app.shortcuts.filter(matches).length
         : app.shortcuts.length;
@@ -345,8 +359,7 @@
     }
   }
 
-  // Every shortcut in view. Big screens only need it for "Everything", where one key can
-  // hold several. Phones use it all the time, in place of the keyboard.
+  // Every shortcut in view, for "Everything", where one key can hold several.
   function drawList(shown) {
     const isEverything = state.layer === null;
     const list = build("div", "bench-all-shortcuts");
@@ -408,7 +421,7 @@
   let resetCopy;
   function copySheet(button) {
     const rows = state.sheet.map(function (shortcut) {
-      const cells = [shortcut.app.name, steps(shortcut.press).join(", then "), shortcut.does];
+      const cells = [shortcut.app.name, shortcut.text || steps(shortcut.press).join(", then "), shortcut.does];
       return "| " + cells.map(function (cell) {
         return cell.replaceAll("|", "\\|");
       }).join(" | ") + " |";
@@ -434,11 +447,53 @@
     });
   }
 
+  // Phones: every shortcut in the cheatsheet as a list, with a row of groups to narrow it down. Tapping one
+  // pins it, and the pinned ones get their own group.
+  function drawPocket() {
+    const { groups } = state.app;
+    const pinned = groups.flatMap((group) => group.shortcuts).filter((shortcut) => state.sheet.includes(shortcut));
+
+    const names = ["", ...(pinned.length || state.group === PINNED ? [PINNED] : []), ...(groups.length > 1 ? groups.map((group) => group.name) : [])];
+    groupRow.replaceChildren(...names.map(function (name) {
+      const label = name === PINNED ? PINNED + " " + pinned.length : name || "All";
+      const chip = buildButton("chip", label, "group " + name, function () {
+        state.group = name;
+        render();
+        backToTop();
+      });
+      chip.setAttribute("aria-pressed", String(name === state.group));
+      return chip;
+    }));
+    groupRow.hidden = names.length === 1;
+    if (!groupRow.hidden) phone.reveal(groupRow.querySelector("[aria-pressed=true]"));
+
+    const shown = state.group === PINNED
+      ? [{ name: PINNED, shortcuts: pinned }]
+      : groups.filter((group) => !state.group || group.name === state.group);
+    pocketList.replaceChildren(...shown.flatMap(function (group) {
+      const rows = group.shortcuts.map(function (shortcut) {
+        const row = buildButton("list-row", "", "pin " + shortcut.id, function () {
+          togglePin(shortcut);
+        });
+        row.setAttribute("aria-pressed", String(state.sheet.includes(shortcut)));
+        row.append(build("span", "", shortcut.does), Shortcuts.draw(shortcut));
+        return row;
+      });
+      return [buildHeading(group.name), ...rows];
+    }));
+    if (state.group === PINNED && !pinned.length) pocketList.append(build("p", "", "Nothing is pinned in " + state.app.name + " now."));
+  }
+
+  // A new list starts at its first row, not wherever the last one was scrolled to.
+  function backToTop() {
+    if (pocket.getBoundingClientRect().top < 0) pocket.scrollIntoView();
+  }
+
   // Drawing replaces buttons, so put the focus back on the same one, or on whatever took
   // its place.
   function keepFocus(draw) {
     const active = document.activeElement;
-    const area = active && active.dataset.focus ? active.closest("[data-panel], [data-layers]") : null;
+    const area = active && active.dataset.focus ? active.closest("[data-panel], [data-layers], [data-groups], [data-pocket]") : null;
     const findAll = function () {
       return Array.from(area.querySelectorAll("[data-focus]"));
     };
@@ -456,6 +511,12 @@
 
   function render() {
     keepFocus(function () {
+      if (phone.query.matches) {
+        drawApps();
+        drawPocket();
+        return;
+      }
+
       const isSearching = state.words.length > 0;
       const shown = state.app.shortcuts.filter(isShown);
       const doors = findDoors();
@@ -489,6 +550,7 @@
     button.addEventListener("click", function () {
       openApp(apps[index]);
       render();
+      if (phone.query.matches) backToTop();
     });
   });
 
@@ -526,6 +588,19 @@
     }
   );
 
-  openApp(apps[0]);
+  window.addEventListener("hashchange", function () {
+    if (!openLink()) return;
+    clearSearch();
+    render();
+    if (phone.query.matches) backToTop();
+  });
+
+  // Phones search from the bottom bar, so the header's search doesn't carry over.
+  phone.query.addEventListener("change", function () {
+    clearSearch();
+    render();
+  });
+
+  if (!openLink()) openApp(apps[0]);
   render();
 })();

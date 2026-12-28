@@ -8,11 +8,11 @@
 {% set is_home = current_path | default(value="") == "/" %}
 {% if page is defined %}
   {% set heading = page.extra.search_title | default(value=page.title) %}
-  {% set description = page.description | default(value=config.description) %}
+  {% set description = page.description or config.description %}
 {% elif term is defined %}
   {% set names = [] %}
-  {% for guide in term.pages | slice(end=2) %}
-    {% set_global names = names | concat(with=guide.title) %}
+  {% for guide in term.pages[:2] %}
+    {% set_global names = [...names, guide.title] %}
   {% endfor %}
   {% set heading = term.name ~ " guides" %}
   {% set names = names | join(sep="; ") %}
@@ -30,7 +30,7 @@
   {% endif %}
 {% elif section is defined %}
   {% set heading = section.extra.search_title | default(value=section.title) %}
-  {% set description = section.description | default(value=config.description) %}
+  {% set description = section.description or config.description %}
 {% else %}
   {% set heading = "Page not found" %}
   {% set noindex = true %}
@@ -87,7 +87,7 @@
         "mainEntityOfPage": {{ url | json_encode() | safe }},
         "image": {{ share_image | json_encode() | safe }},
         "datePublished": "{{ page.date | date(format='%Y-%m-%d') }}",
-        "dateModified": "{{ page.updated | default(value=page.date) | date(format='%Y-%m-%d') }}",
+        "dateModified": "{{ (page.updated or page.date) | date(format='%Y-%m-%d') }}",
         "author": { "@id": {{ author_id | json_encode() | safe }} }
       },
       {
@@ -96,7 +96,7 @@
           { "@type": "ListItem", "position": 1, "name": "Guides", "item": "{{ config.base_url | safe }}/blog/" },
           {% if page.taxonomies.categories %}
           {% set category = page.taxonomies.categories | first %}
-          { "@type": "ListItem", "position": 2, "name": {{ category | json_encode() | safe }}, "item": {{ get_taxonomy_url(kind="categories", name=category) | json_encode() | safe }} },
+          { "@type": "ListItem", "position": 2, "name": {{ category | json_encode() | safe }}, "item": {{ get_taxonomy_url(kind="categories", term=category) | json_encode() | safe }} },
           { "@type": "ListItem", "position": 3, "name": {{ page.title | json_encode() | safe }} }
           {% else %}
           { "@type": "ListItem", "position": 2, "name": {{ page.title | json_encode() | safe }} }

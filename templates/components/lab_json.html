@@ -1,0 +1,20 @@
+{# A lab as static/js/lab-session.js reads it: the lab, and each device's starting configuration. A part of
+   `setup` is the name of a configuration in `setups`, from data/labs.toml, or the configuration itself. #}
+{%- component lab_json(lab, setups) -%}
+  { "lab": {{ lab | json_encode | safe }}, "setup": {
+    {%- for device, parts in lab.setup -%}
+      {%- if not loop.first -%}, {%- endif -%}{{ device | json_encode | safe }}: [
+      {%- for part in parts -%}
+        {%- if setups[part] -%}
+          {%- set config = setups[part] -%}
+        {%- elif part is containing(pat=" ") -%}
+          {%- set config = part -%}
+        {%- else -%}
+          {{ throw(message="Lab " ~ lab.id ~ " starts " ~ device ~ " with " ~ part ~ ", which isn't in [setups] in data/labs.toml") }}
+        {%- endif -%}
+        {%- if not loop.first -%}, {%- endif -%}{{ config | json_encode | safe }}
+      {%- endfor -%}
+      ]
+    {%- endfor -%}
+  } }
+{%- endcomponent lab_json -%}

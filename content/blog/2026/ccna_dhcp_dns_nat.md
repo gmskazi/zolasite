@@ -14,8 +14,9 @@ search_title = "DHCP, DNS and NAT on Cisco routers - CCNA 9"
 keycap = 'NAT'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Services and security'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'Staff PCs get their addresses from router R1. R1 connects to R2, which connects to the internet and to server SRV1. NAT happens on R2.'
 cols = 3
@@ -263,11 +264,11 @@ The outside local column is left out here to save space. The first two devices s
 
 Take a PC from no address at all to reaching the internet.
 
-{{ lab(id="dhcp-dns-nat") }}
+{{ <lab id="dhcp-dns-nat" /> }}
 
 ## Test yourself
 
-{{ exam(id="dhcp-dns-nat") }}
+{{ <exam id="dhcp-dns-nat" /> }}
 
 ## Next
 

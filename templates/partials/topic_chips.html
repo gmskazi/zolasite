@@ -1,0 +1,22 @@
+{# A row of topics to swipe through, on phones. Bigger screens have them in the side column. #}
+{% set path = current_path | default(value="") %}
+{% set blog_section = get_section(path="blog/_index.md") %}
+{% set categories = get_taxonomy(kind="categories") %}
+{% set chips = [{ "name": "All", "url": "/blog/" }] %}
+{% set listed = [] %}
+{% for post in blog_section.pages %}
+  {% if post.extra.series and post.extra.series not in listed %}
+    {% set_global listed = [...listed, post.extra.series] %}
+    {% set url = get_taxonomy_url(kind="tags", term=post.extra.series) | replace(from=config.base_url, to="") %}
+    {% set_global chips = [...chips, { "name": post.extra.series, "url": url }] %}
+  {% endif %}
+{% endfor %}
+{% for term in categories.items | sort(attribute="page_count") | reverse %}
+  {% set url = term.permalink | replace(from=config.base_url, to="") %}
+  {% set_global chips = [...chips, { "name": term.name, "url": url }] %}
+{% endfor %}
+<nav class="topic-chips strip" aria-label="Topics">
+  {% for chip in chips %}
+    <a class="chip" href="{{ chip.url }}"{% if path == chip.url %} aria-current="page"{% endif %}>{{ chip.name }}</a>
+  {% endfor %}
+</nav>

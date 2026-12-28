@@ -14,27 +14,14 @@ search_title = "OmniWM setup guide - Scrolling windows on macOS"
 keycap = 'OmniWM'
 author = 'Aito Nakajima'
 
-# Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.
+# Keys lit on the keyboard at the top of the guide, by what you press. They're in data/shortcuts.toml.
 [[extra.keyboard]]
+app = 'omniwm'
 start = 'h'
-shortcuts = [
-    { key = 'h', press = ['Opt', 'h'], does = 'Focus left' },
-    { key = 'h', press = ['Opt', 'Shift', 'h'], does = 'Move window left' },
-    { key = 'j', press = ['Opt', 'j'], does = 'Focus down' },
-    { key = 'j', press = ['Opt', 'Shift', 'j'], does = 'Move window down' },
-    { key = 'k', press = ['Opt', 'k'], does = 'Focus up' },
-    { key = 'k', press = ['Opt', 'Shift', 'k'], does = 'Move window up' },
-    { key = 'l', press = ['Opt', 'l'], does = 'Focus right' },
-    { key = 'l', press = ['Opt', 'Shift', 'l'], does = 'Move window right' },
-    { key = 'b', press = ['Opt', 'b'], does = 'Go to Browsers' },
-    { key = 'c', press = ['Opt', 'c'], does = 'Go to Chat' },
-    { key = 't', press = ['Opt', 't'], does = 'Go to Terminal' },
-    { key = 'o', press = ['Opt', 'Shift', 'o'], does = 'Overview' },
-    { key = '.', press = ['Opt', '.'], does = 'Next column width' },
-    { key = ',', press = ['Opt', ','], does = 'Previous column width' },
-    { key = ';', press = ['Opt', 'Shift', ';'], does = 'Service mode' },
-    { key = 'f', press = ['Opt', 'Shift', ';', 'f'], does = 'Toggle floating' },
-    { key = 'r', press = ['Opt', 'Shift', ';', 'r'], does = 'Balance sizes' },
+keys = [
+    'Opt+h', 'Opt+Shift+h', 'Opt+j', 'Opt+Shift+j', 'Opt+k', 'Opt+Shift+k', 'Opt+l', 'Opt+Shift+l',
+    'Opt+b', 'Opt+c', 'Opt+t', 'Opt+Shift+o', 'Opt+.', 'Opt+,', 'Opt+Shift+;', 'Opt+Shift+;+f',
+    'Opt+Shift+;+r',
 ]
 +++
 

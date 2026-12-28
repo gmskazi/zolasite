@@ -14,8 +14,9 @@ search_title = "IPv6 addressing, SLAAC and EUI-64 - CCNA 3"
 keycap = 'IPv6'
 author = 'Aito Nakajima'
 series = 'CCNA'
+area = 'Infrastructure'
 
-# Drawn by templates/macros/diagram.html.
+# Drawn by templates/components/diagram.html.
 [extra.diagram]
 alt = 'PC1 is on 2001:db8:10::/64 behind router R1. Server SRV1 is on 2001:db8:30::/64 behind router R2. The routers share 2001:db8:12::/64.'
 cols = 3
@@ -199,11 +200,11 @@ These are the commands to run on the router:
 
 Set up both routers from the examples above, and check what the PC does.
 
-{{ lab(id="ipv6") }}
+{{ <lab id="ipv6" /> }}
 
 ## Test yourself
 
-{{ exam(id="ipv6") }}
+{{ <exam id="ipv6" /> }}
 
 ## Next
 

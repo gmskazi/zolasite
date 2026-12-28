@@ -1,8 +1,8 @@
 # Nakatechlabs site
 
 [![CI](https://github.com/gmskazi/zolasite/actions/workflows/ci.yml/badge.svg)](https://github.com/gmskazi/zolasite/actions/workflows/ci.yml)
-[![Zola](https://img.shields.io/badge/Zola-0.22.1-0f766e?style=flat)](https://www.getzola.org/)
-[![Node](https://img.shields.io/badge/Node-22-339933?style=flat&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Zola](https://img.shields.io/badge/Zola-0.23.6-0f766e?style=flat)](https://www.getzola.org/)
+[![Node](https://img.shields.io/badge/Node-26-339933?style=flat&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat)](LICENSE)
 [![Secrets](https://img.shields.io/badge/secrets-gitleaks-success?style=flat)](mise.toml)
 
@@ -21,9 +21,10 @@ I need without as much overhead.
 
 - `content/` - site pages and blog posts
 - `data/` - shortcuts and key layout for the home page keyboard, and the CCNA labs and practice tests
-- `templates/` - Zola templates, partials and macros
+- `templates/` - Zola templates, partials and components
 - `sass/` - compiled stylesheet source (`sass/main.scss`)
 - `static/` - static assets served as-is (images, favicon, etc.)
+- `tests/` - tests that read the built site
 
 ## Run Locally
 
@@ -35,13 +36,22 @@ zola serve --drafts --open
 
 ### Keyboard shortcuts
 
-The home page is built from two files:
+`data/shortcuts.toml` holds every shortcut for Rex, OmniWM, LazyVim, macshot and Homerow. The home page keyboard, those
+apps' tables in the cheatsheet, and the small keyboards in the Rex and OmniWM guides are all drawn from it, so change a
+shortcut there and nowhere else. The comment at the top explains each field.
 
-- `data/shortcuts.toml` - the apps and their shortcuts. The comment at the top explains each field.
-- `data/keyboard.toml` - the physical layout of the keys. It rarely needs to change.
+- To add a shortcut, add a row to one of the app's `groups`. It's then in the cheatsheet. To put it on the home page
+  too, add what you press to the app's `keyboard` list.
+- The cheatsheet shows an app with `{{ <shortcuts app="rex" /> }}`. The other apps are written in
+  `content/blog/2025/cheatsheet.md`.
+- The tmux guide keeps its own list, because it teaches a simpler config than the one in the cheatsheet.
+- `data/keyboard.toml` is the physical layout of the keys. It rarely needs to change.
 
-The full list for every app lives in `content/blog/2025/cheatsheet.md`. The two are separate, so update both when a
-shortcut changes.
+The build stops if a keyboard names a shortcut or a key that isn't in these files.
+
+Phones have no room for the keyboard, so the home page lists every shortcut in the app's `groups` instead.
+`static/js/shortcuts.js` reads the data for the home page and the phone search. A link such as `/#app=rex&group=Panes`
+opens one app and group on a phone.
 
 Shortcuts a visitor pins to "My sheet" are saved in their own browser, not on the site.
 
@@ -62,15 +72,17 @@ These optional fields go under `[extra]`:
 | `image` | Demo image or GIF shown beside the title. Use it only for something the post is about. |
 | `toc_depth` | Set to `1` to list only top-level headings under "On this page". |
 | `layout` | Set to `"sheet"` to run tables in columns, as in the cheatsheet. Leave it out for a normal guide. |
-| `keyboard` | Adds a small keyboard beside the title. See `content/blog/2024/tmux.md` for an example. |
-| `diagram` | Adds a network diagram beside the title. See `content/blog/2026/ccna_packets.md` for an example, and `templates/macros/diagram.html` for the options. |
+| `keyboard` | Adds a small keyboard beside the title. See `content/blog/2026/rex.md` for an example that uses `data/shortcuts.toml`, and `content/blog/2024/tmux.md` for one with its own list. |
+| `diagram` | Adds a network diagram beside the title. See `content/blog/2026/ccna_packets.md` for an example, and `templates/components/diagram.html` for the options. |
+| `area` | The part of the CCNA exam a guide covers, from `areas` in `zola.toml`. It sets the guide's colour. |
 | `series` | Groups posts in the home page's guide list, so a series takes one row. Set it to a tag that all of the posts share, such as `CCNA`. |
 
 To hide something until it's clicked, use `<details>` and `<summary>`, with a blank line around what's inside. For the CCNA
 questions, see "Practice tests" below.
 
 On wide screens, code and tables sit beside the text just before them, so put each explanation above its code. Start
-sections with an h2 (`##`), because each one is laid out on its own.
+sections with an h2 (`##`), because each one is laid out on its own. `templates/components/sections.html` makes every layout
+choice, and `sass/main.scss` only draws them.
 
 ### Search engines and sharing
 
@@ -91,20 +103,27 @@ The Made Easy IT link in the footer comes from `business` in `zola.toml`. The on
 ### Practice labs
 
 The CCNA guides have a simulated Cisco terminal with tasks that tick themselves off. Show one in a post with
-`{{ lab(id="vlans") }}`, under its own h2.
+`{{ <lab id="vlans" /> }}`, under its own h2.
 
 - `data/labs.toml` holds every lab: the devices, the cables, what's set up at the start, and the tasks with their
   answers. The comment at the top explains each field.
 - `static/js/ios.js` simulates the network, `static/js/ios-shell.js` handles the commands, `static/js/ios-ansible.js` runs
-  playbooks on a simulated Linux machine, and `static/js/lab.js` draws the terminal. They load only on pages with a lab.
+  playbooks on a simulated Linux machine. `static/js/lab-session.js` runs one lab from start to finish, including which
+  tasks are done, and `static/js/lab.js` draws it. They load only on pages with a lab.
+- The Labs page, `/labs/`, finds every post that shows a lab, so a new one is listed by itself. It's in the
+  menu, which is `main_nav` in `zola.toml`, and in the bottom bar on phones.
+- On phones a command is built by tapping words and numbers. `offers` in `lab-session.js` works out what fits next from the
+  simulator's own `?` help, so a command added with `add(...)` can be tapped too.
 - The simulator knows the commands in these guides, not all of IOS. To teach it another one, add a line with
   `add(...)` in `ios-shell.js`.
-- After changing a lab, restart `zola serve`, then do the lab with its own answers to check that every task ticks.
+- After changing a lab, run `mise run test`. It does every lab with its own answers, and fails if a task doesn't tick or a
+  command can't be tapped on a phone.
+  Restart `zola serve` to see the change.
 
 ### Practice tests
 
-Each CCNA guide ends with a timed test that runs like the real exam. Show one in a post with `{{ exam(id="vlans") }}`,
-under its own h2. `{{ exam(id="all") }}` is the full practice exam. The visitor chooses v1.1 or v2.0, and it draws 100
+Each CCNA guide ends with a timed test that runs like the real exam. Show one in a post with `{{ <exam id="vlans" /> }}`,
+under its own h2. `{{ <exam id="all" /> }}` is the full practice exam. The visitor chooses v1.1 or v2.0, and it draws 100
 questions in proportion to that version's sections.
 
 - `data/exams.toml` holds the questions and the exam labs. The comment at the top explains the three kinds of question.
@@ -115,14 +134,23 @@ questions in proportion to that version's sections.
 - An exam lab works like a practice lab, but it's marked at the end on how the devices are set up. Its tasks use
   `config` and `state`, never `ran`.
 - The time comes from the number of questions, at `seconds` each. That's 100 questions in the real exam's 120 minutes.
-- `static/js/exam.js` runs the test, using the terminal from `static/js/lab.js`. The test in progress and the last score
-  are kept in the visitor's browser, and nothing is sent anywhere.
-- After changing a question, restart `zola serve`. If you remove one, anyone partway through that test starts again.
+- `static/js/exam-sitting.js` has the rules: which questions are drawn, the clock and the score. `static/js/exam.js`
+  draws the test, using the terminal from `static/js/lab.js`. The test in progress and the last score are kept in the
+  visitor's browser, and nothing is sent anywhere.
+- After changing a question, run `mise run test`, which checks every question and draws hundreds of tests. Restart
+  `zola serve` to see the change. Anyone partway through that test starts again.
 
 ### Colours
 
 Visitors choose between three keycap sets: Slate, Carbon and Moss. Until they choose, the site shows Carbon if their
 system is in dark mode and Slate otherwise. See `DESIGN.md` before changing any colours.
+
+Each set also has five subject colours, so a Mac guide is always the Mac colour. You choose who gets which:
+
+- **Topics and tags:** `colours` in `zola.toml`, as a number from 1 to 5. A guide takes the colour of the last topic in
+  its `categories`, so give a new topic a number there. A tag that isn't listed takes the colour of its newest guide.
+- **CCNA guides:** `area` in the guide's front matter.
+- **Apps on the home page:** `colour` in `data/shortcuts.toml`.
 
 ## Tooling and Checks (mise)
 
@@ -145,7 +173,12 @@ mise run scan:secrets
 mise run lint:md
 mise run lint:scss
 mise run build
+mise run test
 ```
+
+`mise run test` builds the site, then runs the files in `tests/` against it. They do every lab, check and draw the
+practice tests, and check the shortcuts, section layouts, page titles and descriptions. They don't open a browser, so
+look at a page yourself after changing how it's drawn, on a wide screen and at phone size.
 
 ## Graphify (OpenCode) via mise
 
@@ -173,6 +206,10 @@ zola build
 ## Deployment
 
 This site is deployed to Cloudflare Pages. The `main` branch is configured to automatically deploy on push.
+
+Cloudflare builds the site with the Zola version in its own `ZOLA_VERSION` setting, under Workers & Pages, the project,
+then Settings. It has to match `zola` in `mise.toml`. The templates need Zola 0.23 or later, so an older version there
+fails to build, and the site stays as it was.
 
 Browsers keep stylesheets and scripts for up to four hours. `templates/base.html` links to them with `cachebust=true`, so
 a changed file gets a new address and visitors see it straight away. Do the same for any new stylesheet or script.
