@@ -676,7 +676,7 @@
       "label": "Security",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L118",
+      "source_location": "L121",
       "_origin": "ast",
       "id": "readme_security",
       "community": 4,
@@ -2880,6 +2880,256 @@
       "_origin": "ast",
       "id": "2026_lnav_links",
       "community": 10,
+      "norm_label": "links"
+    },
+    {
+      "label": "omniwm.md",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "2026_omniwm",
+      "community": 32,
+      "norm_label": "omniwm.md"
+    },
+    {
+      "label": "Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "community": 32,
+      "norm_label": "keys lit on the keyboard at the top of the guide. same shape as data/shortcuts.toml."
+    },
+    {
+      "label": "Before you install",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L44",
+      "_origin": "ast",
+      "id": "2026_omniwm_before_you_install",
+      "community": 32,
+      "norm_label": "before you install"
+    },
+    {
+      "label": "Install it",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L56",
+      "_origin": "ast",
+      "id": "2026_omniwm_install_it",
+      "community": 32,
+      "norm_label": "install it"
+    },
+    {
+      "label": "Learn the default shortcuts first",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L72",
+      "_origin": "ast",
+      "id": "2026_omniwm_learn_the_default_shortcuts_first",
+      "community": 32,
+      "norm_label": "learn the default shortcuts first"
+    },
+    {
+      "label": "How the columns work",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L89",
+      "_origin": "ast",
+      "id": "2026_omniwm_how_the_columns_work",
+      "community": 32,
+      "norm_label": "how the columns work"
+    },
+    {
+      "label": "Two config files",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L101",
+      "_origin": "ast",
+      "id": "2026_omniwm_two_config_files",
+      "community": 32,
+      "norm_label": "two config files"
+    },
+    {
+      "label": "Add vim keys",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L110",
+      "_origin": "ast",
+      "id": "2026_omniwm_add_vim_keys",
+      "community": 32,
+      "norm_label": "add vim keys"
+    },
+    {
+      "label": "Give each kind of app a workspace",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L130",
+      "_origin": "ast",
+      "id": "2026_omniwm_give_each_kind_of_app_a_workspace",
+      "community": 32,
+      "norm_label": "give each kind of app a workspace"
+    },
+    {
+      "label": "Open apps in the right workspace",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L154",
+      "_origin": "ast",
+      "id": "2026_omniwm_open_apps_in_the_right_workspace",
+      "community": 32,
+      "norm_label": "open apps in the right workspace"
+    },
+    {
+      "label": "Keep the rest behind one shortcut",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L181",
+      "_origin": "ast",
+      "id": "2026_omniwm_keep_the_rest_behind_one_shortcut",
+      "community": 32,
+      "norm_label": "keep the rest behind one shortcut"
+    },
+    {
+      "label": "If something doesn't work",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L201",
+      "_origin": "ast",
+      "id": "2026_omniwm_if_something_doesn_t_work",
+      "community": 32,
+      "norm_label": "if something doesn't work"
+    },
+    {
+      "label": "Links",
+      "file_type": "document",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L211",
+      "_origin": "ast",
+      "id": "2026_omniwm_links",
+      "community": 32,
+      "norm_label": "links"
+    },
+    {
+      "label": "rex.md",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "2026_rex",
+      "community": 33,
+      "norm_label": "rex.md"
+    },
+    {
+      "label": "Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "community": 33,
+      "norm_label": "keys lit on the keyboard at the top of the guide. same shape as data/shortcuts.toml."
+    },
+    {
+      "label": "What is Rex?",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L39",
+      "_origin": "ast",
+      "id": "2026_rex_what_is_rex",
+      "community": 33,
+      "norm_label": "what is rex?"
+    },
+    {
+      "label": "Install it",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L48",
+      "_origin": "ast",
+      "id": "2026_rex_install_it",
+      "community": 33,
+      "norm_label": "install it"
+    },
+    {
+      "label": "Learn the default shortcuts first",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L66",
+      "_origin": "ast",
+      "id": "2026_rex_learn_the_default_shortcuts_first",
+      "community": 33,
+      "norm_label": "learn the default shortcuts first"
+    },
+    {
+      "label": "Create the config file",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L83",
+      "_origin": "ast",
+      "id": "2026_rex_create_the_config_file",
+      "community": 33,
+      "norm_label": "create the config file"
+    },
+    {
+      "label": "Add a tmux prefix",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L103",
+      "_origin": "ast",
+      "id": "2026_rex_add_a_tmux_prefix",
+      "community": 33,
+      "norm_label": "add a tmux prefix"
+    },
+    {
+      "label": "Resize without repeating the prefix",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L126",
+      "_origin": "ast",
+      "id": "2026_rex_resize_without_repeating_the_prefix",
+      "community": 33,
+      "norm_label": "resize without repeating the prefix"
+    },
+    {
+      "label": "Add pane and tab modes",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L147",
+      "_origin": "ast",
+      "id": "2026_rex_add_pane_and_tab_modes",
+      "community": 33,
+      "norm_label": "add pane and tab modes"
+    },
+    {
+      "label": "Your shell loses those two keys",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L192",
+      "_origin": "ast",
+      "id": "2026_rex_your_shell_loses_those_two_keys",
+      "community": 33,
+      "norm_label": "your shell loses those two keys"
+    },
+    {
+      "label": "If something doesn't work",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L205",
+      "_origin": "ast",
+      "id": "2026_rex_if_something_doesn_t_work",
+      "community": 33,
+      "norm_label": "if something doesn't work"
+    },
+    {
+      "label": "Links",
+      "file_type": "document",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L213",
+      "_origin": "ast",
+      "id": "2026_rex_links",
+      "community": 33,
       "norm_label": "links"
     },
     {
@@ -6083,6 +6333,236 @@
       "target": "2026_lnav_strong_terminal_native_flow"
     },
     {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L16",
+      "weight": 1.0,
+      "source": "2026_omniwm",
+      "target": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L110",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_add_vim_keys",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L44",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_before_you_install",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L130",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_give_each_kind_of_app_a_workspace",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L89",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_how_the_columns_work",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L201",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_if_something_doesn_t_work",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L56",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_install_it",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L181",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_keep_the_rest_behind_one_shortcut",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L72",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_learn_the_default_shortcuts_first",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L211",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_links",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L154",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_open_apps_in_the_right_workspace",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/omniwm.md",
+      "source_location": "L101",
+      "weight": 1.0,
+      "source": "2026_omniwm_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_omniwm_two_config_files",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L16",
+      "weight": 1.0,
+      "source": "2026_rex",
+      "target": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L103",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_add_a_tmux_prefix",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L147",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_add_pane_and_tab_modes",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L83",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_create_the_config_file",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L205",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_if_something_doesn_t_work",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L48",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_install_it",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L66",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_learn_the_default_shortcuts_first",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L213",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_links",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L126",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_resize_without_repeating_the_prefix",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L39",
+      "weight": 1.0,
+      "source": "2026_rex_keys_lit_on_the_keyboard_at_the_top_of_the_guide_same_shape_as_data_shortcuts_toml",
+      "target": "2026_rex_what_is_rex",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "content/blog/2026/rex.md",
+      "source_location": "L192",
+      "weight": 1.0,
+      "source": "2026_rex_add_pane_and_tab_modes",
+      "target": "2026_rex_your_shell_loses_those_two_keys",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "DECLARES_SINGLE_SOURCE_OF_TRUTH",
       "confidence": "EXTRACTED",
       "confidence_score": 0.98,
@@ -6681,5 +7161,5 @@
       "weight": 0.9
     }
   ],
-  "built_at_commit": "a9de92f6287ebe90b4ac6d8dee10583d38f9d037"
+  "built_at_commit": "56d75b11ebba5d99bae2c5d47ec790647881e043"
 }

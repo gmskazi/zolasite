@@ -1,16 +1,16 @@
 # Graph Report - zolasite  (2026-12-28)
 
 ## Corpus Check
-- 25 files · ~630,455 words
+- 27 files · ~633,456 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 319 nodes · 326 edges · 32 communities
+- 344 nodes · 349 edges · 34 communities
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a9de92f6`
+- Built from commit: `56d75b11`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -37,18 +37,20 @@
 - [[_COMMUNITY_Community 24|Community 24]]
 - [[_COMMUNITY_Community 30|Community 30]]
 - [[_COMMUNITY_Community 31|Community 31]]
+- [[_COMMUNITY_Community 32|Community 32]]
+- [[_COMMUNITY_Community 33|Community 33]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `"Vim/Neovim"` - 18 edges
 2. `Essential Tmux features and configuration` - 14 edges
 3. `"Lazyvim"` - 13 edges
-4. `Blog Section Index` - 11 edges
-5. `Template: base.html` - 11 edges
-6. `Nakatechlabs site` - 10 edges
-7. `rules` - 9 edges
-8. `Design` - 9 edges
-9. `Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.` - 9 edges
-10. `Shortcuts` - 9 edges
+4. `Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.` - 12 edges
+5. `Blog Section Index` - 11 edges
+6. `Template: base.html` - 11 edges
+7. `Nakatechlabs site` - 10 edges
+8. `Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.` - 10 edges
+9. `rules` - 9 edges
+10. `Design` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Home Content Front Matter` --REFERENCES_IMAGE--> `Image: fun.gif`  [EXTRACTED]
@@ -70,7 +72,7 @@
 - **hx-homepage-content-pipeline** — tpl-index, content-home, blog-section-index, partial-blog-card [EXTRACTED 0.97]
 - **hx-blog-post-image-pattern** — post-cheatsheet, post-python-virtualenv, post-git-worktree, post-cloudflare, post-bat, post-eza, post-zoxide, post-tmux, post-mise, img-fun-gif, img-bat-gif, img-eza-gif, img-zoxide-gif [EXTRACTED 0.96]
 
-## Communities (32 total, 0 thin omitted)
+## Communities (34 total, 0 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.16
@@ -160,12 +162,20 @@ Nodes (8): "Configurations", "Font Size", Ghostty config location, Ghostty Termi
 Cohesion: 0.33
 Nodes (6): Config, Config Location, General, Panes and Navigation, Shortcuts, Tmux
 
+### Community 32 - "Community 32"
+Cohesion: 0.15
+Nodes (12): Add vim keys, Before you install, Give each kind of app a workspace, How the columns work, If something doesn't work, Install it, Keep the rest behind one shortcut, Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml. (+4 more)
+
+### Community 33 - "Community 33"
+Cohesion: 0.17
+Nodes (11): Add a tmux prefix, Add pane and tab modes, Create the config file, If something doesn't work, Install it, Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml., Learn the default shortcuts first, Links (+3 more)
+
 ## Ambiguous Edges - Review These
 - `Template: taxonomy_list.html` → `Partial: sidebar widgets`  [AMBIGUOUS]
   templates/partials/sidebar_widgets.html · relation: RELATED_TAXONOMY_NAV
 
 ## Knowledge Gaps
-- **208 isolated node(s):** `extends`, `alpha-value-notation`, `color-function-notation`, `selector-class-pattern`, `import-notation` (+203 more)
+- **228 isolated node(s):** `extends`, `alpha-value-notation`, `color-function-notation`, `selector-class-pattern`, `import-notation` (+223 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 
 ## Suggested Questions
@@ -174,13 +184,13 @@ _Questions this graph is uniquely positioned to answer:_
 - **What is the exact relationship between `Template: taxonomy_list.html` and `Partial: sidebar widgets`?**
   _Edge tagged AMBIGUOUS (relation: RELATED_TAXONOMY_NAV) - confidence is low._
 - **Why does `"Vim/Neovim"` connect `Community 11` to `Community 5`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Why does `Shortcuts` connect `Community 5` to `Community 11`, `Community 13`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `Blog Section Index` (e.g. with `Post: Bat Better Cat` and `Post: Cheatsheet`) actually correct?**
   _`Blog Section Index` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `extends`, `alpha-value-notation`, `color-function-notation` to the rest of the system?**
-  _208 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _228 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 1` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
 - **Should `Community 4` be split into smaller, more focused modules?**

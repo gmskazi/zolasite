@@ -25,8 +25,8 @@
       part.split("=>").forEach(function (step) {
         const cap = document.createElement("kbd");
         cap.className = "cap";
-        // Long combos wrap on phones; let them break after a slash, not inside a word.
-        step.trim().split(/(?<=\/)/).forEach(function (piece, position) {
+        // Long combos wrap on phones; let them break after a plus or slash, not inside a word.
+        step.trim().split(/(?<=[+/])/).forEach(function (piece, position) {
           if (position) cap.appendChild(document.createElement("wbr"));
           cap.append(piece);
         });
