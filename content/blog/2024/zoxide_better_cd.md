@@ -1,6 +1,6 @@
 +++
 title = "Zoxide - A better 'cd'?"
-description = "Learns which directories you visit, then jumps to them from part of a name."
+description = "Install zoxide on Mac or Linux, then jump to any directory you've visited by typing part of its name."
 date = '2024-09-06T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux']
 tags = ['Terminal', 'Tools', 'Bash']
 
 [extra]
+search_title = "zoxide - Install and use a smarter cd command"
 keycap = 'zoxide'
 image = '/images/zoxide.gif'
 author = 'Aito Nakajima'
@@ -129,5 +130,7 @@ That's a comprehensive look at `zoxide`, a simple yet powerful tool that can sav
 I hope you found this guide helpful. Keep experimenting with `zoxide`, and over time, it will become an essential part of your terminal workflow. Thanks for reading, and happy coding!
 
 ## Link
+
+For more like this, see [eza, a better `ls`](@/blog/2024/eza_better_ls.md) and [bat, a better `cat`](@/blog/2024/bat_better_cat.md).
 
 **Check out the [Git repository for zoxide.](https://github.com/ajeetdsouza/zoxide)**

@@ -1,0 +1,46 @@
+{#
+  The network diagram beside a post title, drawn from `[extra.diagram]` in the front matter.
+
+  alt:         what the diagram shows, for screen readers
+  cols, rows:  size of the grid. Three columns is the most that stays readable on a phone.
+  nodes:       { id, x, y, kind, note }. kind is router, switch, host or cloud, and the id is the label.
+               note is optional. Keep it to about 15 characters so it fits the box.
+  links:       { from, to, label, blocked }. label and blocked are optional.
+#}
+{% macro network(diagram) %}
+  {% set col = 140 %}
+  {% set row = 104 %}
+  <svg class="network" viewBox="0 0 {{ diagram.cols * col }} {{ diagram.rows * row }}" role="img" aria-label="{{ diagram.alt }}">
+    {% for link in diagram.links %}
+      {% set from = diagram.nodes | filter(attribute="id", value=link.from) | first %}
+      {% set to = diagram.nodes | filter(attribute="id", value=link.to) | first %}
+      {% set x1 = from.x * col - col / 2 %}
+      {% set y1 = from.y * row - row / 2 %}
+      {% set x2 = to.x * col - col / 2 %}
+      {% set y2 = to.y * row - row / 2 %}
+      <line{% if link.blocked %} class="is-blocked"{% endif %} x1="{{ x1 }}" y1="{{ y1 }}" x2="{{ x2 }}" y2="{{ y2 }}" />
+      {% if link.label %}
+        {% set x = (x1 + x2) / 2 %}
+        {% set y = (y1 + y2) / 2 %}
+        {% if from.x == to.x and from.x == diagram.cols %}
+          <text class="network-link" text-anchor="end" x="{{ x - 10 }}" y="{{ y + 5 }}">{{ link.label }}</text>
+        {% elif from.x == to.x %}
+          <text class="network-link" x="{{ x + 10 }}" y="{{ y + 5 }}">{{ link.label }}</text>
+        {% elif from.y == to.y %}
+          <text class="network-link" text-anchor="middle" x="{{ x }}" y="{{ y - 9 }}">{{ link.label }}</text>
+        {% else %}
+          <text class="network-link" text-anchor="middle" x="{{ x }}" y="{{ y + 5 }}">{{ link.label }}</text>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% for node in diagram.nodes %}
+      {% set x = node.x * col - col / 2 %}
+      {% set y = node.y * row - row / 2 %}
+      {% if node.kind == "router" or node.kind == "cloud" %}{% set radius = 27 %}{% else %}{% set radius = 6 %}{% endif %}
+      <rect class="network-{{ node.kind }}" x="{{ x - 64 }}" y="{{ y - 27 }}" width="128" height="54" rx="{{ radius }}" />
+      <text class="network-name" text-anchor="middle" x="{{ x }}" y="{% if node.note %}{{ y - 3 }}{% else %}{{ y + 6 }}{% endif %}">{{ node.id }}</text>
+      {% if node.note %}<text class="network-note" text-anchor="middle" x="{{ x }}" y="{{ y + 16 }}">{{ node.note }}</text>{% endif %}
+    {% endfor %}
+  </svg>
+{% endmacro network %}

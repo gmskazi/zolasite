@@ -35,8 +35,8 @@ sets at once.
 
 Rules:
 
-- `--lit` means "this key does something". Use it for lit keys, the selected app and the first item in a set of keys. It
-  is never a text or link colour.
+- `--lit` means "this key does something". Use it for lit keys, whatever is selected, and the first item in a set of keys.
+  In a practice test it also marks the button that moves you forward. It is never a text or link colour.
 - Text needs a contrast of at least 4.5:1. `--muted` passes on `--ground` but not on `--case`, so use `--ink` there.
 - Carbon is the default for visitors whose system is in dark mode, and Slate is the default for everyone else. A choice
   made in the header is saved in the browser and wins over both.
@@ -106,6 +106,62 @@ Sits beside a post title. `templates/macros/keyboard.html` draws it and `static/
 - Pressing a key shows every shortcut on it in the display and holds down the modifiers that the first one needs.
 - It handles typing and arrow keys the same way as the workbench.
 
+### Network diagram
+
+A drawing of the network a guide is about, in the same place as the small keyboard. It's an SVG built from the post's
+front matter by `templates/macros/diagram.html`, so it follows the colour set and stays sharp at any size.
+
+- Shape says what a device is: rounded ends for routers, filled boxes for switches, outlined boxes for PCs, servers and
+  the internet. They're flat, because keycaps are for things you can press.
+- A dashed line is a link that isn't carrying traffic.
+- Use three columns at most. Every diagram needs `alt` text that says how things connect.
+
+### On this page
+
+The list of headings in a guide's side column. `static/js/post.js` marks the section being read with `--lit`, the same as
+the chosen app on the home page.
+
+- A section counts once its heading is in the top third of the screen. The one you just clicked always wins.
+- Only one link is marked. Where a section's own headings sit side by side, it's the section that's marked.
+- The mark changes colour only, never weight, so links don't wrap differently as it moves. It doesn't animate.
+
+### Practice test
+
+A timed test that runs like the real exam, at the end of each study guide. `templates/shortcodes/exam.html` draws the
+start panel and `static/js/exam.js` runs the test.
+
+- The start panel sits on `--case` and says how many questions there are, how long you get, and the rules. If a test is
+  in progress, it offers to carry on.
+- On the practice exam page, the start panel also asks which version of the exam you're taking. The choices are keycaps,
+  and the chosen one is `--lit`, like a chosen answer.
+- In a guide's own test, a question that belongs to one version says so in small `--muted` text above the question.
+- The test fills the screen, so nothing else on the page can distract or give an answer away. The bar at the top has
+  the question number, the time left and "End test". The bar at the bottom has one button, "Next question".
+- On wide screens the question and its exhibit are on the left and the answers are on the right. Below 1261px they stack.
+- A chosen answer is `--lit`. The rest are `--key`. Buttons that move you forward are `--lit` too (`.btn--main`).
+- In drag-and-drop questions the items are keycaps, because you pick them up, and the places are gaps in `--case`.
+  Dragging is for a mouse or pen. Clicking or tapping an item and then its place always works, and so does the keyboard.
+- You can't go back, so an unfinished answer gets one warning first. Ending the test asks once. Esc does nothing.
+- Nothing shows whether an answer was right until the end. The clock turns `--lit` for the last minute, and screen
+  readers hear when 5 minutes and 1 minute are left.
+- The results give the score, a table for the exam's sections (practice exam only), a table for the guides, then every
+  question with your answer, the right one and why. The ones you missed start open.
+
+### Practice lab
+
+Tasks beside a working terminal, in the study guides. `templates/shortcodes/lab.html` draws the tasks and
+`static/js/lab.js` adds the terminal.
+
+- It takes the full width. On wide screens the terminal stays in view while the tasks scroll. Below 1261px it's one
+  column, and the terminal says what the next task is.
+- The next task sits on `--case` with a `--lit` number. A finished one has a tick on `--mod`.
+- The terminal is `--panel` in every colour set. Prompts are `--panel-muted`, and what you typed and the output are
+  `--panel-text`. Output never wraps, because its columns have to line up.
+- Every task has its answer behind "Show the commands", and works without JavaScript.
+- Tab completes a word only when there's text on the line, so it never traps keyboard users. The buttons under the line
+  do the same jobs as the `?`, Tab and up arrow keys, for phones.
+- "Start again" asks once before it clears anything.
+
 ### Code block
 
 `--panel` with a Copy button that is always visible. The button reads "Copied" only once the copy has worked and
@@ -156,8 +212,9 @@ The search field sits in the header on every page, in the same place.
 | Text only | Two columns of text |
 | Has code or a table, in a guide with `layout = "sheet"` | Up to three columns of tables, for reference pages like the cheatsheet |
 
-- The small keyboard or demo image sits beside the title. Without one, the description and date do.
-- Code of more than 40 lines takes the full width, so it doesn't leave half the screen empty.
+- The small keyboard, network diagram or demo image sits beside the title. Without one, the description and date do.
+- Code of more than 40 lines takes the full width, so it doesn't leave half the screen empty. So does a table or code
+  straight after an h2, with no text to go beside it.
 - A heading or an introduction such as "You need:" stays in the same column as what follows it.
 
 ## Motion

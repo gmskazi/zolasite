@@ -1,6 +1,6 @@
-// Adds a Copy button to every code block in a guide.
+// Adds a Copy button to every code block in a guide. The answers in a lab are for typing out.
 (function () {
-  document.querySelectorAll(".content pre").forEach(function (pre) {
+  document.querySelectorAll(".content pre:not(.lab pre)").forEach(function (pre) {
     const wrapper = document.createElement("div");
     wrapper.className = "code";
     pre.replaceWith(wrapper);

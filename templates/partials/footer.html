@@ -3,11 +3,12 @@
   {% if is_home %}
     <section>
       <h2>{{ section.extra.about.title }}</h2>
-      <p>{{ section.extra.about.content }}</p>
+      <p>{{ section.extra.about.content | markdown(inline=true) | safe }}</p>
     </section>
   {% endif %}
   <p>{{ config.title }}, by {{ config.extra.author }}</p>
   <ul>
+    <li><a href="{{ config.extra.business.url | safe }}" target="_blank" rel="noopener">{{ config.extra.business.name }}</a></li>
     {% for social in config.extra.social_links %}
       <li><a href="{{ social.url }}" target="_blank" rel="noopener noreferrer">{{ social.name }}</a></li>
     {% endfor %}

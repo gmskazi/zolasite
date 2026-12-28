@@ -3,8 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{% block title %}{{ config.title }}{% endblock title %}</title>
-    <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}" />
+    {% include "partials/seo.html" %}
     <link rel="icon" type="image/png" href="/images/favicon.png" />
     <script>
       // Apply the saved keycap set before the first paint.
@@ -36,5 +35,6 @@
     ] %}
       <script src="{{ get_url(path=script, cachebust=true) | replace(from=config.base_url, to='') | safe }}"></script>
     {% endfor %}
+    {% block scripts %}{% endblock scripts %}
   </body>
 </html>

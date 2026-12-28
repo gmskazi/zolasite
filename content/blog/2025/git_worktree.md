@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux', 'Programming']
 tags = ['Tools', 'Git', 'Terminal']
 
 [extra]
+search_title = "Git worktree with a bare repo - Practical setup"
 keycap = 'git'
 author = 'Aito Nakajima'
 +++

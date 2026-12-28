@@ -1,7 +1,8 @@
 +++
 title = 'Cheatsheet'
-description = "Shortcuts for the programs I use the most, from Ghostty and tmux to LazyVim and Raycast."
+description = "Keyboard shortcuts for the programs I use the most: tmux, LazyVim, Ghostty, Yazi, Raycast, Rex, OmniWM and more."
 date = '2025-02-07'
+updated = '2026-12-28'
 draft = false
 in_search_index = true
 
@@ -10,6 +11,7 @@ categories = ['Mac', 'Linux']
 tags = ['Tools', 'Terminal']
 
 [extra]
+search_title = "Cheat sheet for tmux, LazyVim, Ghostty and Raycast"
 keycap = 'keys'
 toc_depth = 1
 layout = "sheet"
@@ -79,6 +81,8 @@ ghostty +list-keybinds
 ```bash
 ~/.config/rex/init.lua
 ```
+
+[**My Rex guide**](@/blog/2026/rex.md)
 
 [**Every Rex action and its default shortcut**](https://www.superlogical.com/rex/docs/reference/mac-actions)
 
@@ -165,6 +169,8 @@ I added the first two in the config file. The rest are built in.
 ~/.config/omniwm/settings.luau
 ~/.config/omniwm/init.luau
 ```
+
+[**My OmniWM guide**](@/blog/2026/omniwm.md)
 
 [**OmniWM on GitHub**](https://github.com/OmniNull/OmniWM)
 

@@ -1,0 +1,36 @@
+{# A practice lab from data/labs.toml: {{ lab(id="vlans") }}. The tasks and answers work without
+   JavaScript. static/js/lab.js adds the terminal and ticks the tasks off. #}
+{% set data = load_data(path="data/labs.toml") %}
+{% set found = data.labs | filter(attribute="id", value=id) %}
+{% if found | length == 0 %}{{ throw(message="No lab called " ~ id ~ " in data/labs.toml") }}{% endif %}
+{% set lab = found | first %}
+<div class="lab" id="lab-{{ lab.id }}">
+  <div class="lab-head">
+    <h3>{{ lab.title }}</h3>
+    <p>{{ lab.intro }}</p>
+    <p class="lab-cables">Cables: {% for cable in lab.cables %}{% if not loop.first %}, {% endif %}{{ cable | replace(from=" - ", to=" to ") }}{% endfor %}.</p>
+  </div>
+  <div class="lab-terminal" data-lab-terminal>
+    <p>Turn on JavaScript to use the practice terminal. The tasks and answers still work without it.</p>
+  </div>
+  <div class="lab-list">
+    <p class="lab-progress" data-lab-progress role="status">{{ lab.tasks | length }} tasks</p>
+    <ol class="lab-tasks">
+      {% for task in lab.tasks %}
+        <li>
+          <p><strong>On {{ task.on }}:</strong> {{ task.text }}</p>
+          <details>
+            <summary>Show the commands</summary>
+            <pre>{{ task.answer | trim }}</pre>
+          </details>
+        </li>
+      {% endfor %}
+    </ol>
+  </div>
+  <script type="application/json">
+    {
+      "lab": {{ lab | json_encode | safe }},
+      "setup": { {% for device, names in lab.setup %}{% if not loop.first %}, {% endif %}"{{ device }}": [{% for name in names %}{% if not loop.first %}, {% endif %}{{ data.setups[name] | json_encode | safe }}{% endfor %}]{% endfor %} }
+    }
+  </script>
+</div>

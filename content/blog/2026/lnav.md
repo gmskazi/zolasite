@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux', 'Programming']
 tags = ['Tools', 'Terminal', 'Logs', 'Debugging']
 
 [extra]
+search_title = "lnav tutorial - Read and filter logs in the terminal"
 keycap = 'lnav'
 author = 'Aito Nakajima'
 +++
@@ -159,5 +160,6 @@ If you have never tried it, start with one production log directory and practice
 
 ## Links
 
+- [bat](@/blog/2024/bat_better_cat.md), for reading a single file with syntax highlighting
 - [lnav repository](https://github.com/tstack/lnav)
 - [lnav documentation](https://docs.lnav.org)

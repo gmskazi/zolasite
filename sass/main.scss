@@ -367,6 +367,10 @@ button {
   max-width: 78ch;
 }
 
+.site-footer--home section a {
+  text-decoration: underline;
+}
+
 .site-footer ul {
   display: flex;
   gap: 24px;
@@ -1129,11 +1133,72 @@ button.bench-name:hover,
   font-weight: 400;
 }
 
+// The weight stays the same, so a link never wraps differently as the mark moves past it.
+.post-toc a[aria-current] {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
 .post-demo {
   flex: 1 1 520px;
   width: 100%;
+  height: auto;
   min-width: 0;
   border-radius: 10px;
+}
+
+// Text is sized in the drawing's own units, so it grows and shrinks with it.
+.network {
+  flex: 1 1 520px;
+  width: 100%;
+  min-width: 0;
+  max-width: 620px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.network line {
+  stroke: var(--panel-muted);
+  stroke-width: 2;
+}
+
+.network .is-blocked {
+  stroke-dasharray: 4 7;
+}
+
+.network text {
+  fill: var(--panel-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.network .network-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+// Labels sit on their line, with a gap cut in it.
+.network .network-link {
+  stroke: var(--panel);
+  stroke-width: 8px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.network-router {
+  fill: var(--mod);
+}
+
+.network-switch {
+  fill: var(--panel-key);
+}
+
+.network-host,
+.network-cloud {
+  fill: var(--panel);
+  stroke: var(--panel-muted);
+  stroke-width: 1.5;
 }
 
 .post-tags {
@@ -1224,6 +1289,720 @@ button.bench-name:hover,
 
 .content img {
   border-radius: 10px;
+}
+
+// Something that opens to show more, such as the answer to a lab task.
+.content details {
+  max-width: 66ch;
+  margin: 0 0 18px;
+  break-inside: avoid;
+}
+
+.content summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.content details > :last-child {
+  margin: 8px 0 26px;
+}
+
+// A practice lab: tasks beside a terminal that stays in view.
+
+.lab-head,
+.lab-list {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.content .lab-head h3 {
+  margin-top: 0;
+}
+
+.content .lab-head p,
+.content .lab-progress {
+  margin-bottom: 14px;
+}
+
+.lab-cables {
+  color: var(--muted);
+}
+
+.lab-progress {
+  font-weight: 700;
+}
+
+.lab .lab-tasks {
+  max-width: 66ch;
+  padding: 0;
+  counter-reset: task;
+  list-style: none;
+}
+
+.lab .lab-tasks li {
+  position: relative;
+  margin: 0;
+  padding: 12px 14px 12px 52px;
+  border-radius: 10px;
+  counter-increment: task;
+}
+
+.lab-tasks li::before {
+  position: absolute;
+  top: 11px;
+  left: 14px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--case);
+  color: var(--ink);
+  content: counter(task);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+
+.lab-tasks .is-next {
+  background: var(--case);
+}
+
+.lab-tasks .is-next::before {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.lab-tasks .is-done::before {
+  background: var(--mod);
+  color: var(--mod-text);
+  content: "\2713" / "Done";
+}
+
+.lab-tasks p {
+  margin: 0;
+}
+
+.lab-tasks details {
+  margin: 4px 0 0;
+}
+
+.lab-tasks summary {
+  padding: 6px 0;
+  font-size: 15px;
+}
+
+.lab-tasks details > pre {
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lab + .lab {
+  margin-top: 56px;
+}
+
+.lab-terminal {
+  color-scheme: dark;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+:is(.content, .exam-dialog) .lab-terminal p {
+  max-width: none;
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.lab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 8px 0;
+}
+
+.lab-tab {
+  min-width: 60px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--panel-muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lab-tab[aria-pressed="true"] {
+  background: var(--panel-key);
+  color: var(--panel-text);
+}
+
+.lab-now {
+  display: none;
+}
+
+.lab-screens,
+.lab-line {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-variant-ligatures: none;
+  line-height: 1.5;
+}
+
+.lab-screen {
+  height: clamp(300px, 56vh, 640px);
+  padding: 14px 18px;
+  overflow: auto;
+  overflow-wrap: normal;
+  overscroll-behavior: contain;
+  white-space: pre;
+}
+
+.lab-prompt {
+  color: var(--panel-muted);
+  white-space: pre;
+}
+
+.lab-note {
+  color: var(--panel-muted);
+  white-space: pre-wrap;
+}
+
+.lab-line {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  margin: 0 8px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--panel-key);
+}
+
+.lab-line:focus-within {
+  outline: 3px solid var(--panel-text);
+  outline-offset: -3px;
+}
+
+.lab-line .lab-prompt {
+  color: var(--panel-text);
+}
+
+.lab-line input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  outline: 0;
+}
+
+.lab-line .is-secret {
+  -webkit-text-security: disc;
+}
+
+.lab-line .lab-prompt,
+.lab-line input {
+  font-size: 16px;
+}
+
+.lab-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 8px 0;
+}
+
+.lab-keys .btn {
+  background: var(--panel-key);
+  color: var(--panel-text);
+}
+
+.lab-keys .btn:last-child {
+  margin-left: auto;
+}
+
+:is(.content, .exam-dialog) .lab-about {
+  color: var(--panel-muted);
+}
+
+.lab-tab:focus-visible,
+.lab-screen:focus-visible,
+.lab-keys .btn:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--panel-text);
+}
+
+// A practice test. The start panel sits in the guide, and the test itself fills the screen.
+
+.exam {
+  max-width: 860px;
+  padding: 26px 28px;
+  border-radius: 14px;
+  background: var(--case);
+}
+
+.content .exam-more {
+  margin: 14px 0 0;
+}
+
+.exam-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.content .exam-start p {
+  margin: 0;
+}
+
+// Which version of the exam to take. A row of its own, above the button.
+.exam-versions {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.exam-versions legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.exam-versions label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--key);
+  cursor: pointer;
+}
+
+.exam-versions label:has(input:checked) {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.exam-versions label:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.exam-versions input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.exam-versions input:checked {
+  accent-color: var(--lit-text);
+}
+
+.exam-versions input:focus-visible {
+  outline: 0;
+}
+
+.btn--main {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+html:has(.exam-dialog[open]) {
+  overflow: hidden;
+}
+
+.exam-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.exam-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+// No extra weight, so each part can set its own space.
+:where(.exam-dialog) p {
+  margin: 0;
+}
+
+.exam-dialog code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.exam-bar,
+.exam-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px 32px;
+  padding: 12px 40px;
+  background: var(--case);
+}
+
+.exam-title {
+  font-weight: 700;
+}
+
+.exam-count {
+  flex: 1;
+}
+
+.exam-clock {
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.exam-clock.is-low {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.exam-foot {
+  justify-content: flex-end;
+}
+
+.exam-warning {
+  font-weight: 600;
+}
+
+.exam-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 64px;
+  align-content: start;
+  padding: 44px 40px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.exam-body--lab {
+  grid-template-columns: minmax(300px, 2fr) minmax(0, 5fr);
+}
+
+.exam-question {
+  max-width: 46ch;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  outline: 0;
+}
+
+.exam-how {
+  max-width: 66ch;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.exam-only {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.exam-exhibit {
+  margin: 24px 0 0;
+  padding: 20px 22px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--panel-text);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-variant-ligatures: none;
+  line-height: 1.6;
+}
+
+.exam-exhibit:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--panel-text);
+}
+
+.exam-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.exam-option {
+  display: flex;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 10px;
+  background: var(--key);
+  cursor: pointer;
+}
+
+.exam-option input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  accent-color: var(--ink);
+}
+
+.exam-option:has(input:checked) {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.exam-option:has(input:checked) input {
+  accent-color: var(--lit-text);
+}
+
+.exam-option:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.exam-option input:focus-visible {
+  outline: 0;
+}
+
+.exam-tasks {
+  display: grid;
+  gap: 14px;
+  max-width: 66ch;
+  margin: 22px 0;
+  padding-left: 1.3em;
+}
+
+// Matching: the items are keys, and the places are the gaps they fit in.
+
+.match {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 28px 40px;
+  margin-top: 18px;
+}
+
+.match-pool,
+.match-targets,
+.match-slots {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.match-targets {
+  gap: 20px;
+}
+
+.match-name {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.tile,
+.slot {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--case);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot.is-open {
+  outline: 2px dashed var(--ink);
+  outline-offset: -2px;
+}
+
+.slot.is-open:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.tile {
+  background: var(--key);
+  box-shadow: 0 4px 0 var(--key-skirt);
+  font-weight: 600;
+  user-select: none;
+}
+
+.tile[aria-pressed="true"] {
+  background: var(--lit);
+  box-shadow: 0 4px 0 var(--lit-skirt);
+  color: var(--lit-text);
+}
+
+.match-ghost {
+  position: fixed;
+  z-index: 1;
+  background: var(--lit);
+  box-shadow: 0 4px 0 var(--lit-skirt);
+  color: var(--lit-text);
+  pointer-events: none;
+}
+
+.match-back {
+  margin-top: 24px;
+}
+
+.tile[hidden],
+.match-back[hidden] {
+  display: none;
+}
+
+// The results: the score on one side, every question on the other.
+
+.exam-body--results {
+  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  grid-row: 2 / -1;
+}
+
+.exam-outcome {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.exam-score {
+  font-size: 80px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  outline: 0;
+}
+
+.exam-sum {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.exam-report {
+  width: 100%;
+  max-width: 620px;
+  border-collapse: collapse;
+}
+
+.exam-report + .exam-report {
+  margin-top: 36px;
+}
+
+.exam-report th,
+.exam-report td {
+  padding: 10px 20px 10px 0;
+  border-bottom: 1px solid var(--case);
+  text-align: left;
+}
+
+.exam-report th {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.exam-report td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.exam-report td:last-child {
+  white-space: nowrap;
+}
+
+.exam-report a,
+.exam-item a {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.exam-heading {
+  margin: 0 0 14px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.exam-item {
+  max-width: 78ch;
+}
+
+.exam-item summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exam-item > :not(summary) {
+  margin: 0 0 12px;
+}
+
+.exam-item[open] {
+  margin-bottom: 26px;
+}
+
+.exam-mark {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 1px 9px;
+  border-radius: 7px;
+  background: var(--case);
+  font-size: 15px;
+}
+
+.exam-mark.is-right {
+  background: var(--mod);
+  color: var(--mod-text);
+}
+
+.exam-done {
+  padding-left: 1.3em;
+}
+
+.exam-done li {
+  margin-bottom: 14px;
+}
+
+.exam-done pre {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--panel-text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .content blockquote {
@@ -1460,12 +2239,33 @@ button.bench-name:hover,
   }
 
   // More than 40 lines, such as a whole config file. It would leave half the screen empty.
-  .part--split > .code:has(.giallo-l:nth-child(41)) {
+  // So would a section that starts with a table, because there's no text to put beside it.
+  .part--split > .code:has(.giallo-l:nth-child(41)),
+  .part--split > h2 + :is(.code, pre, table) {
     grid-column: 1 / -1;
   }
 
   .part--split > h3 {
     margin-top: 18px;
+  }
+
+  .lab {
+    display: grid;
+    grid-template-columns: minmax(300px, 2fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 40px;
+    align-items: start;
+  }
+
+  .lab-screens {
+    font-size: 15px;
+  }
+
+  .lab-terminal {
+    position: sticky;
+    top: 20px;
+    grid-row: 1 / span 2;
+    grid-column: 2;
   }
 
   .part--text {
@@ -1486,6 +2286,11 @@ button.bench-name:hover,
 
   .part--text > p:has(+ :is(ul, ol)) {
     break-after: avoid;
+  }
+
+  // A short list stays in one column. A long one can carry on in the next.
+  .part--text > :is(ul, ol):not(:has(> li:nth-child(5))) {
+    break-inside: avoid;
   }
 
   .part--text > :has(+ h3) {
@@ -1591,6 +2396,40 @@ button.bench-name:hover,
   .bench-guides {
     padding: 28px 18px;
   }
+
+  // One column. The task list comes after the terminal, so the terminal says what to do next.
+  .lab-terminal {
+    margin: 8px 0 24px;
+  }
+
+  .content .lab-now {
+    display: block;
+    padding-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .lab-screen {
+    height: 340px;
+  }
+
+  .exam-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 24px;
+  }
+
+  .exam-bar,
+  .exam-foot {
+    padding-inline: 24px;
+  }
+
+  .exam-question {
+    max-width: 60ch;
+    font-size: 22px;
+  }
+
+  .exam-dialog .lab-terminal {
+    margin-top: 0;
+  }
 }
 
 @media (max-width: 960px) {
@@ -1672,6 +2511,19 @@ button.bench-name:hover,
 }
 
 @media (max-width: 620px) {
+  // The drawing shrinks to fit a phone, so its text has to grow to stay readable.
+  .network {
+    padding: 4px;
+  }
+
+  .network text {
+    font-size: 16.5px;
+  }
+
+  .network .network-name {
+    font-size: 19px;
+  }
+
   .site-header {
     gap: 8px 16px;
     padding: 14px 20px;
@@ -1721,6 +2573,87 @@ button.bench-name:hover,
     padding-right: 24px;
   }
 
+  // Short enough to see the task and the line you're typing above a phone's keyboard.
+  .lab-screen {
+    height: 220px;
+    padding-inline: 14px;
+  }
+
+  .lab-screens {
+    font-size: 13px;
+  }
+
+  .lab-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .lab-line .lab-prompt {
+    padding-top: 8px;
+    font-size: 13px;
+  }
+
+  .lab-line input {
+    flex: none;
+    height: 40px;
+  }
+
+  :is(.content, .exam-dialog) .lab-terminal p {
+    padding-inline: 14px;
+  }
+
+  .exam {
+    padding: 22px 18px;
+  }
+
+  .exam-body {
+    padding: 24px 18px;
+  }
+
+  .exam-bar,
+  .exam-foot {
+    gap: 8px 14px;
+    padding: 10px 18px;
+  }
+
+  .exam-title {
+    display: none;
+  }
+
+  .exam-clock {
+    padding-inline: 6px;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+
+  .exam-question {
+    font-size: 20px;
+  }
+
+  .exam-exhibit {
+    padding: 16px;
+    font-size: 13px;
+  }
+
+  .match {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .exam-foot .btn {
+    flex: none;
+  }
+
+  .exam-warning {
+    flex: 1;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .exam-score {
+    font-size: 64px;
+  }
+
   .content {
     font-size: 18px;
   }
@@ -1768,8 +2701,14 @@ button.bench-name:hover,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  // Sized so the longest single word, "Troubleshooting", fits on a 320px phone.
+  .term-keys .key {
+    padding-inline: 12px;
+    white-space: normal;
+  }
+
   .term-keys .key span:last-child {
-    font-size: 21px;
+    font-size: clamp(14px, 4.7vw, 21px);
   }
 }
 

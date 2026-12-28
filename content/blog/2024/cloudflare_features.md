@@ -1,6 +1,6 @@
 +++
 title = 'Cloudflare - free services that you may not know of.'
-description = "SSL, DNS, static hosting and other free extras beyond the CDN."
+description = "What you get from Cloudflare for free: SSL, DNS, static hosting, email forwarding, tunnels, Workers and Zero Trust."
 date = '2024-09-21T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Linux', 'Network', 'Web']
 tags = ['Tools', 'Cloudflare']
 
 [extra]
+search_title = "Cloudflare free services you may not know about"
 keycap = 'cloudflare'
 author = 'Aito Nakajima'
 +++

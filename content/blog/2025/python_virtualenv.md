@@ -1,7 +1,8 @@
 +++
 title = 'Python - Virtual environment creation on MacOS'
-description = "Setting up tox, poetry and pyenv so they work together."
+description = "Create, activate and leave a Python virtual environment on a Mac, then set up tox, Poetry and pyenv to work together."
 date = '2025-03-06T05:00:00Z'
+updated = '2026-12-28'
 draft = false
 in_search_index = true
 
@@ -10,11 +11,72 @@ categories = ['Mac']
 tags = ['Tools', 'Terminal', 'Python']
 
 [extra]
+search_title = "How to create and activate a Python venv on Mac"
 keycap = 'python'
 author = 'Aito Nakajima'
 +++
 
-## Tools that will be used and needed to be installed on your Mac
+These days I let `mise` and `uv` handle this for new projects, as in [Getting Started with mise on macOS](@/blog/2026/getting_started_with_mise.md). This page covers doing it by hand, and the tools I used before.
+
+## Create and activate a virtual environment
+
+A Mac runs Python as `python3`. Check that you have it:
+
+```bash
+python3 --version
+```
+
+If that fails, install it with `brew install python`.
+
+Go to your project's folder and create the virtual environment. The second `venv` is the name of the folder it makes:
+
+```bash
+python3 -m venv venv
+```
+
+Activate it. Your prompt then starts with `(venv)`, and `python` and `pip` use the copies in that folder:
+
+```bash
+source venv/bin/activate
+```
+
+You have to activate it again in each new terminal window. When you're finished, leave it with:
+
+```bash
+deactivate
+```
+
+## Install packages in it
+
+With the virtual environment active, install what your project needs:
+
+```bash
+pip install -r requirements.txt --upgrade
+```
+
+See which packages have newer versions:
+
+```bash
+pip list --outdated
+```
+
+Update one:
+
+```bash
+pip install -U package_name
+```
+
+Then save the versions you have. Make sure you don't have any **compatibility issues or dependency conflicts** first.
+
+```bash
+pip freeze > requirements.txt
+```
+
+If `pip` says `externally-managed-environment`, the virtual environment isn't active. Homebrew's Python doesn't let you install packages outside one.
+
+## Automate it with tox, Poetry and pyenv
+
+These all need to be installed on your Mac.
 
 - [**tox**](https://tox.wiki/en/latest/) is used for automating the virtual env creation, running commands, linting, etc.
 - [**poetry**](https://python-poetry.org/docs/) is used for Python package management and is used in conjunction with tox.
@@ -53,48 +115,4 @@ If you want to activate the virtual environment manually.
 
 ```bash
 source .tox/py31*/bin/activate
-```
-
-## Manual process for creating a Virtual Environment
-
-1. Create a new Virtual Environment (cd to the location that you would like to create your Virtual Enviroment)
-
-```bash
-python3 -m venv venv
-```
-
-1. To activate the virtual environment
-
-```bash
-source venv/bin/activate
-```
-
-1. Installing required Applications to your virtual environment (cd to the ansible/python project)
-
-```bash
-pip install -r requirements.txt --upgrade
-```
-
-1. Check for outdated pip packages
-
-```bash
-pip list --
-```
-
-1. Update outdated pip packages
-
-```bash
-pip install -U package_name
-```
-
-1. Update the requirements.txt file, make sure you don't have any **compatibility issues or dependency conflicts**.
-
-```bash
-pip freeze > requirements.txt
-```
-
-1. To deactivate the virtual environment
-
-```bash
-deactivate
 ```

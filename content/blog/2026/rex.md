@@ -10,6 +10,7 @@ categories = ['Mac']
 tags = ['Tools', 'Terminal', 'Rex']
 
 [extra]
+search_title = "Rex terminal guide - Panes and tabs without tmux"
 keycap = 'Rex'
 author = 'Aito Nakajima'
 

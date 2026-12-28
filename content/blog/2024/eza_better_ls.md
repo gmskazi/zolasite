@@ -1,6 +1,6 @@
 +++
 title = "Eza - A better 'ls'?"
-description = "Lists files with colour, icons, readable sizes and Git status."
+description = "How to install eza, use it in place of ls, and list files with icons, readable sizes, a tree view and Git status."
 date = '2024-09-04'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux']
 tags = ['Terminal', 'Tools', 'Bash']
 
 [extra]
+search_title = "eza vs ls - Install and use eza on Mac and Linux"
 keycap = 'eza'
 image = '/images/eza.gif'
 author = 'Aito Nakajima'
@@ -129,5 +130,7 @@ Eza is a powerful and modern alternative to the traditional ls command, bringing
 So, if you’re looking for a better ls, give Eza a shot, and you might never go back!
 
 Happy terminal hacking!
+
+For more like this, see [bat, a better `cat`](@/blog/2024/bat_better_cat.md) and [zoxide, a better `cd`](@/blog/2024/zoxide_better_cd.md).
 
 **Checkout the [Git repository](https://github.com/eza-community/eza) for Eza.**

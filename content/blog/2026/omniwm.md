@@ -10,6 +10,7 @@ categories = ['Mac']
 tags = ['Tools', 'Window manager', 'OmniWM']
 
 [extra]
+search_title = "OmniWM setup guide - Scrolling windows on macOS"
 keycap = 'OmniWM'
 author = 'Aito Nakajima'
 

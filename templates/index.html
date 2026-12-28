@@ -67,8 +67,19 @@
 
   <nav class="bench-guides" aria-labelledby="bench-guides">
     <h2 id="bench-guides">Guides</h2>
-    {% for page in blog_section.pages | slice(end=8) %}
-      <a class="side-row" href="{{ page.permalink | replace(from=config.base_url, to='') }}">{{ page.title }}</a>
+    {# A series takes one row, so 21 study guides don't push everything else off the list. #}
+    {% set rows = 0 %}
+    {% set listed = [] %}
+    {% for page in blog_section.pages %}
+      {% if rows == 8 %}{% break %}{% endif %}
+      {% if not page.extra.series %}
+        <a class="side-row" href="{{ page.permalink | replace(from=config.base_url, to='') }}">{{ page.title }}</a>
+        {% set_global rows = rows + 1 %}
+      {% elif page.extra.series not in listed %}
+        <a class="side-row" href="{{ get_taxonomy_url(kind='tags', name=page.extra.series) | replace(from=config.base_url, to='') }}">{{ page.extra.series }} study guides</a>
+        {% set_global rows = rows + 1 %}
+        {% set_global listed = listed | concat(with=page.extra.series) %}
+      {% endif %}
     {% endfor %}
     <a class="side-row bench-all" href="/blog/">See all {{ blog_section.pages | length }} guides</a>
   </nav>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{# Leaves out the small tag pages that partials/seo.html keeps out of search results. #}
+{% set small = [] %}
+{% set tags = get_taxonomy(kind="tags") %}
+{% for term in tags.items %}
+  {% if term.page_count < 3 %}{% set_global small = small | concat(with=term.permalink) %}{% endif %}
+{% endfor %}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for entry in entries %}
+  {% if entry.permalink in small %}{% continue %}{% endif %}
+  <url>
+    <loc>{{ entry.permalink | escape_xml | safe }}</loc>
+    {% if entry.updated %}<lastmod>{{ entry.updated }}</lastmod>{% endif %}
+  </url>
+{% endfor %}
+</urlset>

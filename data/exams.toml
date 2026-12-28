@@ -1,0 +1,2799 @@
+# The practice tests in the CCNA guides. A guide shows one with {{ exam(id="vlans") }}, and
+# {{ exam(id="all") }} puts every question in one sitting. Restart zola serve after changing this file.
+#
+# These are original questions about what the guides teach. Never add real exam questions: Cisco's are
+# confidential.
+#
+# v20 and v11 say which section of each exam version a question belongs to, from the lists below. 0 means it
+# isn't in that version. Set them for a whole guide under [[exams]], and again on any question that differs.
+#
+# A question is one of three kinds. `why` explains the answer, and text in `backticks` is shown as code.
+#   choice:  `right` and `wrong` are lists. With two in `right`, it says "Choose two."
+#            `exhibit` is optional output to read. Every option has to be different.
+#   match:   `targets` are the places, each with the items that belong there. `extra` items belong nowhere.
+#   lab:     `lab` is the id of a lab at the end of this file.
+#
+# seconds:    the time for each question. The real exam is 120 minutes, and 100 questions here take as long.
+# short:      how many questions a guide's own test has. It always includes the labs and the matching.
+# full:       how many the practice exam has. They're drawn in proportion to each section's share.
+# full_labs:  the most labs in one practice exam.
+
+seconds = 72
+short = 10
+full = 100
+full_labs = 6
+
+# Cisco's sections, with the share of the exam each one gets. `until` is the last day to take that version.
+[[versions]]
+id = "v11"
+name = "v1.1"
+when = "until 2 February 2027"
+until = "2027-02-02"
+sections = [
+    { name = "Network fundamentals", share = 20 },
+    { name = "Network access", share = 20 },
+    { name = "IP connectivity", share = 25 },
+    { name = "IP services", share = 10 },
+    { name = "Security fundamentals", share = 15 },
+    { name = "Automation and programmability", share = 10 },
+]
+
+[[versions]]
+id = "v20"
+name = "v2.0"
+when = "from 3 February 2027"
+until = "2099-12-31"
+sections = [
+    { name = "Network infrastructure and connectivity", share = 25 },
+    { name = "Switching and network access", share = 25 },
+    { name = "IP routing", share = 20 },
+    { name = "Network services and security", share = 20 },
+    { name = "AI, and network operations and management", share = 10 },
+]
+
+# ---------------------------------------------------------------- 1. Packets
+
+[[exams]]
+id = "packets"
+topic = "How a packet crosses a network"
+guide = "/blog/2026/ccna-packets/"
+v20 = 2
+v11 = 1
+
+[[exams.questions]]
+q = "PC1 is `192.168.10.10/24`. It sends a packet to a server at `192.168.30.10`. Which destination MAC address is on the frame when it leaves PC1?"
+right = ["The MAC address of PC1's default gateway"]
+wrong = ["The MAC address of the server", "The MAC address of the switch PC1 is plugged in to", "`ffff.ffff.ffff`"]
+why = "The server is on another network, so the frame goes to the gateway. Only the IP address names the server."
+
+[[exams.questions]]
+q = "A frame from `0050.7966.6801` arrives on Fa0/1. It's addressed to `0c1a.2b3c.0200`. What does SW1 do with it?"
+exhibit = '''
+SW1# show mac address-table dynamic
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+  10    0050.7966.6801    DYNAMIC     Fa0/1
+  10    0c1a.2b3c.0100    DYNAMIC     Gi0/1
+'''
+right = ["Sends it out of every other port in VLAN 10"]
+wrong = ["Sends it out of Gi0/1 only", "Drops it", "Sends an ARP request to find the address"]
+why = "The table has `0c1a.2b3c.0100`, not `0200`. A switch floods a frame when it doesn't know the destination."
+
+[[exams.questions]]
+q = "A packet crosses three routers, and none of them use NAT. Which two things change at every router?"
+right = ["The source and destination MAC addresses", "The TTL"]
+wrong = ["The source IP address", "The destination IP address", "The destination port number"]
+why = "Each router builds a new frame for the next link and takes 1 off the TTL. The IP addresses and ports stay the same without NAT."
+
+[[exams.questions]]
+v20 = 1
+q = "People using Fa0/5 say the network is slow. What's the most likely cause?"
+exhibit = '''
+SW1# show interfaces f0/5
+FastEthernet0/5 is up, line protocol is up (connected)
+  Half-duplex, 100Mb/s, media type is 10/100BaseTX
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+     187 output errors, 412 collisions, 0 interface resets
+     0 babbles, 187 late collision, 0 deferred
+'''
+right = ["A duplex mismatch with the device on the other end"]
+wrong = ["Electrical interference on the cable", "The port is in the wrong VLAN", "Spanning tree is blocking the port"]
+why = "Late collisions on a half-duplex port point to a duplex mismatch. Interference would show up as CRC errors."
+
+[[exams.questions]]
+q = "Which two are true of TCP but not of UDP?"
+right = ["It sends lost data again", "It sets up a connection before it sends data"]
+wrong = ["It uses port numbers", "It carries DHCP messages", "It has a smaller header"]
+why = "TCP starts with a three-way handshake and recovers lost data. Both use port numbers, DHCP runs over UDP, and UDP has the smaller header."
+
+[[exams.questions]]
+q = "`show interfaces status` lists a switch port as `err-disabled`. What does that tell you?"
+right = ["A safety feature turned the port off"]
+wrong = ["Nothing is plugged in to the port", "Someone ran `shutdown` on the port", "The port's VLAN doesn't exist"]
+why = "An empty port shows `notconnect`, and one someone turned off shows `disabled`. Features such as BPDU guard and port security cause `err-disabled`."
+
+[[exams.questions]]
+q = "R1 can ping a server behind R2. PC1, on a network behind R1, can ping R1 but not the server. What's the most likely cause?"
+right = ["R2 has no route back to PC1's network"]
+wrong = ["The server is turned off", "The link between R1 and R2 is down", "R1 has no route to the server's network"]
+why = "R1's own ping works, so the server, the link and R1's route are fine. R1 pings from the link to R2, which R2 is connected to. PC1's network is one R2 has to be told about."
+
+[[exams.questions]]
+q = "How does `traceroute` find each router on the way to a destination?"
+right = ["It sends packets with a TTL of 1, then 2, then 3, and so on"]
+wrong = ["It asks each router for its routing table", "It reads the path from the reply to a single ping", "It sends an ARP request to every router"]
+why = "The router that takes the TTL down to zero reports back, so each step reveals one more router."
+
+[[exams.questions]]
+q = "Match each item to its layer."
+targets = [
+  { name = "Transport, layer 4", items = ["Segment", "TCP port 443"] },
+  { name = "Network, layer 3", items = ["Packet", "IP address"] },
+  { name = "Data link, layer 2", items = ["Frame", "MAC address"] },
+]
+extra = ["Bits"]
+why = "Each layer has its own address and its own unit. Bits belong to the physical layer, which isn't one of the choices."
+
+[[exams.questions]]
+q = "PC1 (192.168.10.10) can't reach SRV1 (192.168.30.10). Nothing is wrong with either of them. Fix the fault on each device below."
+lab = "exam-packets"
+why = "Working from the bottom up finds them in order: the port, then the link, then the route back."
+
+# ---------------------------------------------------------------- 2. Subnetting
+
+[[exams]]
+id = "subnetting"
+topic = "IPv4 subnetting"
+guide = "/blog/2026/ccna-subnetting/"
+v20 = 1
+v11 = 1
+
+[[exams.questions]]
+q = "What's the network address of `172.16.45.200/21`?"
+right = ["172.16.40.0"]
+wrong = ["172.16.32.0", "172.16.44.0", "172.16.45.0"]
+why = "`/21` is `255.255.248.0`, so the block size in the third octet is 8. Counting up in 8s, 45 is in the block that starts at 40."
+
+[[exams.questions]]
+q = "How many devices can have an address on `192.168.5.0/28`, counting the router?"
+right = ["14"]
+wrong = ["16", "15", "30"]
+why = "A `/28` leaves 4 host bits. That's 16 addresses, less the network and broadcast addresses."
+
+[[exams.questions]]
+q = "A network needs addresses for 60 PCs and their gateway. Which prefix wastes the fewest addresses?"
+right = ["/26"]
+wrong = ["/25", "/27", "/28"]
+why = "A `/26` has 62 usable addresses, which is enough for 61. A `/27` only has 30."
+
+[[exams.questions]]
+q = "What's the broadcast address of the network that `10.1.7.77/27` is in?"
+right = ["10.1.7.95"]
+wrong = ["10.1.7.79", "10.1.7.94", "10.1.7.127"]
+why = "The block size is 32, so the network starts at 64 and the next one starts at 96. The broadcast address is one less than that."
+
+[[exams.questions]]
+q = "Which two addresses can you give to devices on `192.168.20.64/28`?"
+right = ["192.168.20.65", "192.168.20.78"]
+wrong = ["192.168.20.64", "192.168.20.79", "192.168.20.80"]
+why = "The block runs from 64 to 79. The first is the network address and the last is the broadcast address, so 65 to 78 are free to use. 80 is in the next network."
+
+[[exams.questions]]
+q = "This PC can reach some devices near it, but nothing on other networks. What's wrong?"
+exhibit = '''
+C:\> ipconfig
+
+   IPv4 Address. . . . . . . . . . . : 192.168.10.140
+   Subnet Mask . . . . . . . . . . . : 255.255.255.192
+   Default Gateway . . . . . . . . . : 192.168.10.1
+'''
+right = ["The gateway isn't on the PC's network"]
+wrong = ["The PC has a broadcast address", "The PC has a network address", "No DHCP server answered the PC"]
+why = "The mask is a `/26`, so the PC's network runs from 128 to 191. The gateway ends in 1, which is outside it."
+
+[[exams.questions]]
+q = "G0/0 has the right address but doesn't work. Which command does it need?"
+exhibit = '''
+R1# show ip interface brief
+Interface           IP-Address  OK? Method Status                Protocol
+GigabitEthernet0/0  10.0.0.1    YES manual administratively down down
+GigabitEthernet0/1  10.0.12.1   YES manual up                    up
+'''
+right = ["`no shutdown`"]
+wrong = ["`enable`", "`no ip address`", "`copy running-config startup-config`"]
+why = "`administratively down` means the interface is shut down in the configuration. Router interfaces start that way."
+
+[[exams.questions]]
+q = "Which two are private addresses?"
+right = ["10.200.0.5", "172.20.1.1"]
+wrong = ["11.0.0.1", "172.32.1.1", "192.169.1.1"]
+why = "The private ranges are `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. The middle one ends at `172.31.255.255`."
+
+[[exams.questions]]
+q = "Give each network the prefix that wastes the fewest addresses. The numbers include the gateway."
+targets = [
+  { name = "100 devices", items = ["/25"] },
+  { name = "50 devices", items = ["/26"] },
+  { name = "25 devices", items = ["/27"] },
+  { name = "12 devices", items = ["/28"] },
+]
+extra = ["/24", "/29"]
+why = "They hold 126, 62, 30 and 14 devices. A `/29` only holds 6."
+
+[[exams.questions]]
+q = "Set the addresses on two routers. Work out each one from the network you're given."
+lab = "exam-subnetting"
+why = "`192.168.50.64/27` runs from 64 to 95, so its first usable address is 65. `10.0.12.4/30` runs from 4 to 7, so its two usable addresses are 5 and 6."
+
+# ---------------------------------------------------------------- 3. IPv6
+
+[[exams]]
+id = "ipv6"
+topic = "IPv6 addressing"
+guide = "/blog/2026/ccna-ipv6/"
+v20 = 1
+v11 = 1
+
+[[exams.questions]]
+q = "What's the shortest correct way to write `2001:0db8:0000:0030:0000:0000:0000:0500`?"
+right = ["`2001:db8:0:30::500`"]
+wrong = ["`2001:db8::30::500`", "`2001:db8:0:3::5`", "`2001:db8::30:0:0:0:500`"]
+why = "Use `::` once, on the longest run of zeros. Only zeros at the start of a group can go, so `0030` becomes `30`, not `3`."
+
+[[exams.questions]]
+q = "What does a PC normally use as its IPv6 default gateway?"
+right = ["The router's link-local address"]
+wrong = ["The router's global unicast address", "The all-routers address, `ff02::2`", "The address of the DHCPv6 server"]
+why = "The PC learns its gateway from a Router Advertisement, which the router sends from its `fe80` address."
+
+[[exams.questions]]
+q = "Which two are true of link-local addresses?"
+right = ["Every interface with IPv6 has one", "Routers don't forward packets sent to one"]
+wrong = ["They start with `fd`", "You have to set them by hand", "Each one has to be unique across the whole network"]
+why = "They start with `fe80` and only work on one link, so the same one can be used again on another link. Setting one by hand is optional."
+
+[[exams.questions]]
+q = "A PC has the MAC address `0c1a.2b3c.4d5e` and uses modified EUI-64. What's the second half of its IPv6 address?"
+right = ["`0e1a:2bff:fe3c:4d5e`"]
+wrong = ["`0c1a:2bff:fe3c:4d5e`", "`0e1a:2b3c:4d5e:fffe`", "`fffe:0c1a:2b3c:4d5e`"]
+why = "Put `fffe` in the middle, then flip the seventh bit of the first byte. `0c` becomes `0e`."
+
+[[exams.questions]]
+q = "Which message tells a PC the prefix of the network it's on?"
+right = ["Router Advertisement"]
+wrong = ["Router Solicitation", "Neighbor Solicitation", "Neighbor Advertisement"]
+why = "A Router Solicitation only asks for it. The two Neighbor messages do the job ARP does in IPv4."
+
+[[exams.questions]]
+q = "R1's interface is up, but the PCs on its network only have addresses that start with `fe80`. Which command is missing on R1?"
+exhibit = '''
+R1# show running-config | include ipv6
+ ipv6 address 2001:DB8:10::1/64
+'''
+right = ["`ipv6 unicast-routing`"]
+wrong = ["`ipv6 enable`", "`ip routing`", "`ipv6 address dhcp`"]
+why = "Without it, a router can have IPv6 addresses but doesn't send Router Advertisements or forward IPv6."
+
+[[exams.questions]]
+q = "A network has 12 PCs that make their own IPv6 addresses with SLAAC. Which prefix length should it use?"
+right = ["/64"]
+wrong = ["/48", "/124", "/127"]
+why = "SLAAC needs a `/64`, however few devices there are."
+
+[[exams.questions]]
+q = "A PC needs the MAC address of another IPv6 device on its network. Where does it send the request?"
+right = ["To the solicited-node multicast address of that device"]
+wrong = ["To the broadcast address", "To `ff02::2`, for all routers", "To its default gateway"]
+why = "IPv6 has no broadcast. The solicited-node address is built from the end of the address being looked for, so few other devices have to listen."
+
+[[exams.questions]]
+q = "Match each address to its type."
+targets = [
+  { name = "Global unicast", items = ["`2001:db8:10::1`"] },
+  { name = "Unique local", items = ["`fd12:3456:789a::1`"] },
+  { name = "Link-local", items = ["`fe80::1`"] },
+  { name = "Multicast", items = ["`ff02::1`"] },
+]
+extra = ["`::1`"]
+why = "Read the first digits: `2` or `3`, `fd`, `fe80` and `ff`. `::1` is the loopback address."
+
+[[exams.questions]]
+q = "R1 and R2 need IPv6 on the link between them. Set up both ends."
+lab = "exam-ipv6"
+why = "`ipv6 unicast-routing` is the line people forget. The addresses work without it, but the router doesn't forward anything."
+
+# ---------------------------------------------------------------- 4. First setup
+
+[[exams]]
+id = "first-setup"
+topic = "First setup on a Cisco device"
+guide = "/blog/2026/ccna-first-setup/"
+v20 = 4
+v11 = 5
+
+[[exams.questions]]
+q = "Your prompt is `R1#`. You type `interface g0/0` and get `% Invalid input detected`. What do you need to run first?"
+right = ["`configure terminal`"]
+wrong = ["`enable`", "`line vty 0 4`", "`no shutdown`"]
+why = "The command belongs to global configuration mode. `R1#` is privileged mode, so `enable` is already done."
+
+[[exams.questions]]
+q = "Which command protects privileged mode with a password that's stored as a hash?"
+right = ["`enable secret CHANGE-ME`"]
+wrong = ["`enable password CHANGE-ME`", "`service password-encryption`", "`login local`"]
+why = "`enable password` is stored as plain text. `service password-encryption` only disguises it, in a way that's easy to reverse."
+
+[[exams.questions]]
+v11 = 4
+q = "A new router won't generate an RSA key for SSH. Which two things does it need first?"
+right = ["A hostname", "A domain name"]
+wrong = ["An enable secret", "A default gateway", "A login banner"]
+why = "The key is named after the two together, such as `R1.lab.local`."
+
+[[exams.questions]]
+v11 = 4
+q = "People should only be able to log in with SSH, using their own usernames. Which two commands do these lines need?"
+exhibit = '''
+R1# show running-config | section line vty
+line vty 0 4
+ login
+ transport input telnet
+'''
+right = ["`transport input ssh`", "`login local`"]
+wrong = ["`transport input all`", "`no login`", "`access-class SSH in`"]
+why = "`transport input ssh` replaces Telnet. Plain `login` asks for one shared line password, and `login local` asks for a username from the local list."
+
+[[exams.questions]]
+q = "Which is true of TACACS+ but not of RADIUS?"
+right = ["It encrypts the whole message body"]
+wrong = ["It runs over UDP", "It only encrypts the password", "It handles authentication and authorization together"]
+why = "The other three describe RADIUS. TACACS+ runs over TCP port 49 and keeps the three As apart."
+
+[[exams.questions]]
+q = "A router has `aaa authentication login default group tacacs+ local`. The TACACS+ server is working, and it rejects a username that also exists on the router. What happens?"
+right = ["The login fails"]
+wrong = ["The router checks its own list next", "The router lets the person in, but only to look", "The router asks for the enable secret"]
+why = "`local` is only used when no server answers. Here one answered, and it said no."
+
+[[exams.questions]]
+q = "After a power cut, a switch has lost the changes you made yesterday. Which command would have kept them?"
+right = ["`copy running-config startup-config`"]
+wrong = ["`copy startup-config running-config`", "`show running-config`", "`reload`"]
+why = "Changes go in the running configuration, which is in memory. The startup configuration is what loads after a restart."
+
+[[exams.questions]]
+v20 = 2
+v11 = 2
+q = "Which port on SW2 is SW1's cable plugged in to?"
+exhibit = '''
+SW1# show cdp neighbors
+Device ID   Local Intrfce  Holdtme  Capability  Platform  Port ID
+R1          Gig 0/1        142      R B         CISCO2911 Gig 0/0
+SW2         Fas 0/24       155      S I         WS-C2960  Fas 0/23
+'''
+right = ["Fas 0/23"]
+wrong = ["Fas 0/24", "Gig 0/0", "Gig 0/1"]
+why = "Port ID is the port on the other device. Local Intrfce is the port on SW1."
+
+[[exams.questions]]
+q = "Match each prompt to its mode."
+targets = [
+  { name = "User", items = ["`R1>`"] },
+  { name = "Privileged", items = ["`R1#`"] },
+  { name = "Global configuration", items = ["`R1(config)#`"] },
+  { name = "Interface configuration", items = ["`R1(config-if)#`"] },
+]
+extra = ["`R1(config-line)#`"]
+why = "The words in brackets say what you're configuring. `config-line` is for the console and remote logins."
+
+[[exams.questions]]
+v11 = 4
+q = "This switch is new. Name it, protect it and turn on SSH. Make up any passwords you need, but don't use a real one."
+lab = "exam-first-setup"
+why = "The order matters: SSH needs the hostname and domain name before the key, and `login local` needs a user."
+
+# ---------------------------------------------------------------- 5. VLANs
+
+[[exams]]
+id = "vlans"
+topic = "VLANs and trunks"
+guide = "/blog/2026/ccna-vlans/"
+v20 = 2
+v11 = 2
+
+[[exams.questions]]
+q = "Which frames cross an 802.1Q trunk without a tag?"
+right = ["Frames in the native VLAN"]
+wrong = ["Frames in the voice VLAN", "Frames in the management VLAN", "Broadcast frames"]
+why = "Every other VLAN is tagged, whatever it's used for. That's why the native VLAN has to match on both ends."
+
+[[exams.questions]]
+q = "A firewall is the default gateway for VLANs 10, 20 and 30, and has one cable to SW1. How should you set SW1's port?"
+right = ["As a trunk that allows VLANs 10, 20 and 30"]
+wrong = ["As an access port in VLAN 10", "As an access port with a voice VLAN", "As a routed port with an address in each VLAN"]
+why = "Three VLANs share one cable, so their frames need tags. A firewall that's only in one VLAN could use an access port."
+
+[[exams.questions]]
+q = "A trunk allows VLANs 10, 20 and 99. You run `switchport trunk allowed vlan 30` on it. What happens?"
+right = ["Only VLAN 30 can cross the trunk"]
+wrong = ["VLANs 10, 20, 30 and 99 can cross the trunk", "Nothing, because the list is already set", "VLAN 30 becomes the native VLAN"]
+why = "Without `add`, the command replaces the whole list."
+
+[[exams.questions]]
+q = "Guests in VLAN 20 are on another switch and reach the router through SW1. They can't get through. What's the cause?"
+exhibit = '''
+SW1# show interfaces trunk
+Port     Mode   Encapsulation  Status     Native vlan
+Fa0/24   on     802.1q         trunking   999
+
+Port     Vlans allowed on trunk
+Fa0/24   10,20,99
+
+Port     Vlans allowed and active in management domain
+Fa0/24   10,99
+
+Port     Vlans in spanning tree forwarding state and not pruned
+Fa0/24   10,99
+'''
+right = ["VLAN 20 hasn't been created on SW1"]
+wrong = ["VLAN 20 isn't allowed on the trunk", "The native VLANs don't match", "Spanning tree is blocking VLAN 20"]
+why = "VLAN 20 is in the allowed list but not in the active one, so the switch doesn't have it. If spanning tree were blocking it, it would only be missing from the last list."
+
+[[exams.questions]]
+q = "A port has a phone with a PC plugged in to it. Which two commands put the PC in VLAN 10 and the phone in VLAN 30?"
+right = ["`switchport access vlan 10`", "`switchport voice vlan 30`"]
+wrong = ["`switchport access vlan 30`", "`switchport mode trunk`", "`switchport trunk native vlan 10`"]
+why = "The port stays an access port. The PC's traffic is untagged, and the phone tags its own with the voice VLAN."
+
+[[exams.questions]]
+q = "R1 routes between VLANs over one cable. Which command ties the subinterface `g0/0.10` to VLAN 10?"
+right = ["`encapsulation dot1q 10`"]
+wrong = ["`switchport access vlan 10`", "`switchport trunk allowed vlan 10`", "`vlan 10`"]
+why = "The number after the dot in `g0/0.10` is only a label. The one after `dot1q` has to match the VLAN."
+
+[[exams.questions]]
+q = "SW1 keeps logging a native VLAN mismatch on its trunk to SW2. What fixes it?"
+right = ["Set the same native VLAN on both ends"]
+wrong = ["Allow VLAN 1 on both ends", "Make SW2's end an access port", "Create the native VLAN on SW1 again"]
+why = "Each end puts untagged frames in its own native VLAN, so traffic ends up in the wrong one when they differ."
+
+[[exams.questions]]
+q = "On a Layer 3 switch, `interface vlan 10` is down. It isn't shut down. Which two could be the cause?"
+right = ["VLAN 10 doesn't exist on the switch", "No port that's up is using VLAN 10"]
+wrong = ["`ip routing` is off", "The switch has no default gateway", "The interface has no description"]
+why = "The interface follows the VLAN. It needs the VLAN to exist and at least one working port in it, or a trunk that carries it."
+
+[[exams.questions]]
+q = "PC1 is on Fa0/3 and PC2 is on Fa0/4. They have addresses in `192.168.10.0/24` with the right mask, but can't ping each other. What fixes it?"
+exhibit = '''
+SW1# show vlan brief
+VLAN Name        Status  Ports
+---- ----------- ------- ------------------------------
+1    default     active  Fa0/4, Fa0/5, Fa0/6
+10   Staff       active  Fa0/1, Fa0/2, Fa0/3
+20   Guests      active  Fa0/7, Fa0/8
+'''
+right = ["Put Fa0/4 in VLAN 10"]
+wrong = ["Make Fa0/4 a trunk", "Create VLAN 10 on SW1", "Add a route between them on the router"]
+why = "Fa0/4 is still in VLAN 1, where every port starts. Two devices on the same network have to be in the same VLAN."
+
+[[exams.questions]]
+q = "Match each device to the kind of switch port it needs."
+targets = [
+  { name = "Access port", items = ["Printer", "Access point that tunnels everything to a controller"] },
+  { name = "Access port with a voice VLAN", items = ["Phone with a PC behind it"] },
+  { name = "Trunk", items = ["Another switch that shares your VLANs", "Server running virtual machines in several VLANs"] },
+]
+why = "Use a trunk when more than one VLAN has to cross. A tunnelling access point only needs its own VLAN, because the controller sorts out the rest."
+
+[[exams.questions]]
+q = "Set up VLANs on SW1, and a gateway for the guests on R1. SW2 is finished."
+lab = "exam-vlans"
+why = "Both ends of a trunk have to agree, and SW2's end already uses native VLAN 999."
+
+# ---------------------------------------------------------------- 6. Spanning tree and EtherChannel
+
+[[exams]]
+id = "spanning-tree"
+topic = "Spanning tree and EtherChannel"
+guide = "/blog/2026/ccna-spanning-tree/"
+v20 = 2
+v11 = 2
+
+[[exams.questions]]
+q = "These three switches are connected in a triangle. Which one becomes the root for VLAN 10?"
+exhibit = '''
+Switch  Priority in VLAN 10  MAC address
+SW1     32778                0011.2233.0003
+SW2     32778                0011.2233.0001
+SW3     28682                0011.2233.0009
+'''
+right = ["SW3"]
+wrong = ["SW1", "SW2", "None, because the priorities have to match"]
+why = "The lowest priority wins. The MAC address only settles a tie, so it doesn't matter that SW3's is the highest."
+
+[[exams.questions]]
+q = "You run `spanning-tree vlan 20 priority 4096` on SW1. Which priority does `show spanning-tree vlan 20` show for SW1?"
+right = ["4116"]
+wrong = ["4096", "4097", "24596"]
+why = "The VLAN number is added to the priority: 4096 + 20."
+
+[[exams.questions]]
+q = "Someone unplugs the cable from Gi0/1. What happens to Gi0/2?"
+exhibit = '''
+SW3# show spanning-tree vlan 10
+VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    24586
+             Address     0011.2233.0001
+             Cost        4
+             Port        25 (GigabitEthernet0/1)
+
+Interface   Role Sts Cost      Prio.Nbr Type
+----------- ---- --- --------- -------- ----
+Gi0/1       Root FWD 4         128.25   P2p
+Gi0/2       Altn BLK 4         128.26   P2p
+'''
+right = ["It becomes the root port and starts forwarding"]
+wrong = ["It stays blocked until you turn it on", "It goes to `err-disabled`", "It stays blocked, and SW3 becomes the root"]
+why = "An alternate port is the spare for the root port. With Rapid PVST+, it takes over in about a second."
+
+[[exams.questions]]
+q = "A port has PortFast and BPDU guard, and someone plugs in a switch that runs spanning tree. What status does `show interfaces status` give the port?"
+right = ["`err-disabled`"]
+wrong = ["`disabled`", "`notconnect`", "`connected`"]
+why = "BPDU guard turns the port off when it hears a BPDU, which PCs don't send. `disabled` means someone used `shutdown`."
+
+[[exams.questions]]
+q = "SW1's ports use `channel-group 1 mode passive`. Which mode does SW2 need for the EtherChannel to come up?"
+right = ["`active`"]
+wrong = ["`passive`", "`on`", "`desirable`"]
+why = "Both modes use LACP, but a passive side only answers. `on` doesn't use LACP at all, and `desirable` belongs to Cisco's older PAgP."
+
+[[exams.questions]]
+q = "Fa0/24's cable is fine and the port isn't shut down. What's the most likely reason it isn't in the bundle?"
+exhibit = '''
+SW1# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+--------------------
+1      Po1(SU)         LACP      Fa0/23(P)  Fa0/24(s)
+'''
+right = ["Its settings don't match the other port's"]
+wrong = ["Its link is down", "Spanning tree is blocking it", "The EtherChannel already has as many ports as it can hold"]
+why = "`s` means suspended. The ports in a bundle need the same speed, duplex and VLAN settings. A link that's down shows `D`."
+
+[[exams.questions]]
+q = "Where should you use root guard?"
+right = ["On ports to switches that should never become the root"]
+wrong = ["On the root port of every switch", "On every port that's blocked", "Only on the ports of an EtherChannel"]
+why = "It blocks a port that hears a better root. On a root port, it would cut off the switch's own way to the root."
+
+[[exams.questions]]
+q = "Why is a loop between switches worse than a loop between routers?"
+right = ["Ethernet frames have no TTL, so they never expire"]
+wrong = ["Frames get bigger each time they're copied", "Switches can't drop frames", "Switches stop learning MAC addresses in a loop"]
+why = "A routing loop ends when the packet's TTL runs out. Broadcast frames in a loop are copied again on every pass."
+
+[[exams.questions]]
+q = "Match each feature to what it does."
+targets = [
+  { name = "PortFast", items = ["Starts forwarding straight away"] },
+  { name = "BPDU guard", items = ["Turns the port off if any BPDU arrives"] },
+  { name = "Root guard", items = ["Blocks the port while it hears a better root"] },
+  { name = "Loop guard", items = ["Blocks the port when BPDUs stop arriving"] },
+]
+why = "Root guard and loop guard clear by themselves. After BPDU guard, you have to turn the port back on."
+
+[[exams.questions]]
+q = "Two cables join SW1 and SW2. Make SW1 the root, protect PC1's port, and use both cables at once. SW2 is finished."
+lab = "exam-spanning-tree"
+why = "SW2's ports are passive, so SW1's have to be `active` for the bundle to come up."
+
+# ---------------------------------------------------------------- 7. Static routes
+
+[[exams]]
+id = "static-routes"
+topic = "Routing tables and static routes"
+guide = "/blog/2026/ccna-static-routes/"
+v20 = 3
+v11 = 3
+
+[[exams.questions]]
+q = "Which command adds an IPv6 host route to one server, `2001:db8:30::10`, through `2001:db8:12::2`?"
+right = ["`ipv6 route 2001:db8:30::10/128 2001:db8:12::2`"]
+wrong = ["`ipv6 route 2001:db8:30::10/64 2001:db8:12::2`", "`ipv6 route 2001:db8:30::/64 2001:db8:12::2`", "`ipv6 route ::/0 2001:db8:12::2`"]
+why = "A host route matches one address, so all 128 bits have to match. The IPv4 version uses the mask `255.255.255.255`."
+
+[[exams.questions]]
+q = "What does this router do with a packet for `172.20.1.5`?"
+exhibit = '''
+R4# show ip route
+Gateway of last resort is not set
+
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C        10.0.50.0/30 is directly connected, GigabitEthernet0/1
+L        10.0.50.2/32 is directly connected, GigabitEthernet0/1
+S     172.16.0.0/16 [1/0] via 10.0.50.1
+'''
+right = ["Drops it, and tells the sender it can't be reached"]
+wrong = ["Sends it to `10.0.50.1`", "Sends it out of every interface", "Holds it until a route appears"]
+why = "172.16.0.0/16 only covers addresses that start 172.16, and there's no default route. With no match, the router drops the packet and usually sends back an ICMP unreachable message."
+
+[[exams.questions]]
+q = "R1 and R2 share a virtual gateway address with HSRP. R1 is active. What do PCs on that network use as their default gateway?"
+right = ["The virtual IP address"]
+wrong = ["R1's own IP address", "R2's own IP address", "Whichever router answers their DHCP request"]
+why = "PCs only know the virtual address, so nothing on them has to change when the other router takes over."
+
+[[exams.questions]]
+q = "A router has these four routes. Which one does it use for `192.168.4.77`?"
+right = ["`192.168.4.64/26`, from RIP"]
+wrong = ["`192.168.4.0/24`, from OSPF", "`192.168.0.0/16`, a static route", "`0.0.0.0/0`, a static route"]
+why = "The longest matching prefix always wins. Administrative distance only decides between routes to exactly the same prefix."
+
+[[exams.questions]]
+q = "What does `[120/3]` tell you about a route?"
+right = ["Its administrative distance is 120 and its metric is 3"]
+wrong = ["Its metric is 120 and its administrative distance is 3", "It's 120 seconds old and three routers away", "It uses 120 Mbps over three links"]
+why = "Distance comes first, then the metric. 120 is RIP's distance, and RIP's metric counts routers."
+
+[[exams.questions]]
+q = "Where does this router send a packet for `10.2.3.130`?"
+exhibit = '''
+S*    0.0.0.0/0 [1/0] via 10.0.4.2
+O     10.2.0.0/16 [110/20] via 10.0.1.2
+S     10.2.3.0/24 [1/0] via 10.0.2.2
+O     10.2.3.128/26 [110/30] via 10.0.3.2
+'''
+right = ["10.0.3.2"]
+wrong = ["10.0.1.2", "10.0.2.2", "10.0.4.2"]
+why = "All four cover the address, and the longest match wins. `/26` is the longest, and it covers 128 to 191. Administrative distance doesn't matter between different prefixes."
+
+[[exams.questions]]
+q = "R1 learns `192.168.30.0/24` from OSPF. Which command adds a backup that's only used when the OSPF route is gone?"
+right = ["`ip route 192.168.30.0 255.255.255.0 10.0.13.2 120`"]
+wrong = ["`ip route 192.168.30.0 255.255.255.0 10.0.13.2`", "`ip route 192.168.30.0 255.255.255.0 10.0.13.2 90`", "`ip route 192.168.30.0 0.0.0.255 10.0.13.2 120`"]
+why = "OSPF's distance is 110, so the backup's has to be higher. `ip route` takes a normal mask, not a wildcard one."
+
+[[exams.questions]]
+q = "A router learns `172.16.5.0/24` from OSPF, from RIP, and from EIGRP as an internal route. Which route goes in the routing table?"
+right = ["The one from EIGRP"]
+wrong = ["The one from OSPF", "The one from RIP", "All three, with the traffic shared between them"]
+why = "For the same prefix, the lowest administrative distance wins: EIGRP is 90, OSPF is 110 and RIP is 120."
+
+[[exams.questions]]
+q = "Which command adds a default route through `10.0.50.1`?"
+right = ["`ip route 0.0.0.0 0.0.0.0 10.0.50.1`"]
+wrong = ["`ip route 0.0.0.0 255.255.255.255 10.0.50.1`", "`ip route 255.255.255.255 0.0.0.0 10.0.50.1`", "`ip route any 10.0.50.1`"]
+why = "A mask of all zeros means no bits have to match, so it covers every address."
+
+[[exams.questions]]
+q = "A routing table has the line `O 192.168.30.0/24 [110/2] via 10.0.12.2`. What does the 2 mean?"
+right = ["The metric, which is the OSPF cost"]
+wrong = ["The administrative distance", "The number of routers on the way", "The OSPF area"]
+why = "The first number is the administrative distance and the second is the metric. OSPF adds up the cost of each link, not the number of routers."
+
+[[exams.questions]]
+q = "R1 fails, and R3, which has the default priority, takes over as the gateway. What happens when R1 comes back?"
+exhibit = '''
+R1# show standby brief
+             P indicates configured to preempt.
+Interface  Grp Pri P State   Active  Standby       Virtual IP
+Gi0/0.10   10  110 P Active  local   192.168.10.3  192.168.10.1
+'''
+right = ["R1 becomes active again"]
+wrong = ["R1 stays on standby until R3 fails", "R1 and R3 are both active", "The PCs need a new default gateway"]
+why = "The `P` means R1 is set to preempt, and its priority of 110 beats the default of 100. The PCs use the virtual address the whole time."
+
+[[exams.questions]]
+q = "R1 and R3 share a gateway. This output is from R3. Which address should PCs use as their default gateway?"
+exhibit = '''
+R3# show vrrp brief
+Interface   Grp Pri Time  Own Pre State   Master addr   Group addr
+Gi0/0       10  100 3609      Y   Backup  192.168.10.2  192.168.10.1
+'''
+right = ["192.168.10.1"]
+wrong = ["192.168.10.2", "192.168.10.3", "Either router's own address"]
+why = "The group address is the one they share. 192.168.10.2 is the router doing the work now, and PCs would lose their gateway if it failed. R3 is the backup."
+
+[[exams.questions]]
+q = "A router rejects `ipv6 route ::/0 fe80::2`. Why?"
+right = ["A link-local next hop needs an exit interface too"]
+wrong = ["A default route has to be written `0::0/64`", "A next hop has to be a global address", "The router needs a restart first"]
+why = "The same `fe80` address can exist on every link, so the router has to be told which one: `ipv6 route ::/0 g0/1 fe80::2`."
+
+[[exams.questions]]
+q = "You add `ip route 192.168.50.0 255.255.255.0 10.0.9.2`, but it doesn't show in the routing table. Which two could be the reason?"
+right = ["The router has no way to reach `10.0.9.2`", "The router is directly connected to `192.168.50.0/24`"]
+wrong = ["OSPF already has a route to `192.168.50.0/24`", "The router at `10.0.9.2` has no route back", "The configuration hasn't been saved"]
+why = "A static route needs a next hop it can reach. A connected network has a distance of 0, which beats a static route's 1. OSPF's 110 doesn't."
+
+[[exams.questions]]
+q = "Match each routing table code to where the route came from."
+targets = [
+  { name = "A network the router is connected to", items = ["`C`"] },
+  { name = "One of the router's own addresses", items = ["`L`"] },
+  { name = "A route someone typed in", items = ["`S`"] },
+  { name = "EIGRP", items = ["`D`"] },
+]
+extra = ["`B`", "`R`"]
+why = "`B` is BGP and `R` is RIP. EIGRP is `D`, after its algorithm, DUAL."
+
+[[exams.questions]]
+q = "R1 has two ways out: through R2, which is the main one, and through R3. Set up the routes. The links are already working."
+lab = "exam-static-routes"
+why = "The backup has a higher administrative distance, so it stays out of the table while the main route works. R2 needs a route back, or the replies have nowhere to go."
+
+# ---------------------------------------------------------------- 8. OSPF
+
+[[exams]]
+id = "ospf"
+topic = "OSPF in one area"
+guide = "/blog/2026/ccna-ospf/"
+v20 = 3
+v11 = 3
+
+[[exams.questions]]
+q = "Four routers share one Ethernet network and all run OSPF with the same priority. How does a router that is neither DR nor BDR show another router like itself?"
+right = ["As `2WAY/DROTHER`"]
+wrong = ["As `FULL/DROTHER`", "As `EXSTART/DROTHER`", "It isn't listed"]
+why = "Routers that aren't the DR or BDR only share routes with those two. With each other they stop at 2WAY, and that's normal."
+
+[[exams.questions]]
+q = "Which two settings have to match before two routers on an Ethernet link become OSPF neighbours?"
+right = ["The hello and dead timers", "The area number"]
+wrong = ["The process ID", "The router ID", "The OSPF cost"]
+why = "The process ID only matters inside one router, and router IDs have to be different. The two ends can have different costs."
+
+[[exams.questions]]
+q = "R1 has these OSPF interfaces on one path to a network: a cost of 10, then the next router's cost of 1. A second path costs 5 and then 5. Which does R1 use?"
+right = ["The second path, with a total of 10"]
+wrong = ["The first path, because its last link is faster", "The first path, with a total of 10", "Both, because they cost the same"]
+why = "OSPF adds up the cost of every interface on the way out. 10 + 1 is 11, and 5 + 5 is 10, so the second path is cheaper."
+
+[[exams.questions]]
+q = "What does `ip ospf network point-to-point` change on an Ethernet link between two routers?"
+right = ["They no longer elect a DR and BDR"]
+wrong = ["They stop sending hellos", "They use a lower cost", "They no longer need to be in the same area"]
+why = "A DR only helps when several routers share a link. With two, skipping the election makes them neighbours sooner."
+
+[[exams.questions]]
+q = "R2 has the way out to the internet. Which command, under `router ospf 1`, tells the other routers to use it?"
+right = ["`default-information originate`"]
+wrong = ["`ip route 0.0.0.0 0.0.0.0 203.0.113.1`", "`network 0.0.0.0 255.255.255.255 area 0`", "`passive-interface default`"]
+why = "It announces a default route to the other OSPF routers, as long as R2 has one of its own. The static route on its own only helps R2."
+
+[[exams.questions]]
+q = "These are the OSPF settings at each end of a link. Why don't R1 and R2 become neighbours?"
+exhibit = '''
+                 R1           R2
+Process ID       1            7
+Router ID        1.1.1.1      2.2.2.2
+Network type     BROADCAST    BROADCAST
+Hello timer      10 seconds   5 seconds
+Dead timer       40 seconds   20 seconds
+'''
+right = ["The hello and dead timers are different"]
+wrong = ["The process IDs are different", "The router IDs are different", "The network type should be point-to-point"]
+why = "The timers have to match. The process ID only matters on its own router, and router IDs have to be different."
+
+[[exams.questions]]
+q = "A router has no `router-id` command. Loopback0 is `10.0.0.1`, Loopback1 is `10.0.0.9` and g0/0 is `192.168.1.1`. All of them are up when OSPF starts. What's its router ID?"
+right = ["10.0.0.9"]
+wrong = ["10.0.0.1", "192.168.1.1", "It has none, so OSPF won't start"]
+why = "It uses the highest address on a loopback. It only looks at other interfaces if there are no loopbacks."
+
+[[exams.questions]]
+q = "Which command, written with a wildcard mask, turns on OSPF for the interfaces in `10.4.8.0/22` and no others?"
+right = ["`network 10.4.8.0 0.0.3.255 area 0`"]
+wrong = ["`network 10.4.8.0 255.255.252.0 area 0`", "`network 10.4.8.0 0.0.7.255 area 0`", "`network 10.4.8.0 0.0.4.255 area 0`"]
+why = "OSPF uses a wildcard mask. `/22` is `255.255.252.0`, and taking each octet from 255 gives `0.0.3.255`."
+
+[[exams.questions]]
+q = "R4 has an OSPF priority of 200. It joins a network where the DR has a priority of 1. What happens?"
+right = ["The DR stays the same"]
+wrong = ["R4 becomes the DR straight away", "R4 becomes the DR after 40 seconds", "R4 can't join, because the priorities have to match"]
+why = "The election doesn't run again when a better router turns up. The DR keeps the job until it fails or restarts."
+
+[[exams.questions]]
+q = "A router's 1 Gbps and 10 Gbps links both have an OSPF cost of 1. How do you make OSPF prefer the faster one?"
+right = ["Raise the reference bandwidth on every router"]
+wrong = ["Put the 10 Gbps link in its own area", "Make the 1 Gbps link passive", "Give the router a higher router ID"]
+why = "The default reference is 100 Mbps, so anything that fast or faster costs 1. `auto-cost reference-bandwidth` changes it."
+
+[[exams.questions]]
+q = "Two OSPF routers are stuck in the `EXSTART` state. What should you check first?"
+right = ["The MTU on both ends"]
+wrong = ["The area number on both ends", "The hello timer on both ends", "Whether one end is passive"]
+why = "They've already heard each other's hellos, so the area and timers match. They get stuck here when one sends packets that are too big for the other."
+
+[[exams.questions]]
+q = "You run `passive-interface g0/0` in OSPF. Which two are true?"
+right = ["OSPF still announces g0/0's network", "The router sends no hellos out of g0/0"]
+wrong = ["G0/0 is shut down", "Devices on g0/0 lose their gateway", "The router forgets the routes it learned on other interfaces"]
+why = "It suits interfaces with only PCs or servers: the network is announced, but nobody there can become a neighbour."
+
+[[exams.questions]]
+q = "What does this output tell you?"
+exhibit = '''
+R1# show ip ospf neighbor
+Neighbor ID  Pri  State     Dead Time  Address    Interface
+2.2.2.2        1  FULL/DR   00:00:36   10.0.12.2  Gi0/1
+'''
+right = ["R2, at 2.2.2.2, is the designated router on this link"]
+wrong = ["R1 is the designated router on this link", "The two routers are still swapping their databases", "The link is set to point-to-point"]
+why = "The part after the slash is the neighbour's role. `FULL` means they've finished, and a point-to-point link would show `-` in place of `DR`."
+
+[[exams.questions]]
+q = "Match each command to what you'd use it to find."
+targets = [
+  { name = "`show ip ospf neighbor`", items = ["Whether two routers have reached `FULL`"] },
+  { name = "`show ip route ospf`", items = ["The networks learned from OSPF"] },
+  { name = "`show ip ospf interface g0/1`", items = ["The hello and dead timers"] },
+  { name = "`show ip protocols`", items = ["The passive interfaces and `network` lines"] },
+]
+why = "Start with the neighbours. If they're missing, compare the interface settings on both ends."
+
+[[exams.questions]]
+q = "R1 and R2 should be OSPF neighbours in area 0, but they aren't. There's one fault on each router. Find and fix them both."
+lab = "exam-ospf"
+why = "R1's side was passive, so it sent no hellos. R2's side was in area 1. Neither shows up as an error, so you have to compare the settings."
+
+# ---------------------------------------------------------------- 9. DHCP, DNS and NAT
+
+[[exams]]
+id = "dhcp-dns-nat"
+topic = "DHCP, DNS and NAT"
+guide = "/blog/2026/ccna-dhcp-dns-nat/"
+v20 = 4
+v11 = 4
+
+[[exams.questions]]
+v20 = 1
+q = "The DHCP server is on another network. PCs in VLAN 10 get addresses from it, but new PCs in VLAN 20 get `169.254` addresses. The server has a range for both. What's missing?"
+right = ["`ip helper-address` on the router's VLAN 20 interface"]
+wrong = ["`ip helper-address` on the router's interface facing the server", "`ip address dhcp` on the router's VLAN 20 interface", "A default gateway on the DHCP server"]
+why = "Routers don't forward broadcasts, so the interface facing the PCs has to pass them on. VLAN 10 works, so the server and its gateway are fine."
+
+[[exams.questions]]
+q = "A PC can ping `192.168.30.10`, but not `srv1.lab.local`, which is the same server. What should you check first?"
+right = ["The PC's DNS server setting"]
+wrong = ["The PC's default gateway", "The PC's subnet mask", "The server's cable"]
+why = "The address works, so the network is fine. Only turning the name into an address fails."
+
+[[exams.questions]]
+q = "A router changes both `192.168.10.10` and `192.168.20.15` to `203.0.113.2`, with a different port for each. Which kind of NAT is this?"
+right = ["PAT, also called overload"]
+wrong = ["Static NAT", "Dynamic NAT from a pool, without overload", "None, because the outside address isn't changed"]
+why = "Two devices share `203.0.113.2`, and the router tells them apart by port number."
+
+[[exams.questions]]
+q = "In NAT, what's the inside global address?"
+right = ["The public address the internet sees for a device on your network"]
+wrong = ["The private address of a device on your network", "The real address of a server on the internet", "The address of the router's inside interface"]
+why = "Inside says whose device it is, and global says it's seen from the internet. The private address is the inside local one."
+
+[[exams.questions]]
+q = "Which command lets every device on the access list OFFICE share the address on g0/1?"
+right = ["`ip nat inside source list OFFICE interface g0/1 overload`"]
+wrong = ["`ip nat inside source static OFFICE g0/1`", "`ip nat outside source list OFFICE interface g0/1`", "`ip nat pool OFFICE interface g0/1 overload`"]
+why = "The inside addresses are the ones to translate, the list says which, and `overload` lets them share one address."
+
+[[exams.questions]]
+q = "NAT is set up, but `show ip nat translations` stays empty while PCs try to reach the internet. Which two could be the cause?"
+right = ["The interface facing the PCs has no `ip nat inside`", "The access list doesn't match the PCs' addresses"]
+wrong = ["`overload` is missing", "The website they're trying is down", "The provider doesn't route your public address"]
+why = "With nothing translated, the router doesn't see the traffic as something to translate. The other three would still leave entries in the table."
+
+[[exams.questions]]
+v20 = 1
+q = "Which two ports does DHCP use for IPv4?"
+right = ["UDP 67", "UDP 68"]
+wrong = ["TCP 67", "UDP 53", "UDP 69"]
+why = "The server listens on 67 and the PC on 68. UDP 53 is DNS, and UDP 69 is TFTP."
+
+[[exams.questions]]
+q = "People on the internet need to reach a web server on your network, at a public address of its own. Which kind of NAT does it need?"
+right = ["Static NAT"]
+wrong = ["PAT on the router's outside address", "Dynamic NAT from a pool", "No NAT, because the server has a private address"]
+why = "A static mapping is always there, so connections can start from outside. The other kinds wait for the inside device to start."
+
+[[exams.questions]]
+v20 = 1
+q = "Put the four DHCP messages in order."
+targets = [
+  { name = "First, from the PC", items = ["Discover"] },
+  { name = "Second, from the server", items = ["Offer"] },
+  { name = "Third, from the PC", items = ["Request"] },
+  { name = "Fourth, from the server", items = ["Acknowledge"] },
+]
+why = "Remember them as DORA."
+
+[[exams.questions]]
+q = "Guests need addresses from the DHCP server on SRV1 (192.168.30.10), and everyone needs to get online through R2. Finish the setup. The routing already works."
+lab = "exam-dhcp-dns-nat"
+why = "The helper address goes on the interface facing the guests. NAT needs all three parts: the two sides, the list, and the line that ties them together."
+
+# ---------------------------------------------------------------- 10. ACLs and switch security
+
+[[exams]]
+id = "acls"
+topic = "ACLs and switch security"
+guide = "/blog/2026/ccna-acls/"
+v20 = 4
+v11 = 5
+
+[[exams.questions]]
+q = "R1 checks traffic arriving from VLAN 10 with this list. What can a PC at `192.168.10.20` do through R1?"
+exhibit = '''
+R1# show access-lists STAFF-IN
+Extended IP access list STAFF-IN
+    10 permit tcp any any eq 443
+    20 deny ip host 192.168.10.50 any
+'''
+right = ["Send traffic to TCP port 443, and nothing else"]
+wrong = ["Send anything, because only 192.168.10.50 is denied", "Send nothing at all", "Send anything except traffic to TCP port 443"]
+why = "Anything that doesn't match a rule meets the implicit deny at the end. Even DNS is dropped."
+
+[[exams.questions]]
+q = "Why does a standard ACL usually go close to the destination?"
+right = ["It only checks the source address"]
+wrong = ["It only checks the destination address", "It can only be applied outbound", "It's slower than an extended ACL"]
+why = "Near the source, it would block that device from everything, because it can't tell where a packet is going."
+
+[[exams.questions]]
+q = "Which command limits SSH logins to the addresses in an access list called ADMINS? You're at the prompt `R1(config-line)#`."
+right = ["`access-class ADMINS in`"]
+wrong = ["`ip access-group ADMINS in`", "`ip access-list standard ADMINS`", "`login ADMINS`"]
+why = "Remote login lines use `access-class`. `ip access-group` is for interfaces."
+
+[[exams.questions]]
+q = "Which rule stops devices in `192.168.20.0/24` from using Telnet to reach anything?"
+right = ["`deny tcp 192.168.20.0 0.0.0.255 any eq 23`"]
+wrong = ["`deny tcp 192.168.20.0 0.0.0.255 eq 23 any`", "`deny udp 192.168.20.0 0.0.0.255 any eq 23`", "`deny tcp any 192.168.20.0 0.0.0.255 eq 23`"]
+why = "Telnet servers listen on TCP port 23, so the port goes after the destination. After the source, it would match replies from a Telnet server instead."
+
+[[exams.questions]]
+q = "A switch port should drop traffic from extra devices and log it, but stay up. Which port security violation mode does that?"
+right = ["`restrict`"]
+wrong = ["`protect`", "`shutdown`", "`sticky`"]
+why = "`protect` drops traffic without logging it, and `shutdown` turns the port off. `sticky` isn't a violation mode."
+
+[[exams.questions]]
+q = "After you turn on DHCP snooping for VLAN 10, nobody there can get a new address. SW1 reaches the DHCP server through g0/1. What's missing?"
+right = ["`ip dhcp snooping trust` on g0/1"]
+wrong = ["`ip dhcp snooping trust` on the PCs' ports", "`ip arp inspection trust` on g0/1", "`ip helper-address` on the PCs' ports"]
+why = "The switch drops DHCP server messages that arrive on an untrusted port, and every port starts untrusted."
+
+[[exams.questions]]
+q = "You're about to turn on dynamic ARP inspection. A printer has a fixed address. Which two would keep it working?"
+right = ["List its IP and MAC addresses in an ARP access list for the VLAN", "Let it get its address by DHCP, with snooping on"]
+wrong = ["Turn on PortFast on its port", "Turn on sticky port security on its port", "Move it to the native VLAN"]
+why = "DAI checks ARP messages against the DHCP snooping table. A device with a fixed address isn't in it, so it needs a DHCP address or an entry made by hand."
+
+[[exams.questions]]
+q = "You've unplugged the device that caused this. How do you get the port working again?"
+exhibit = '''
+SW1# show port-security interface f0/5
+Port Security              : Enabled
+Port Status                : Secure-shutdown
+Violation Mode             : Shutdown
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1
+Last Source Address:Vlan   : 0050.7966.6899:10
+Security Violation Count   : 1
+'''
+right = ["Run `shutdown`, then `no shutdown` on the port"]
+wrong = ["Plug the right device back in", "Run `clear mac address-table dynamic`", "Save the configuration"]
+why = "The port is `err-disabled`. By default, it stays off until you turn it off and on again."
+
+[[exams.questions]]
+q = "Match each attack to the feature that stops it."
+targets = [
+  { name = "Answering DHCP requests with false addresses", items = ["DHCP snooping"] },
+  { name = "Using ARP to pretend to be the gateway", items = ["Dynamic ARP inspection"] },
+  { name = "Filling the MAC address table", items = ["Port security"] },
+  { name = "Plugging a switch in to a PC's port", items = ["BPDU guard"] },
+]
+extra = ["NAT"]
+why = "Each one checks something different: DHCP messages, ARP messages, MAC addresses and BPDUs."
+
+[[exams.questions]]
+q = "Keep guests away from staff, and limit which devices can use PC2's port. Guests are `192.168.20.0/24` and staff are `192.168.10.0/24`."
+lab = "exam-acls"
+why = "The rule that blocks staff has to come first, and without the `permit` after it, the implicit deny would block everything else too."
+
+# ---------------------------------------------------------------- 11. Cables, devices and designs
+
+[[exams]]
+id = "cables"
+topic = "Cables, devices and network designs"
+guide = "/blog/2026/ccna-cables/"
+v20 = 1
+v11 = 1
+
+[[exams.questions]]
+v11 = 0
+q = "This 10 Gbps fiber link keeps dropping. The transceiver needs at least -14.4 dBm to work. What's the most likely cause?"
+exhibit = '''
+SW1# show interfaces te1/1/1 transceiver
+                                 Optical   Optical
+           Temperature  Voltage  Tx Power  Rx Power
+Port       (Celsius)    (Volts)  (dBm)     (dBm)
+---------  -----------  -------  --------  --------
+Te1/1/1      31.2        3.29      -2.3     -24.8
+'''
+right = ["A dirty connector or a sharp bend in the fiber"]
+wrong = ["The two ends have different duplex settings", "This switch's transceiver isn't sending any light", "The other end is sending too much light"]
+why = "Rx Power is the light arriving, and -24.8 dBm is far too weak. Dirt or a sharp bend can do that. Check the other end's Tx Power too: if that's low, its transceiver is the fault."
+
+[[exams.questions]]
+q = "A PC and a switch both support 1 Gbps, and both are set to auto. With one particular cable, the link only comes up at 100 Mbps. What's the most likely fault?"
+right = ["One of the cable's four pairs is broken"]
+wrong = ["The cable is a crossover cable", "The cable is multimode, not single-mode", "The PC has no IP address"]
+why = "1 Gbps needs all four pairs. 100 Mbps only needs two, so a link can still come up with a broken pair, but slower."
+
+[[exams.questions]]
+q = "Two buildings are 4 km apart and need a 10 Gbps link. What should you use?"
+right = ["Single-mode fiber with 10GBASE-LR transceivers"]
+wrong = ["Multimode fiber with 10GBASE-SR transceivers", "Cat 6a cable", "Single-mode fiber at one end and multimode at the other"]
+why = "10GBASE-LR reaches 10 km on single-mode fiber. Multimode at 10 Gbps only reaches a few hundred metres, and copper reaches 100. The fiber type has to be the same all the way."
+
+[[exams.questions]]
+q = "An access point is 130 metres from the switch and keeps losing its connection. The cable is Cat 6 and isn't damaged. What fixes it?"
+right = ["Put a switch part way, so each cable is under 100 metres"]
+wrong = ["Replace it with a Cat 6a cable of the same length", "Set both ends to full duplex", "Swap it for a crossover cable"]
+why = "Copper Ethernet is limited to 100 metres, whatever the category. Fiber would also work, if both ends support it."
+
+[[exams.questions]]
+q = "Two old switches don't have auto-MDIX, and you need to join them with a copper cable. Which kind?"
+right = ["A crossover cable"]
+wrong = ["A straight-through cable", "A rollover cable", "A single-mode cable"]
+why = "Both switches send on the same pins, so the cable has to swap the pairs. Auto-MDIX does that for you on newer equipment."
+
+[[exams.questions]]
+v20 = 0
+q = "Which two are true of a spine-leaf network?"
+right = ["Every leaf switch connects to every spine switch", "Traffic between servers on two leaf switches always crosses the same number of switches"]
+wrong = ["Leaf switches connect to each other", "Servers connect to the spine switches", "It's mainly used in small offices"]
+why = "Servers plug in to leaf switches, and the path to another leaf is always leaf, spine, leaf. That keeps the delay predictable in a data centre."
+
+[[exams.questions]]
+v20 = 0
+q = "A small company combines the core and distribution layers in one pair of switches. What's this design called?"
+right = ["Two-tier, or collapsed core"]
+wrong = ["Three-tier", "Spine-leaf", "Full mesh"]
+why = "Two tiers are left: the combined layer, and the access layer that people plug in to."
+
+[[exams.questions]]
+v20 = 0
+q = "What can an IPS do that an IDS can't?"
+right = ["Block an attack while it's happening"]
+wrong = ["Recognise the pattern of a known attack", "Record what it sees in a log", "Look inside packets"]
+why = "Both inspect traffic and raise alerts. An IPS sits in the path of the traffic, so it can also drop it."
+
+[[exams.questions]]
+v20 = 2
+q = "An access point needs 25 watts. It's plugged in to a switch port that supports 802.3af. What happens?"
+right = ["It doesn't get enough power, so it may not start or may turn features off"]
+wrong = ["It takes the extra power from a second port", "The switch supplies 30 watts when it's asked to", "It works normally, but the link runs at 100 Mbps"]
+why = "802.3af gives up to 15.4 watts at the port. This access point needs 802.3at, also called PoE+, which gives up to 30."
+
+[[exams.questions]]
+q = "Match each job to the cable that suits it."
+targets = [
+    { name = "Copper, Cat 6", items = ["A desk phone 40 metres from the switch"] },
+    { name = "Multimode fiber", items = ["10 Gbps between two floors, 200 metres apart"] },
+    { name = "Single-mode fiber", items = ["10 Gbps to a site 8 km away"] },
+    { name = "Console cable", items = ["The first login to a new switch"] },
+]
+why = "Copper stops at 100 metres and can carry power. Multimode covers a building, and single-mode covers a city. A console cable works before the switch has an address."
+
+# ---------------------------------------------------------------- 12. Wi-Fi
+
+[[exams]]
+id = "wireless"
+topic = "Wi-Fi channels, signal and security"
+guide = "/blog/2026/ccna-wireless/"
+v20 = 1
+v11 = 1
+
+[[exams.questions]]
+q = "You're putting three access points close together on the 2.4 GHz band. Which channels should they use?"
+right = ["1, 6 and 11"]
+wrong = ["1, 2 and 3", "1, 5 and 9", "36, 40 and 44"]
+why = "Channels are 5 MHz apart but up to 22 MHz wide, so they need to be five apart not to overlap. 36, 40 and 44 are 5 GHz channels."
+
+[[exams.questions]]
+q = "A laptop receives an access point at -62 dBm. The background noise is -90 dBm. What's the signal-to-noise ratio?"
+right = ["28 dB"]
+wrong = ["-152 dB", "62 dB", "1.45 dB"]
+why = "Take the noise from the signal: -62 - (-90) = 28. More than about 25 dB is good enough for voice calls."
+
+[[exams.questions]]
+q = "Two access points on the same floor both use channel 6, and each can hear the other. What's the effect?"
+right = ["They take turns, so each one has less time to send"]
+wrong = ["They combine and double the speed", "Clients can't tell the two apart, so none can connect", "Nothing, because the names are different"]
+why = "Only one device can use a channel at a time. Everything on channel 6 that can hear the others has to wait its turn, even on different networks."
+
+[[exams.questions]]
+v11 = 5
+q = "What does WPA3-Personal protect against that WPA2-Personal doesn't?"
+right = ["Someone recording a login and guessing the password from it later"]
+wrong = ["Someone standing in range of the access point", "People choosing a different network name", "Interference from other networks"]
+why = "WPA3 uses SAE in place of the pre-shared key exchange. Each guess has to be made against the live network, so a recording is no help."
+
+[[exams.questions]]
+v11 = 5
+q = "Which two are true of WPA2-Enterprise?"
+right = ["Each person logs in with their own details", "It uses a RADIUS server to check them"]
+wrong = ["Everyone types the same password", "It uses WEP to encrypt the traffic", "It only works on 5 GHz"]
+why = "Enterprise mode uses 802.1X, with RADIUS behind it. Personal mode is the one where everybody shares a password."
+
+[[exams.questions]]
+q = "Compared with 2.4 GHz, which is true of 5 GHz?"
+right = ["It has more channels, but doesn't reach as far through walls"]
+wrong = ["It has fewer channels, but reaches further", "It only works with WPA3", "It gets more interference from microwave ovens"]
+why = "Higher frequencies are absorbed more by walls and fade sooner. In return there's more room, so channels can be wider and faster."
+
+[[exams.questions]]
+v11 = 0
+q = "A laptop connects to the staff network, but nothing works. What should you look at first?"
+exhibit = '''
+C:\> netsh wlan show interfaces
+    SSID                   : Staff
+    State                  : connected
+    Authentication         : WPA2-Personal
+    Signal                 : 88%
+
+C:\> ipconfig
+   IPv4 Address. . . . . . : 169.254.61.7
+   Subnet Mask . . . . . . : 255.255.0.0
+   Default Gateway . . . . :
+'''
+right = ["Whether the VLAN behind this network can reach a DHCP server"]
+wrong = ["Whether the Wi-Fi password is right", "Whether the laptop is too far from the access point", "Whether DNS is working"]
+why = "It's connected with a strong signal, so the password and the distance are fine. 169.254 means no DHCP server answered."
+
+[[exams.questions]]
+q = "Six access points all offer a network called Staff. What tells a client which one it's connected to?"
+right = ["The BSSID"]
+wrong = ["The SSID", "The channel width", "The pre-shared key"]
+why = "The SSID is the name people see, and it's the same on all six. The BSSID is a MAC address that's different on each radio."
+
+[[exams.questions]]
+v11 = 0
+q = "An old laptop can't join a network that newer laptops can. The network is set to WPA3-Personal only. What lets both connect?"
+right = ["Turning on WPA2/WPA3 transition mode"]
+wrong = ["Hiding the SSID", "Moving the network to 6 GHz", "Using a longer password"]
+why = "Transition mode accepts both. The old laptop uses WPA2 and newer ones use WPA3. 6 GHz would make it worse, because WPA2 isn't allowed there."
+
+[[exams.questions]]
+v11 = 5
+q = "Match each security standard to how it protects traffic."
+targets = [
+    { name = "WEP", items = ["RC4 with a key that rarely changes. Broken"] },
+    { name = "WPA", items = ["TKIP, a stopgap for older hardware"] },
+    { name = "WPA2-Personal", items = ["AES-CCMP with a pre-shared key"] },
+    { name = "WPA3-Personal", items = ["AES-CCMP or AES-GCMP, with SAE"] },
+]
+why = "Use WPA3 where you can, and WPA2 with AES where you can't. WEP and TKIP aren't safe any more."
+
+# ---------------------------------------------------------------- 13. Wireless controllers
+
+[[exams]]
+id = "wireless-controllers"
+topic = "Wireless controllers and WLAN setup"
+guide = "/blog/2026/ccna-wireless-controllers/"
+v20 = 0
+v11 = 2
+
+[[exams.questions]]
+v20 = 2
+q = "Access points tunnel all their traffic to a controller. Which kind of switch port does each access point need?"
+right = ["An access port in the access points' own VLAN"]
+wrong = ["A trunk that carries every Wi-Fi VLAN", "A trunk that carries only the native VLAN", "A routed port with its own IP address"]
+why = "Each client's VLAN is inside the tunnel, so the switch only sees one kind of traffic: the access point talking to its controller."
+
+[[exams.questions]]
+q = "A firewall sits between the access points and their controller. Which two ports does CAPWAP need?"
+right = ["UDP 5246", "UDP 5247"]
+wrong = ["TCP 443", "UDP 500", "TCP 22"]
+why = "5246 carries the control messages and 5247 carries the clients' data. UDP 500 is for IPsec."
+
+[[exams.questions]]
+q = "A small branch reaches its controller over a slow link. If the link fails, staff must still be able to print over Wi-Fi. Which AP mode suits this?"
+right = ["FlexConnect"]
+wrong = ["Local", "Monitor", "Sniffer"]
+why = "FlexConnect can send traffic straight to the local switch and keeps working without the controller. Local mode sends everything through the controller."
+
+[[exams.questions]]
+q = "You want an access point to capture everything on channel 44 and send it to Wireshark. Which mode do you choose?"
+right = ["Sniffer"]
+wrong = ["Monitor", "Local", "Bridge"]
+why = "Sniffer mode forwards the frames it hears on one channel. Monitor mode scans for threats and problems, but doesn't send the frames on. Neither one serves clients."
+
+[[exams.questions]]
+q = "On a WLAN's QoS tab, which profile is meant for voice calls?"
+right = ["Platinum"]
+wrong = ["Gold", "Silver", "Bronze"]
+why = "Platinum is voice, Gold is video, Silver is everything else by default, and Bronze is background traffic."
+
+[[exams.questions]]
+q = "A new WLAN works, but its clients get addresses from the Management VLAN. On an AireOS controller, which WLAN setting do you change?"
+right = ["Interface/Interface Group, on the General tab"]
+wrong = ["PSK Format, on the Security tab", "Quality of Service, on the QoS tab", "Session timeout, on the Advanced tab"]
+why = "The interface decides which VLAN the clients join. A new WLAN starts on the management interface, so it's easy to leave it there."
+
+[[exams.questions]]
+v11 = 5
+q = "You're making a WLAN in the controller's GUI with a shared password. Which two do you turn on for a safe WPA2 network?"
+right = ["AES encryption for WPA2", "PSK, under key management"]
+wrong = ["TKIP encryption for WPA2", "Layer 2 Security: None", "802.1X, under key management"]
+why = "PSK is the shared password, and AES is the encryption to use with it. 802.1X is for people logging in with their own accounts."
+
+[[exams.questions]]
+v20 = 2
+q = "An older controller has two cables to one switch and doesn't support LACP. Which command do the switch's ports need?"
+right = ["`channel-group 1 mode on`"]
+wrong = ["`channel-group 1 mode active`", "`channel-group 1 mode passive`", "`spanning-tree portfast`"]
+why = "`on` makes the bundle without negotiating. Active sends LACP messages and passive waits for them, but this controller never answers."
+
+[[exams.questions]]
+q = "Who does what? In a controller-based network, the work is split between the access point and the controller."
+targets = [
+    { name = "Access point", items = ["Sends beacons", "Encrypts frames on the air"] },
+    { name = "Controller", items = ["Chooses channels and power for the whole site", "Handles roaming between access points"] },
+]
+why = "Jobs that can't wait stay on the access point. Jobs that need to see the whole network go to the controller. It's called split-MAC."
+
+[[exams.questions]]
+v20 = 2
+q = "Connect two access points and their controller to SW1. The controller is finished."
+lab = "exam-wireless-ports"
+why = "Access points that tunnel to a controller need a plain access port. The controller carries every Wi-Fi VLAN, so it needs a trunk, and this one needs a bundle without LACP."
+
+# ---------------------------------------------------------------- 14. Virtual machines
+
+[[exams]]
+id = "virtual-machines"
+topic = "Virtual machines, containers and the cloud"
+guide = "/blog/2026/ccna-virtual-machines/"
+v20 = 1
+v11 = 1
+
+[[exams.questions]]
+q = "Sort these by whether they describe a virtual machine or a container."
+targets = [
+    { name = "Virtual machine", items = ["Has its own operating system", "Kept apart by a hypervisor"] },
+    { name = "Container", items = ["Shares the host's kernel", "Usually starts in about a second"] },
+]
+why = "A virtual machine brings a whole operating system. A container only brings its program and the files it needs, so it's smaller and starts faster."
+
+[[exams.questions]]
+q = "Where does a type 1 hypervisor run?"
+right = ["Directly on the server's hardware"]
+wrong = ["As a program on Windows or macOS", "Inside each virtual machine", "On the switch the server is plugged in to"]
+why = "Type 1 is also called bare metal, and it's what servers use. Type 2 runs as a program on a normal operating system."
+
+[[exams.questions]]
+q = "Which two are good reasons to run ten servers as virtual machines on one physical server?"
+right = ["Hardware that would sit idle gets used", "A virtual machine can be copied or moved to another host"]
+wrong = ["Each one runs faster than it would on its own hardware", "One failed host can no longer affect more than one server", "They no longer need their own operating systems"]
+why = "Sharing hardware saves money and makes servers easy to move. The risk goes the other way: if the host fails, everything on it stops, so you need a second one."
+
+[[exams.questions]]
+v20 = 2
+v11 = 2
+q = "Virtual machines in VLAN 10 on a host work. New ones in VLAN 20 on the same host can't reach anything. What fixes it?"
+exhibit = '''
+SW1# show interfaces trunk
+Port        Mode             Encapsulation  Status        Native vlan
+Po2         on               802.1q         trunking      999
+
+Port        Vlans allowed on trunk
+Po2         10
+
+Port        Vlans allowed and active in management domain
+Po2         10
+'''
+right = ["Run `switchport trunk allowed vlan add 20` on Po2"]
+wrong = ["Run `switchport access vlan 20` on Po2", "Change the native VLAN to 20", "Give each virtual machine its own cable to SW1"]
+why = "The trunk only carries VLAN 10, so frames from VLAN 20 are dropped. Use `add`, or you replace the list and cut off VLAN 10."
+
+[[exams.questions]]
+q = "Two virtual machines on the same virtual switch are in the same VLAN. What passes traffic between them?"
+right = ["The host's virtual switch"]
+wrong = ["The physical switch the host is plugged in to", "The default gateway", "The hypervisor's management port"]
+why = "The virtual switch works like a real one. The traffic never leaves the server, so you won't see it on the physical switch either."
+
+[[exams.questions]]
+v20 = 0
+q = "One router connects two customers. Both use `10.0.0.0/24`, and neither should reach the other. What makes this possible?"
+right = ["A VRF for each customer"]
+wrong = ["A VLAN for each customer, with one routing table", "Two default routes", "A longer subnet mask on one side"]
+why = "Each VRF has its own routing table, so the same network can be in both without a clash. It does for routing what a VLAN does for switching."
+
+[[exams.questions]]
+v20 = 0
+q = "You run `vrf forwarding GUEST` on an interface that already works. What happens to its IP address?"
+right = ["It's removed, and you have to add it again"]
+wrong = ["It stays, and works in both routing tables", "It moves to the global routing table", "It changes to one from the GUEST network"]
+why = "The address belonged to the old routing table. The router warns you when it takes it off, so don't do this over a connection that uses that interface."
+
+[[exams.questions]]
+v20 = 0
+q = "Your company rents virtual machines from a cloud provider, as infrastructure as a service. Who installs updates on the virtual machines' operating system?"
+right = ["Your company"]
+wrong = ["The cloud provider", "The company that made the hypervisor", "Nobody, because cloud servers don't need updates"]
+why = "With IaaS, the provider looks after the hardware and the hypervisor, and you look after everything from the operating system up."
+
+[[exams.questions]]
+v20 = 0
+q = "A shop's website uses 2 cloud servers most of the year and 20 in December, and only pays for what it uses. Which cloud characteristic makes that work?"
+right = ["Rapid elasticity"]
+wrong = ["Broad network access", "Resource pooling", "Hybrid deployment"]
+why = "Elasticity is growing and shrinking as demand changes. Paying for what you use is another characteristic, called measured service."
+
+[[exams.questions]]
+v20 = 2
+v11 = 2
+q = "HV1 is a server with virtual machines in two VLANs. Set up SW1's two ports to it."
+lab = "exam-virtual-machines"
+why = "A VM host carries several VLANs, so it needs a trunk. Allow only the VLANs its virtual machines use, and bundle the links so both carry traffic."
+
+# ---------------------------------------------------------------- 15. Security basics
+
+[[exams]]
+id = "security"
+topic = "Security basics"
+guide = "/blog/2026/ccna-security/"
+v20 = 0
+v11 = 5
+
+[[exams.questions]]
+q = "A web server hasn't been updated for two years, and it has a known bug that lets people in. What's the missing update an example of?"
+right = ["A vulnerability"]
+wrong = ["An exploit", "A threat", "A mitigation"]
+why = "A vulnerability is the weakness itself. An exploit is what someone uses to take advantage of it, and installing the update is the mitigation."
+
+[[exams.questions]]
+q = "An attacker sends thousands of small DNS requests with your address as the source. Large replies flood your network. What's this called?"
+right = ["A reflection and amplification attack"]
+wrong = ["A man-in-the-middle attack", "A brute-force attack", "ARP poisoning"]
+why = "The replies are reflected off someone else's server, and they're amplified because each one is much larger than the request."
+
+[[exams.questions]]
+q = "Which two of these are multifactor authentication?"
+right = ["A smart card and a PIN", "A password and a fingerprint"]
+wrong = ["A password and a PIN", "A fingerprint and a face scan", "A password and the answer to a security question"]
+why = "Factors are something you know, something you have and something you are. The other three use the same kind twice."
+
+[[exams.questions]]
+q = "Someone in a delivery uniform follows a staff member through a locked door. Which kind of control should have stopped this?"
+right = ["Physical access control"]
+wrong = ["User awareness of phishing", "A password policy", "An intrusion prevention system"]
+why = "It's called tailgating. Doors that let in one person at a time, badges and staff who ask questions are all part of physical access control."
+
+[[exams.questions]]
+q = "A finance manager gets a phone call from someone who says they're from the bank and asks for a login code. What is this?"
+right = ["Vishing"]
+wrong = ["Smishing", "Tailgating", "Pharming"]
+why = "Vishing is phishing by voice. Smishing is by text message, and pharming sends people to a fake website even when they type the right address."
+
+[[exams.questions]]
+q = "You find `username sam password 7 0822455D0A16` in a saved configuration. What's the risk?"
+right = ["Anyone with the file can turn it back in to the password in seconds"]
+wrong = ["None, because type 7 is a strong hash", "Sam can no longer change the password", "It only works on the console"]
+why = "Type 7 only hides a password from someone glancing at the screen. Use `secret`, which stores a hash that can't be turned back."
+
+[[exams.questions]]
+q = "What does a digital certificate prove?"
+right = ["That the holder is who they say they are, according to someone you trust"]
+wrong = ["That the holder's software is up to date", "That the holder knows your password", "That the connection is fast enough"]
+why = "A certificate ties a name to a public key, and a certificate authority signs it. If you trust the authority, you can trust the name."
+
+[[exams.questions]]
+q = "What's the main aim of a user awareness programme?"
+right = ["To help everyone recognise threats such as phishing"]
+wrong = ["To teach network staff to configure firewalls", "To record which websites people visit", "To replace the need for passwords"]
+why = "Awareness is for everyone and is about habits. Training goes deeper, and is for people who need particular skills."
+
+[[exams.questions]]
+q = "Match each term to its example."
+targets = [
+    { name = "Vulnerability", items = ["A switch that still has its default password"] },
+    { name = "Exploit", items = ["A script that logs in with default passwords"] },
+    { name = "Threat", items = ["Someone who wants to get in to the network"] },
+    { name = "Mitigation", items = ["A rule that every default password is changed"] },
+]
+why = "A threat uses an exploit on a vulnerability. A mitigation makes that less likely or less harmful."
+
+[[exams.questions]]
+q = "R1 works, but it isn't locked down. Fix that. Make up any passwords you need, but don't use a real one."
+lab = "exam-security"
+why = "Set the minimum length first, so it applies to the password you add next. `secret` stores a hash, and leaving `telnet` out of `transport input` turns Telnet off."
+
+# ---------------------------------------------------------------- 16. VPNs
+
+[[exams]]
+id = "vpns"
+topic = "VPNs and IPsec"
+guide = "/blog/2026/ccna-vpns/"
+v20 = 4
+v11 = 5
+
+[[exams.questions]]
+q = "Two offices are joined by an IPsec VPN between their routers. Which mode hides the addresses of the PCs inside from people on the internet?"
+right = ["Tunnel mode"]
+wrong = ["Transport mode", "Aggressive mode", "Trunk mode"]
+why = "Tunnel mode encrypts the whole original packet and puts a new IP header in front. Transport mode leaves the original header where anyone can read it."
+
+[[exams.questions]]
+q = "Traffic between two sites has to be unreadable to anyone who captures it. Which IPsec protocol do you need?"
+right = ["ESP"]
+wrong = ["AH", "GRE", "IKE"]
+why = "ESP encrypts. AH only proves that a packet hasn't been changed, GRE doesn't protect anything, and IKE agrees on the keys."
+
+[[exams.questions]]
+q = "A firewall stands between two IPsec routers, and there's no NAT on the way. Which two does it have to allow?"
+right = ["UDP port 500", "IP protocol 50"]
+wrong = ["TCP port 443", "TCP port 50", "UDP port 5246"]
+why = "IKE uses UDP 500, and ESP is an IP protocol of its own, number 50. It has no port numbers, so TCP port 50 is something else."
+
+[[exams.questions]]
+q = "Staff need to reach the company network from home and from hotels. What do you set up?"
+right = ["A remote access VPN, with software on each laptop"]
+wrong = ["A site-to-site VPN to every hotel", "A leased line to each person's home", "A GRE tunnel from each laptop"]
+why = "Remote access joins one device from wherever it is. Site-to-site joins whole networks between fixed places, and the devices inside don't know it's there."
+
+[[exams.questions]]
+q = "Two sites run OSPF and need it to work across an IPsec VPN that only carries unicast traffic. What's the usual answer?"
+right = ["Run GRE inside IPsec"]
+wrong = ["Replace ESP with AH", "Use transport mode with no tunnel", "Turn off encryption for OSPF's port"]
+why = "OSPF's hellos are multicast. GRE wraps them in a unicast packet, and IPsec then encrypts that. OSPF has no port, because it's an IP protocol of its own."
+
+[[exams.questions]]
+q = "This VPN is up, but PCs get no replies from the other site. What does the output tell you?"
+exhibit = '''
+R1# show crypto ipsec sa
+interface: GigabitEthernet0/2
+   local  ident (addr/mask/prot/port): (192.168.10.0/255.255.255.0/0/0)
+   remote ident (addr/mask/prot/port): (172.16.5.0/255.255.255.0/0/0)
+    #pkts encaps: 418, #pkts encrypt: 418, #pkts digest: 418
+    #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0
+'''
+right = ["R1 is sending in to the tunnel, but nothing is coming back"]
+wrong = ["R1 isn't matching any traffic for the VPN", "The two sides have different passwords", "Traffic is arriving but R1 can't decrypt it"]
+why = "Encaps counts packets going in and decaps counts packets coming out. Look at the other end next: its routes, its access list and its own counters."
+
+[[exams.questions]]
+q = "What's IKE's job in an IPsec VPN?"
+right = ["Check who's at the other end, and agree on the keys and settings"]
+wrong = ["Encrypt the data that people send", "Choose the best route between the sites", "Give addresses to the devices at each site"]
+why = "IKE sets the tunnel up, and ESP protects the data once it's running."
+
+[[exams.questions]]
+q = "One of the VPN routers is behind a device doing NAT. How does IPsec cope?"
+right = ["It puts ESP inside UDP port 4500"]
+wrong = ["It changes from ESP to AH", "It turns encryption off", "It can't, so the router needs a public address"]
+why = "PAT needs a port number, and ESP doesn't have one. NAT traversal adds a UDP header. AH is worse, because it checks the addresses that NAT changes."
+
+[[exams.questions]]
+q = "Match each thing IPsec gives you to what provides it."
+targets = [
+    { name = "Nobody can read it", items = ["AES"] },
+    { name = "Nobody changed it", items = ["SHA, used in an HMAC"] },
+    { name = "It's really them", items = ["A pre-shared key or a certificate"] },
+    { name = "It isn't an old copy", items = ["Sequence numbers"] },
+]
+why = "Those are confidentiality, integrity, authentication and anti-replay."
+
+[[exams.questions]]
+q = "Sort these by the kind of VPN they describe."
+targets = [
+    { name = "Site-to-site", items = ["Set up on the routers at each end", "Devices inside don't know it's there"] },
+    { name = "Remote access", items = ["Each person logs in", "Often uses TLS on port 443"] },
+]
+why = "Site-to-site VPNs run all the time between fixed places. Remote access starts when somebody connects."
+
+# ---------------------------------------------------------------- 17. NTP, syslog and SNMP
+
+[[exams]]
+id = "monitoring"
+topic = "NTP, syslog and SNMP"
+guide = "/blog/2026/ccna-ntp-syslog-snmp/"
+v20 = 5
+v11 = 4
+
+[[exams.questions]]
+q = "How serious is this message?"
+exhibit = '''
+Dec 28 09:14:02.118: %LINEPROTO-5-UPDOWN: Line protocol on Interface
+GigabitEthernet0/1, changed state to down
+'''
+right = ["Severity 5, a notification"]
+wrong = ["Severity 5, an error", "Severity 0, an emergency", "Severity 1, an alert"]
+why = "The number after the facility is the severity. 5 is a notification: normal, but worth knowing. Errors are 3."
+
+[[exams.questions]]
+q = "A router has `logging trap 4`. Which messages does it send to the syslog server?"
+right = ["Severities 0 to 4"]
+wrong = ["Severity 4 only", "Severities 4 to 7", "Severities 5 to 7"]
+why = "A level includes itself and everything more serious, and lower numbers are more serious."
+
+[[exams.questions]]
+q = "An agent needs to tell the monitoring server about a fault, and know that the message arrived. What does it send?"
+right = ["An inform"]
+wrong = ["A trap", "A GetRequest", "A SetRequest"]
+why = "The server confirms an inform, and the agent sends it again if there's no answer. A trap is sent once and forgotten."
+
+[[exams.questions]]
+q = "Which SNMP setup checks who's asking and also encrypts the answers?"
+right = ["Version 3 with `authPriv`"]
+wrong = ["Version 3 with `authNoPriv`", "Version 2c with a long community string", "Version 1 with an access list"]
+why = "Versions 1 and 2c send the community string as plain text. `authNoPriv` checks the user but doesn't encrypt."
+
+[[exams.questions]]
+v20 = 0
+q = "What does this output tell you about SW1's clock?"
+exhibit = '''
+SW1# show ntp associations
+  address         ref clock       st   when  poll  reach  delay   offset   disp
+ ~10.0.12.1       .INIT.          16   -     64    0      0.000   0.000    15937.
+'''
+right = ["SW1 hasn't heard from its time server"]
+wrong = ["SW1 is synchronised with 10.0.12.1", "SW1 is the time server for 10.0.12.1", "SW1's time zone is wrong"]
+why = "Reach 0 means none of the last eight tries got an answer, and stratum 16 means not synchronised. A working server has a star beside it."
+
+[[exams.questions]]
+v20 = 0
+q = "R1 gets its time from a server at stratum 2. SW1 gets its time from R1. What's SW1's stratum?"
+right = ["4"]
+wrong = ["1", "2", "3"]
+why = "Each step away from the source adds one: R1 is 3, so SW1 is 4. Lower numbers are closer to an accurate clock."
+
+[[exams.questions]]
+q = "You log in to a router with SSH and shut down an interface, but no log message appears on your screen. What do you type?"
+right = ["`terminal monitor`"]
+wrong = ["`logging synchronous`", "`show logging`", "`logging trap debugging`"]
+why = "Log messages go to the console by default. `terminal monitor` sends them to your remote session too. `show logging` would show the message once, but not new ones."
+
+[[exams.questions]]
+q = "A monitoring server asks a switch for the number of errors on one port. What identifies that exact value?"
+right = ["An OID"]
+wrong = ["A community string", "A facility", "A VLAN ID"]
+why = "Every value has an object identifier, a long dotted number. The MIB is the list that says what each one means."
+
+[[exams.questions]]
+q = "Match each severity name to its number."
+targets = [
+    { name = "0", items = ["Emergency"] },
+    { name = "3", items = ["Error"] },
+    { name = "4", items = ["Warning"] },
+    { name = "6", items = ["Informational"] },
+]
+extra = ["Debugging"]
+why = "From 0 to 7: emergency, alert, critical, error, warning, notification, informational, debugging."
+
+[[exams.questions]]
+q = "SRV1 collects logs and watches the network. Set up R1 and R2 to work with it."
+lab = "exam-monitoring"
+why = "`logging trap` sets the least serious message to send. `ro` lets the server read but not change anything, and `snmp-server host` says where traps go."
+
+# ---------------------------------------------------------------- 18. QoS and file transfer
+
+[[exams]]
+id = "qos"
+topic = "QoS, TFTP and FTP"
+guide = "/blog/2026/ccna-qos/"
+v20 = 0
+v11 = 4
+
+[[exams.questions]]
+q = "Voice packets must always leave first, but they mustn't stop everything else. Which kind of queuing does that?"
+right = ["Low-latency queuing (LLQ)"]
+wrong = ["First in, first out", "Class-based weighted fair queuing with no priority queue", "Tail drop"]
+why = "LLQ adds a priority queue with a limit. Voice goes first, but it can't use more than its share when the link is full."
+
+[[exams.questions]]
+q = "Your provider drops anything over 50 Mbps. Your router's port runs at 1 Gbps. What should you do on your router?"
+right = ["Shape outgoing traffic to 50 Mbps"]
+wrong = ["Police incoming traffic to 50 Mbps", "Mark everything as EF", "Set the port to half duplex"]
+why = "Shaping holds the extra packets back and sends them a moment later, so the provider has nothing to drop, and your router decides what waits."
+
+[[exams.questions]]
+q = "Which DSCP value is normally used for voice?"
+right = ["EF, which is 46"]
+wrong = ["AF41, which is 34", "CS3, which is 24", "Default, which is 0"]
+why = "EF stands for expedited forwarding. AF41 is for video calls, and CS3 is often used for setting up calls."
+
+[[exams.questions]]
+q = "Where should traffic be classified and marked?"
+right = ["As close to where it enters the network as possible"]
+wrong = ["On the router that connects to the internet", "On every router it passes", "On the server that receives it"]
+why = "Mark it once at the edge, and every device after that can act on the mark without working it out again."
+
+[[exams.questions]]
+q = "What does WRED do as a queue fills up?"
+right = ["Drops a few less important packets early, so TCP senders slow down"]
+wrong = ["Drops everything that arrives once the queue is full", "Moves voice packets to the end", "Asks the provider for more bandwidth"]
+why = "Waiting until the queue is full is called tail drop. It hits many connections at once, and they all slow down and speed up together."
+
+[[exams.questions]]
+q = "Which two are true of TFTP?"
+right = ["It uses UDP port 69", "It has no login"]
+wrong = ["It uses TCP port 21", "It encrypts files", "It can list the files on the server"]
+why = "TFTP is as simple as possible: you ask for a file by name and you get it. That suits a trusted management network, and nowhere else."
+
+[[exams.questions]]
+q = "Why does FTP use two TCP connections?"
+right = ["One is for commands and the other is for the files"]
+wrong = ["One is for sending and the other is for receiving", "One is encrypted and the other isn't", "The second is a spare in case the first fails"]
+why = "Commands use port 21. The data connection is opened separately, which is why FTP can have trouble with firewalls and NAT."
+
+[[exams.questions]]
+q = "A phone marks its frames with a CoS value of 5. After the first router, the mark is gone. Why?"
+right = ["CoS is in the 802.1Q tag, and the router removes the frame around the packet"]
+wrong = ["Routers always set every mark back to 0", "CoS only works on fiber", "The router's clock isn't set"]
+why = "CoS only lasts as long as the tag. DSCP is in the IP header, so it travels the whole way."
+
+[[exams.questions]]
+q = "Match each QoS tool to what it does."
+targets = [
+    { name = "Classification", items = ["Works out what kind of traffic a packet is"] },
+    { name = "Marking", items = ["Writes a value in the header"] },
+    { name = "Shaping", items = ["Delays packets over a limit"] },
+    { name = "Policing", items = ["Drops or re-marks packets over a limit"] },
+]
+why = "Classify, then mark. Shaping and policing both hold traffic to a rate, and differ in what happens to the extra."
+
+[[exams.questions]]
+q = "People on a call hear gaps, because packets arrive at uneven intervals. What's this called?"
+right = ["Jitter"]
+wrong = ["Latency", "Congestion avoidance", "Tail drop"]
+why = "Latency is how long a packet takes. Jitter is how much that changes from one packet to the next. Voice needs it under about 30 milliseconds."
+
+# ---------------------------------------------------------------- 19. Controllers and APIs
+
+[[exams]]
+id = "controllers"
+topic = "Controllers, REST APIs and JSON"
+guide = "/blog/2026/ccna-controllers-apis/"
+v20 = 0
+v11 = 6
+
+[[exams.questions]]
+v20 = 5
+q = "A company has 60 small shops and no technical staff in them. It wants to set up and watch every switch and access point from a web page, without running its own management servers. Which approach fits?"
+right = ["Cloud-based management"]
+wrong = ["Device-based management", "A controller in each shop", "A console cable and a spreadsheet"]
+why = "Each device connects out to the provider's service, so new equipment can be plugged in by anyone and set up from anywhere."
+
+[[exams.questions]]
+v20 = 5
+q = "Which two describe infrastructure as code?"
+right = ["Settings are kept in files, with a history of every change", "A tool makes the network match the files"]
+wrong = ["Each device is changed by hand and then written down", "It only works with cloud servers", "It removes the need to test changes"]
+why = "The files are the source of truth. You can review a change before it's made, see who made it, and go back to an earlier version."
+
+[[exams.questions]]
+q = "OSPF works out the best route and puts it in the routing table. Which plane is that?"
+right = ["The control plane"]
+wrong = ["The data plane", "The management plane", "The overlay"]
+why = "The control plane decides, and the data plane forwards. SSH and SNMP belong to the management plane."
+
+[[exams.questions]]
+q = "A controller uses NETCONF to change the settings on a switch. Which kind of interface is that?"
+right = ["Southbound"]
+wrong = ["Northbound", "Overlay", "Eastbound"]
+why = "Southbound goes down from the controller to the devices. Northbound goes up to the programs that use the controller, usually with REST."
+
+[[exams.questions]]
+q = "In a software-defined network, what's the underlay?"
+right = ["The physical devices and links, and the routing that joins them"]
+wrong = ["The virtual tunnels that carry users' traffic", "The web page used to manage it", "The list of who can reach what"]
+why = "The overlay is the virtual network of tunnels, often VXLAN, that runs on top of the underlay. Run together, the two make the fabric."
+
+[[exams.questions]]
+q = "An API request should change one setting on an existing object and leave the rest alone. Which HTTP method is meant for that?"
+right = ["`PATCH`"]
+wrong = ["`GET`", "`POST`", "`DELETE`"]
+why = "`PATCH` changes part of something. `PUT` replaces all of it, and `POST` makes something new."
+
+[[exams.questions]]
+q = "A script gets this reply from a controller. What should you check?"
+exhibit = '''
+GET /dna/intent/api/v1/network-device HTTP/1.1
+Host: controller.lab.local
+
+HTTP/1.1 401 Unauthorized
+'''
+right = ["Whether the request includes a valid token"]
+wrong = ["Whether the address is spelled correctly", "Whether the controller has crashed", "Whether the reply is too large"]
+why = "401 means you haven't proved who you are, and this request has no token. A wrong address gives 404, and a fault on the server starts with 5."
+
+[[exams.questions]]
+q = "What's the value of `up` for the second interface?"
+exhibit = '''
+{
+  "hostname": "R1",
+  "interfaces": [
+    { "name": "g0/0", "vlans": [10, 20], "up": true },
+    { "name": "g0/1", "vlans": [], "up": false }
+  ]
+}
+'''
+right = ["`false`, a boolean"]
+wrong = ["`\"false\"`, a string", "`[]`, an array", "`true`, a boolean"]
+why = "The square brackets hold a list, and the second item in it is g0/1. There are no quotes around `false`, so it's a boolean and not text."
+
+[[exams.questions]]
+v20 = 5
+q = "Match each way of managing a network to its description."
+targets = [
+    { name = "Device-based", items = ["Log in to each switch and type commands"] },
+    { name = "Controller-based", items = ["One system on site pushes policy to every device"] },
+    { name = "Automation-based", items = ["A playbook makes the same change on 50 switches"] },
+]
+extra = ["Each switch copies its settings from its neighbour"]
+why = "All three can exist in the same network. Controllers still log in to devices underneath, and people still use the command line to find faults."
+
+[[exams.questions]]
+q = "This JSON is rejected. What's wrong with it?"
+exhibit = '''
+{
+  "vlan": 10,
+  "name": "Staff",
+  "ports": ["f0/1", "f0/2",]
+}
+'''
+right = ["There's a comma after the last item in the list"]
+wrong = ["The number 10 needs quotes", "The list needs curly brackets", "The names need to be in alphabetical order"]
+why = "Commas go between items, never after the last one. Numbers don't need quotes, and square brackets are right for a list."
+
+# ---------------------------------------------------------------- 20. Ansible, Terraform and AI
+
+[[exams]]
+id = "automation-ai"
+topic = "Ansible, Terraform and AI"
+guide = "/blog/2026/ccna-ansible-terraform-ai/"
+v20 = 5
+v11 = 6
+
+[[exams.questions]]
+q = "You run a playbook twice. The first run says `changed=1` and the second says `changed=0`. What does that mean?"
+right = ["The second time, the switch was already set the way the playbook says"]
+wrong = ["The second run failed", "The second run undid the first", "The switch refused the second login"]
+why = "It's called being idempotent: running it again is safe, because it only changes what isn't right yet."
+
+[[exams.questions]]
+q = "What does this result tell you?"
+exhibit = '''
+PLAY RECAP ***************************************************
+SW1         : ok=2    changed=1    unreachable=0    failed=0
+SW2         : ok=2    changed=1    unreachable=0    failed=0
+SW3         : ok=0    changed=0    unreachable=1    failed=0
+'''
+right = ["Ansible couldn't log in to SW3, so SW3 wasn't changed"]
+wrong = ["SW3 was already right, so nothing changed", "SW3 rejected one of the commands", "Nothing changed on any switch"]
+why = "Unreachable means Ansible never got in: the address, the route, SSH or the login. On Cisco devices, a failed login often counts as failed instead, so read the message above the recap."
+
+[[exams.questions]]
+q = "What has to be installed on a switch before Ansible can manage it?"
+right = ["Nothing. It logs in with SSH"]
+wrong = ["The Ansible agent", "Python and a copy of the playbook", "An SNMP manager"]
+why = "Ansible has no agent. It runs on one control machine and pushes changes out, which suits network devices that you can't install software on."
+
+[[exams.questions]]
+v20 = 0
+q = "What does `terraform plan` do?"
+right = ["Shows what would be added, changed or removed, without doing it"]
+wrong = ["Makes the changes", "Downloads the providers", "Removes everything Terraform made"]
+why = "`apply` makes the changes, `init` downloads the providers and `destroy` removes everything. Always read the plan before you apply it."
+
+[[exams.questions]]
+v20 = 0
+q = "A tool learns what's normal for a WAN link and warns you that it will be full in about three weeks. What kind of AI is that?"
+right = ["Predictive"]
+wrong = ["Generative", "Agentic", "Rule-based"]
+why = "Predictive AI finds patterns in past data and estimates what comes next. Generative AI makes something new, such as a configuration or a summary."
+
+[[exams.questions]]
+v11 = 0
+q = "What makes an AI tool agentic?"
+right = ["It works towards a goal in steps, using tools and checking the results"]
+wrong = ["It answers one question at a time from what it was trained on", "It's installed on every switch", "It never needs a person to approve anything"]
+why = "An agent might read the logs, run show commands, decide what to look at next and suggest a fix. Whether it can also make the change is up to you."
+
+[[exams.questions]]
+v11 = 0
+q = "You want an outside AI service to help find out why two routers won't become OSPF neighbours. Which prompt is best?"
+right = ["\"You're a network engineer. R1 and R2 are stuck in EXSTART. The interface settings are below, with addresses and names changed. List the likely causes in order, with a show command to check each one.\""]
+wrong = [
+    "\"OSPF is broken. Fix it.\"",
+    "\"You're a network engineer. Here are the full running configurations of both routers, including the passwords. What's wrong?\"",
+    "\"Write everything you know about OSPF, in as much detail as possible.\"",
+]
+why = "It has a role, the facts, a clear task and a format, and nothing private. The third one sends secrets to someone else's system."
+
+[[exams.questions]]
+v11 = 0
+q = "An AI assistant sees a blocked port on SW3 and recommends `no spanning-tree vlan 10` to get it forwarding. What should you do?"
+right = ["Turn it down, because the blocked port is preventing a loop"]
+wrong = ["Apply it, because blocked ports waste bandwidth", "Apply it to every switch, so they all match", "Apply it, then ask the assistant if it worked"]
+why = "One blocked port in a loop is spanning tree doing its job. The recommendation would cause a broadcast storm. Check every suggestion against what you know about the network."
+
+[[exams.questions]]
+v11 = 0
+q = "Match each part of a prompt to an example."
+targets = [
+    { name = "Persona", items = ["\"You're a senior network engineer.\""] },
+    { name = "Instructions", items = ["\"Compare these two configurations.\""] },
+    { name = "Output format", items = ["\"Answer in a table with three columns.\""] },
+    { name = "Data classification", items = ["\"This is internal. Real addresses are removed.\""] },
+]
+why = "Persona sets the point of view, instructions say what to do, and the format says how the answer should look. Data classification decides what you're allowed to share at all."
+
+[[exams.questions]]
+q = "Two playbooks are ready to use on CTRL. Run them against both switches."
+lab = "exam-ansible"
+why = "`-i` names the inventory, which says which switches to change. Read a playbook before you run it, so you know which one does what."
+
+# ---------------------------------------------------------------- 21. Troubleshooting
+
+[[exams]]
+id = "troubleshooting"
+topic = "Troubleshooting with logs and captures"
+guide = "/blog/2026/ccna-troubleshooting/"
+v20 = 2
+v11 = 0
+
+[[exams.questions]]
+q = "PC1 can't reach anything outside its own network. What does this capture from PC1 tell you?"
+exhibit = '''
+No.  Time   Source          Destination   Protocol  Info
+1    0.000  192.168.10.10   Broadcast     ARP       Who has 192.168.10.1?
+2    1.012  192.168.10.10   Broadcast     ARP       Who has 192.168.10.1?
+3    2.030  192.168.10.10   Broadcast     ARP       Who has 192.168.10.1?
+'''
+right = ["The gateway isn't answering, so PC1 can't send it anything"]
+wrong = ["The gateway is refusing the connection", "DNS isn't working", "PC1 has the wrong MAC address for the gateway"]
+why = "PC1 asks three times and nobody replies. Check that the gateway is up, has that address, and is in the same VLAN as PC1."
+
+[[exams.questions]]
+q = "SW1 answers slowly, and every PC on it has trouble. What should you look for first?"
+exhibit = '''
+SW1# show processes cpu sorted
+CPU utilization for five seconds: 96%/83%; one minute: 95%; five minutes: 94%
+'''
+right = ["A loop, because most of the time goes on handling packets"]
+wrong = ["A power supply that failed", "A wrong time zone", "A missing default gateway on SW1"]
+why = "The second number, 83%, is the part of the CPU's time spent handling packets. Frames going round a loop can do that. If it were low, a process would be the cause, and the list would name it."
+
+[[exams.questions]]
+q = "What's the most likely reason this web page doesn't load?"
+exhibit = '''
+No.  Time   Source          Destination     Protocol  Info
+1    0.000  192.168.10.10   192.168.30.10   TCP       50112 > 443 [SYN]
+2    1.001  192.168.10.10   192.168.30.10   TCP       [Retransmission] [SYN]
+3    3.005  192.168.10.10   192.168.30.10   TCP       [Retransmission] [SYN]
+'''
+right = ["Something is dropping the traffic, such as an access list or a missing route back"]
+wrong = ["The web server program has stopped, but the server is up", "The server's certificate has expired", "PC1 can't look up the server's name"]
+why = "Silence means the packets or the replies are being dropped. If only the program had stopped, the server would answer with a reset. PC1 already has the address, so DNS worked. A Cisco router's access list often sends an ICMP message as well, unless that's turned off."
+
+[[exams.questions]]
+q = "What does this tell you?"
+exhibit = '''
+No.  Time   Source          Destination     Protocol  Info
+1    0.000  192.168.10.10   192.168.30.10   TCP       50340 > 8080 [SYN]
+2    0.001  192.168.30.10   192.168.10.10   TCP       8080 > 50340 [RST, ACK]
+'''
+right = ["The network works, but nothing on the server is listening on port 8080"]
+wrong = ["The connection opened normally", "A router on the way has no route to the server", "The server's address is wrong"]
+why = "The reset came from the server itself, so packets get there and back. Look at the program on the server, not at the network."
+
+[[exams.questions]]
+v20 = 1
+q = "A new PC gets no address. This capture is from the PC. Where should you look?"
+exhibit = '''
+No.  Time   Source    Destination       Protocol  Info
+1    0.000  0.0.0.0   255.255.255.255   DHCP      DHCP Discover
+2    4.020  0.0.0.0   255.255.255.255   DHCP      DHCP Discover
+3    12.05  0.0.0.0   255.255.255.255   DHCP      DHCP Discover
+'''
+right = ["At the path to the DHCP server: the VLAN, the relay and the pool"]
+wrong = ["At the PC's DNS settings", "At the PC, because it isn't asking for an address", "At the server's list of used addresses, because it sent a refusal"]
+why = "The PC is asking and there's no offer. Either the request never reaches a server, or the server has nothing to give."
+
+[[exams.questions]]
+q = "`ping 10.0.50.2 size 1400 df-bit` works, but `ping 10.0.50.2 size 1500 df-bit` fails. What does that suggest?"
+right = ["A link on the way can't carry packets as large as 1500 bytes"]
+wrong = ["10.0.50.2 is blocking all pings", "There's no route to 10.0.50.2", "The two ends have different speeds"]
+why = "`df-bit` stops routers from splitting the packet, so one that's too big is dropped. Tunnels and VPNs are a common reason, because their headers take up room."
+
+[[exams.questions]]
+v20 = 3
+q = "What's wrong here?"
+exhibit = '''
+R1# traceroute 192.168.77.5
+  1 10.0.12.2 1 msec 1 msec 1 msec
+  2 10.0.12.1 1 msec 1 msec 1 msec
+  3 10.0.12.2 2 msec 1 msec 2 msec
+  4 10.0.12.1 2 msec 2 msec 2 msec
+'''
+right = ["Two routers are sending the packet back and forth to each other"]
+wrong = ["192.168.77.5 is four routers away", "The first router is blocking traceroute", "The link has a duplex mismatch"]
+why = "The same two addresses repeat, so it's a routing loop. Each router thinks the other one knows the way. Compare their routes to 192.168.77.0."
+
+[[exams.questions]]
+v11 = 2
+q = "Fa0/7 stopped working this morning. What happened?"
+exhibit = '''
+SW2# show logging
+Dec 28 08:31:44.902: %SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port Fa0/7
+  with BPDU Guard enabled. Disabling port.
+Dec 28 08:31:44.903: %PM-4-ERR_DISABLE: bpduguard error detected on Fa0/7,
+  putting Fa0/7 in err-disable state
+'''
+right = ["Someone plugged a switch in to it"]
+wrong = ["Its cable was unplugged", "Someone ran `shutdown` on it", "Too many devices used it at once"]
+why = "Only switches send BPDUs, and BPDU guard turns the port off when it hears one. Too many devices would be a port security message."
+
+[[exams.questions]]
+v20 = 1
+v11 = 1
+q = "A Linux PC can reach devices on its own network and nothing else. What's missing?"
+exhibit = '''
+$ ip addr show eth0
+    inet 192.168.10.25/24 brd 192.168.10.255 scope global eth0
+
+$ ip route
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.25
+'''
+right = ["A default gateway"]
+wrong = ["An IP address", "A DNS server", "A subnet mask"]
+why = "There's no line starting `default via`, so the PC has nowhere to send traffic for other networks. Its address and mask are there."
+
+[[exams.questions]]
+v11 = 2
+q = "Match each question to the command that answers it."
+targets = [
+    { name = "Is the cable or the port down?", items = ["`show interfaces status`"] },
+    { name = "Which VLANs cross this link?", items = ["`show interfaces trunk`"] },
+    { name = "Is there a way to that network?", items = ["`show ip route`"] },
+    { name = "What changed, and when?", items = ["`show logging`"] },
+]
+extra = ["`show version`"]
+why = "Start with the question, and then choose the command. It's quicker than reading the whole configuration."
+
+[[exams.questions]]
+v11 = 2
+q = "PC1 (192.168.10.10) can't reach SRV1 (192.168.30.10). There's one fault on each of SW1, R1 and R2. The PC and the server are fine."
+lab = "exam-troubleshooting"
+why = "Work up from PC1. Its port was in the wrong VLAN, its gateway had the wrong address, and R2's port to the servers was shut down."
+
+# ---------------------------------------------------------------- The labs
+#
+# These work like the labs in data/labs.toml, with one difference: they're marked at the end, on how the
+# devices are set up by then. So tasks here use `config` and `state`, never `ran`. A task's text shouldn't
+# give the command away. In `setup`, use a name from data/labs.toml, or write the configuration out.
+
+[[labs]]
+id = "exam-packets"
+consoles = ["PC1", "SW1", "R1", "R2"]
+devices = { PC1 = "host", SW1 = "switch", R1 = "router", R2 = "router", SRV1 = "host" }
+cables = ["PC1 - SW1 f0/1", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" }, SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "staff_port", "trunk_r1", "interface f0/1\n shutdown"]
+R1 = ["r1", "r1_vlans", "r1_static", "interface g0/1\n shutdown"]
+R2 = ["r2", "ip route 192.168.20.0 255.255.255.0 10.0.12.1"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Get PC1's port, f0/1, working."
+answer = '''
+enable
+configure terminal
+interface f0/1
+no shutdown
+end
+'''
+config = ["SW1 | interface FastEthernet0/1 | !shutdown", "SW1 | interface FastEthernet0/1 | switchport access vlan 10"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Get the link to R2 working."
+answer = '''
+enable
+configure terminal
+interface g0/1
+no shutdown
+end
+'''
+config = ["R1 | interface GigabitEthernet0/1 | !shutdown", "R1 | interface GigabitEthernet0/1 | ip address 10.0.12.1 255.255.255.252"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Make sure SRV1's replies can get back to PC1's network."
+answer = '''
+enable
+configure terminal
+ip route 192.168.10.0 255.255.255.0 10.0.12.1
+end
+'''
+state = ['R2 | show running-config | ip route (192\.168\.10\.0 255\.255\.255\.0|192\.168\.0\.0 255\.255\.\d+\.0|0\.0\.0\.0 0\.0\.0\.0) .*10\.0\.12\.1']
+
+[[labs]]
+id = "exam-subnetting"
+consoles = ["R1", "R2"]
+devices = { R1 = "router", R2 = "router", PC1 = "host" }
+cables = ["PC1 - R1 g0/0", "R1 g0/1 - R2 g0/1"]
+hosts = { PC1 = { ip = "192.168.50.70", mask = "255.255.255.224", gateway = "192.168.50.65" } }
+
+[labs.setup]
+R1 = ["name_r1"]
+R2 = ["name_r2"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Give g0/0 the first usable address in 192.168.50.64/27, and turn it on."
+answer = '''
+enable
+configure terminal
+interface g0/0
+ip address 192.168.50.65 255.255.255.224
+no shutdown
+end
+'''
+config = ["R1 | interface GigabitEthernet0/0 | ip address 192.168.50.65 255.255.255.224", "R1 | interface GigabitEthernet0/0 | !shutdown"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Give g0/1 the first usable address in 10.0.12.4/30, and turn it on."
+answer = '''
+configure terminal
+interface g0/1
+ip address 10.0.12.5 255.255.255.252
+no shutdown
+end
+'''
+config = ["R1 | interface GigabitEthernet0/1 | ip address 10.0.12.5 255.255.255.252", "R1 | interface GigabitEthernet0/1 | !shutdown"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Give g0/1 the last usable address in 10.0.12.4/30, and turn it on."
+answer = '''
+enable
+configure terminal
+interface g0/1
+ip address 10.0.12.6 255.255.255.252
+no shutdown
+end
+'''
+config = ["R2 | interface GigabitEthernet0/1 | ip address 10.0.12.6 255.255.255.252", "R2 | interface GigabitEthernet0/1 | !shutdown"]
+
+[[labs]]
+id = "exam-ipv6"
+consoles = ["R1", "R2"]
+devices = { R1 = "router", R2 = "router" }
+cables = ["R1 g0/1 - R2 g0/1"]
+
+[labs.setup]
+R1 = ["name_r1"]
+R2 = ["name_r2"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Let the router forward IPv6."
+answer = '''
+enable
+configure terminal
+ipv6 unicast-routing
+end
+'''
+config = ["R1 | | ipv6 unicast-routing"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Give g0/1 the global address 2001:db8:12::1/64 and the link-local address fe80::1, and turn it on."
+answer = '''
+configure terminal
+interface g0/1
+ipv6 address 2001:db8:12::1/64
+ipv6 address fe80::1 link-local
+no shutdown
+end
+'''
+config = ["R1 | interface GigabitEthernet0/1 | ipv6 address 2001:DB8:12::1/64", "R1 | interface GigabitEthernet0/1 | ipv6 address FE80::1 link-local", "R1 | interface GigabitEthernet0/1 | !shutdown"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Let this router forward IPv6 too. Then give g0/1 2001:db8:12::2/64 and fe80::2, and turn it on."
+answer = '''
+enable
+configure terminal
+ipv6 unicast-routing
+interface g0/1
+ipv6 address 2001:db8:12::2/64
+ipv6 address fe80::2 link-local
+no shutdown
+end
+'''
+config = ["R2 | | ipv6 unicast-routing", "R2 | interface GigabitEthernet0/1 | ipv6 address 2001:DB8:12::2/64", "R2 | interface GigabitEthernet0/1 | ipv6 address FE80::2 link-local", "R2 | interface GigabitEthernet0/1 | !shutdown"]
+
+[[labs]]
+id = "exam-first-setup"
+consoles = ["SW1"]
+devices = { SW1 = "switch", Laptop = "host" }
+cables = ["Laptop - SW1 f0/14"]
+hosts = { Laptop = { ip = "192.168.99.50", gateway = "192.168.99.1" } }
+
+[labs.setup]
+SW1 = ["laptop_port"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Name the switch SW1."
+answer = '''
+enable
+configure terminal
+hostname SW1
+end
+'''
+config = ["SW1 | | hostname SW1"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Protect privileged mode with a hashed password. Then add a user called netadmin with full access (level 15) and a hashed password."
+answer = '''
+configure terminal
+enable secret CHANGE-ME
+username netadmin privilege 15 secret CHANGE-ME
+end
+'''
+config = ["SW1 | | ~^enable secret ", "SW1 | | ~^username netadmin privilege 15 secret "]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Turn on SSH version 2, with the domain name lab.local and a 2048-bit key."
+answer = '''
+configure terminal
+ip domain name lab.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+end
+'''
+state = ["SW1 | show ip ssh | SSH Enabled - version 2.0"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "On remote login lines 0 to 15, allow only SSH and ask for a username from the switch's own list."
+answer = '''
+configure terminal
+line vty 0 15
+transport input ssh
+login local
+end
+'''
+state = ['SW1 | show running-config | line vty[\s\S]*transport input ssh', 'SW1 | show running-config | line vty[\s\S]*login local']
+
+[[labs]]
+id = "exam-vlans"
+consoles = ["SW1", "R1", "PC1"]
+devices = { SW1 = "switch", SW2 = "switch", R1 = "router", PC1 = "host", PC2 = "host" }
+cables = ["PC1 - SW1 f0/1", "PC2 - SW2 f0/1", "SW1 f0/24 - SW2 f0/24", "SW1 g0/1 - R1 g0/0"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" }, PC2 = { ip = "192.168.20.10", gateway = "192.168.20.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "management", "trunk_r1"]
+SW2 = ["name_sw2", "vlans", "guest_port", "trunk_24"]
+R1 = ["name_r1", "interface g0/0\n no shutdown\ninterface g0/0.10\n encapsulation dot1q 10\n ip address 192.168.10.1 255.255.255.0"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Create VLAN 10, called Staff, and VLAN 20, called Guests."
+answer = '''
+enable
+configure terminal
+vlan 10
+name Staff
+vlan 20
+name Guests
+end
+'''
+config = ["SW1 | vlan 10 | name Staff", "SW1 | vlan 20 | name Guests"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Put PC1's port, f0/1, in the Staff VLAN. It should never become a trunk."
+answer = '''
+configure terminal
+interface f0/1
+switchport mode access
+switchport access vlan 10
+end
+'''
+config = ["SW1 | interface FastEthernet0/1 | switchport mode access", "SW1 | interface FastEthernet0/1 | switchport access vlan 10"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Make f0/24 a trunk to SW2, with native VLAN 999. Only VLANs 10, 20 and 99 should cross it."
+answer = '''
+configure terminal
+interface f0/24
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 10,20,99
+end
+'''
+config = ["SW1 | interface FastEthernet0/24 | switchport mode trunk", "SW1 | interface FastEthernet0/24 | switchport trunk native vlan 999", "SW1 | interface FastEthernet0/24 | switchport trunk allowed vlan 10,20,99"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Give the Guests VLAN a gateway at 192.168.20.1/24, on the subinterface g0/0.20."
+answer = '''
+enable
+configure terminal
+interface g0/0.20
+encapsulation dot1q 20
+ip address 192.168.20.1 255.255.255.0
+end
+'''
+config = ["R1 | interface GigabitEthernet0/0.20 | encapsulation dot1q 20", "R1 | interface GigabitEthernet0/0.20 | ip address 192.168.20.1 255.255.255.0"]
+
+[[labs]]
+id = "exam-spanning-tree"
+consoles = ["SW1", "SW2"]
+devices = { SW1 = "switch", SW2 = "switch", PC1 = "host" }
+cables = ["SW1 f0/23 - SW2 f0/23", "SW1 f0/24 - SW2 f0/24", "PC1 - SW1 f0/1"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "staff_port", "spanning-tree mode rapid-pvst\ninterface range f0/23 - 24\n switchport mode trunk\n switchport trunk native vlan 999\n switchport trunk allowed vlan 10,20,99"]
+SW2 = ["name_sw2", "vlans", "spanning-tree mode rapid-pvst\nspanning-tree vlan 10 priority 24576\ninterface range f0/23 - 24\n switchport mode trunk\n switchport trunk native vlan 999\n switchport trunk allowed vlan 10,20,99\n channel-group 1 mode passive"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Make SW1 the root for VLAN 10, instead of SW2."
+answer = '''
+enable
+configure terminal
+spanning-tree vlan 10 priority 4096
+end
+'''
+state = ["SW1 | show spanning-tree vlan 10 | This bridge is the root"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Let PC1's port, f0/1, start forwarding straight away, but turn itself off if someone plugs in a switch."
+answer = '''
+configure terminal
+interface f0/1
+spanning-tree portfast
+spanning-tree bpduguard enable
+end
+'''
+config = ["SW1 | interface FastEthernet0/1 | ~^spanning-tree portfast", "SW1 | interface FastEthernet0/1 | spanning-tree bpduguard enable"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Bundle f0/23 and f0/24 in group 1 with LACP. SW2's end only answers, so SW1 has to start."
+answer = '''
+configure terminal
+interface range f0/23 - 24
+channel-group 1 mode active
+end
+'''
+state = ['SW1 | show etherchannel summary | Po1\(SU\)[\s\S]*Fa0/23\(P\)[\s\S]*Fa0/24\(P\)']
+
+[[labs]]
+id = "exam-static-routes"
+consoles = ["R1", "R2"]
+devices = { R1 = "router", R2 = "router", R3 = "router", SW1 = "switch", PC1 = "host", SRV1 = "host" }
+cables = ["PC1 - SW1 f0/1", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R1 g0/2 - R3 g0/0", "R3 g0/1 - R2 g0/3", "R2 g0/0 - SRV1"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" }, SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "staff_port", "trunk_r1"]
+R1 = ["r1", "r1_vlans", "r1_to_r3"]
+R2 = ["r2", "r2_to_r3"]
+R3 = ["r3"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Send everything without a better match to R2, at 10.0.12.2."
+answer = '''
+enable
+configure terminal
+ip route 0.0.0.0 0.0.0.0 10.0.12.2
+end
+'''
+config = ["R1 | | ip route 0.0.0.0 0.0.0.0 10.0.12.2"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Add a backup for that through R3, at 10.0.13.2, with an administrative distance of 200."
+answer = '''
+configure terminal
+ip route 0.0.0.0 0.0.0.0 10.0.13.2 200
+end
+'''
+config = ["R1 | | ip route 0.0.0.0 0.0.0.0 10.0.13.2 200"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Add a route back to PC1's network, 192.168.10.0/24, through R1 at 10.0.12.1."
+answer = '''
+enable
+configure terminal
+ip route 192.168.10.0 255.255.255.0 10.0.12.1
+end
+'''
+config = ["R2 | | ip route 192.168.10.0 255.255.255.0 10.0.12.1"]
+
+[[labs]]
+id = "exam-ospf"
+consoles = ["R1", "R2"]
+devices = { R1 = "router", R2 = "router", SW1 = "switch", PC1 = "host", SRV1 = "host" }
+cables = ["PC1 - SW1 f0/1", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" }, SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "staff_port", "trunk_r1"]
+R1 = ["r1", "r1_vlans", "router ospf 1\n router-id 1.1.1.1\n network 10.0.12.0 0.0.0.3 area 0\n network 192.168.10.0 0.0.0.255 area 0\n passive-interface g0/0.10\n passive-interface g0/1"]
+R2 = ["r2", "router ospf 1\n router-id 2.2.2.2\n network 10.0.12.0 0.0.0.3 area 1\n network 192.168.30.0 0.0.0.255 area 0\n passive-interface g0/0"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Fix the fault on this side."
+answer = '''
+enable
+configure terminal
+router ospf 1
+no passive-interface g0/1
+end
+'''
+state = ['R1 | show ip ospf interface g0/1 | ^(?![\s\S]*Passive)[\s\S]*Neighbor Count']
+
+[[labs.tasks]]
+on = "R2"
+text = "Fix the fault on this side."
+answer = '''
+enable
+configure terminal
+router ospf 1
+no network 10.0.12.0 0.0.0.3 area 1
+network 10.0.12.0 0.0.0.3 area 0
+end
+'''
+state = ['R2 | show ip ospf interface brief | Gi0/1 +\d+ +0 ']
+
+[[labs.tasks]]
+on = "R1"
+text = "Make sure R1 has learned the way to 192.168.30.0/24 from OSPF."
+answer = "show ip route ospf"
+state = ['R1 | show ip route ospf | 192\.168\.30\.0/24']
+
+[[labs]]
+id = "exam-dhcp-dns-nat"
+consoles = ["R1", "R2", "PC1"]
+devices = { PC1 = "host", R1 = "router", R2 = "router", SW1 = "switch", SRV1 = "host", ISP = "router" }
+cables = ["PC1 - SW1 f0/1", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1", "R2 g0/2 - ISP g0/0"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1", dns = "192.168.30.10" }, SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1" } }
+records = { "www.example.com" = "198.51.100.80" }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "staff_port", "trunk_r1"]
+R1 = ["r1", "r1_vlans", "r1_ospf"]
+R2 = ["r2", "r2_ospf", "interface g0/2\n description Internet\n ip address 203.0.113.2 255.255.255.252\n no shutdown\nip route 0.0.0.0 0.0.0.0 203.0.113.1"]
+ISP = ["isp"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Pass DHCP requests from the guests, on g0/0.20, to SRV1."
+answer = '''
+enable
+configure terminal
+interface g0/0.20
+ip helper-address 192.168.30.10
+end
+'''
+config = ["R1 | interface GigabitEthernet0/0.20 | ip helper-address 192.168.30.10"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Mark the two sides for NAT. G0/2 goes to the internet, and g0/1 goes to R1."
+answer = '''
+enable
+configure terminal
+interface g0/2
+ip nat outside
+interface g0/1
+ip nat inside
+end
+'''
+config = ["R2 | interface GigabitEthernet0/2 | ip nat outside", "R2 | interface GigabitEthernet0/1 | ip nat inside"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Make a standard access list called NAT-CLIENTS that permits 192.168.10.0/24 and 192.168.20.0/24."
+answer = '''
+configure terminal
+ip access-list standard NAT-CLIENTS
+permit 192.168.10.0 0.0.0.255
+permit 192.168.20.0 0.0.0.255
+end
+'''
+state = ['R2 | show access-lists NAT-CLIENTS | permit 192\.168\.10\.0, wildcard bits 0\.0\.0\.255', 'R2 | show access-lists NAT-CLIENTS | permit 192\.168\.20\.0, wildcard bits 0\.0\.0\.255']
+
+[[labs.tasks]]
+on = "R2"
+text = "Let everyone on that list share the address on g0/2."
+answer = '''
+configure terminal
+ip nat inside source list NAT-CLIENTS interface g0/2 overload
+end
+'''
+config = ["R2 | | ip nat inside source list NAT-CLIENTS interface GigabitEthernet0/2 overload"]
+
+[[labs]]
+id = "exam-acls"
+consoles = ["R1", "SW2", "PC2"]
+devices = { PC2 = "host", R1 = "router", SW2 = "switch", SW1 = "switch", PC1 = "host", R2 = "router", SRV1 = "host" }
+cables = ["PC1 - SW1 f0/1", "PC2 - SW2 f0/1", "SW2 f0/24 - SW1 f0/24", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" }, PC2 = { ip = "192.168.20.10", gateway = "192.168.20.1" }, SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "staff_port", "trunk_24", "trunk_r1"]
+SW2 = ["name_sw2", "vlans", "guest_port", "trunk_24"]
+R1 = ["r1", "r1_vlans", "r1_ospf"]
+R2 = ["r2", "r2_ospf"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Make an extended access list called GUESTS-IN. Block all IP traffic from guests to staff, then allow everything else."
+answer = '''
+enable
+configure terminal
+ip access-list extended GUESTS-IN
+deny ip 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255
+permit ip any any
+end
+'''
+state = ['R1 | show access-lists GUESTS-IN | ^(?:(?!permit)[\s\S])*deny ip (192\.168\.20\.0 0\.0\.0\.255|any) 192\.168\.10\.0 0\.0\.0\.255[\s\S]*permit ip (any|192\.168\.20\.0 0\.0\.0\.255) any']
+
+[[labs.tasks]]
+on = "R1"
+text = "Check guest traffic with it as the traffic arrives on g0/0.20."
+answer = '''
+configure terminal
+interface g0/0.20
+ip access-group GUESTS-IN in
+end
+'''
+config = ["R1 | interface GigabitEthernet0/0.20 | ip access-group GUESTS-IN in"]
+
+[[labs.tasks]]
+on = "SW2"
+text = "Turn on port security on PC2's port, f0/1. Allow two devices, and remember the addresses it learns. Drop and log any others, but keep the port up."
+answer = '''
+enable
+configure terminal
+interface f0/1
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation restrict
+end
+'''
+config = ["SW2 | interface FastEthernet0/1 | switchport port-security maximum 2", "SW2 | interface FastEthernet0/1 | switchport port-security mac-address sticky"]
+state = ['SW2 | show port-security interface f0/1 | Port Security +: Enabled[\s\S]*Violation Mode +: Restrict']
+
+[[labs]]
+id = "exam-wireless-ports"
+consoles = ["SW1"]
+devices = { SW1 = "switch", WLC = "switch", AP1 = "host", AP2 = "host" }
+cables = ["AP1 - SW1 f0/5", "AP2 - SW1 f0/6", "WLC f0/1 - SW1 f0/21", "WLC f0/2 - SW1 f0/22"]
+hosts = { AP1 = { ip = "192.168.99.30", gateway = "192.168.99.1" }, AP2 = { ip = "192.168.99.31", gateway = "192.168.99.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans"]
+WLC = ["vlans", "wlc"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "AP1 and AP2 get everything from the controller. Set up their ports, f0/5 and f0/6, in the Management VLAN, 99."
+answer = '''
+enable
+configure terminal
+interface range f0/5 - 6
+switchport mode access
+switchport access vlan 99
+end
+'''
+config = ["SW1 | interface FastEthernet0/5 | switchport mode access", "SW1 | interface FastEthernet0/5 | switchport access vlan 99", "SW1 | interface FastEthernet0/6 | switchport mode access", "SW1 | interface FastEthernet0/6 | switchport access vlan 99"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Make the controller's ports, f0/21 and f0/22, trunks for VLANs 10, 20 and 99 only. The controller's native VLAN is 999."
+answer = '''
+enable
+configure terminal
+interface range f0/21 - 22
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 10,20,99
+end
+'''
+config = ["SW1 | interface FastEthernet0/21 | switchport mode trunk", "SW1 | interface FastEthernet0/21 | switchport trunk native vlan 999", "SW1 | interface FastEthernet0/21 | switchport trunk allowed vlan 10,20,99", "SW1 | interface FastEthernet0/22 | switchport mode trunk", "SW1 | interface FastEthernet0/22 | switchport trunk native vlan 999", "SW1 | interface FastEthernet0/22 | switchport trunk allowed vlan 10,20,99"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Bundle those two ports as port-channel 1. The controller doesn't use LACP."
+answer = '''
+enable
+configure terminal
+interface range f0/21 - 22
+channel-group 1 mode on
+end
+'''
+config = ["SW1 | interface FastEthernet0/21 | channel-group 1 mode on", "SW1 | interface FastEthernet0/22 | channel-group 1 mode on"]
+
+[[labs]]
+id = "exam-virtual-machines"
+consoles = ["SW1"]
+devices = { SW1 = "switch", HV1 = "switch", VM1 = "host", VM2 = "host", R1 = "router" }
+cables = ["SW1 g0/1 - R1 g0/0", "SW1 f0/17 - HV1 f0/23", "SW1 f0/18 - HV1 f0/24", "VM1 - HV1 f0/1", "VM2 - HV1 f0/2"]
+hosts = { VM1 = { ip = "192.168.10.50", gateway = "192.168.10.1" }, VM2 = { ip = "192.168.20.50", gateway = "192.168.20.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "trunk_r1", "interface range f0/17 - 18\n switchport mode access\n switchport access vlan 10"]
+HV1 = ["vlans", "virtual_switch"]
+R1 = ["r1", "r1_vlans"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "HV1 runs virtual machines in VLANs 10 and 20. Make f0/17 and f0/18 trunks for those two VLANs only, with native VLAN 999."
+answer = '''
+enable
+configure terminal
+interface range f0/17 - 18
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 10,20
+end
+'''
+config = ["SW1 | interface FastEthernet0/17 | switchport mode trunk", "SW1 | interface FastEthernet0/17 | switchport trunk native vlan 999", "SW1 | interface FastEthernet0/17 | switchport trunk allowed vlan 10,20", "SW1 | interface FastEthernet0/18 | switchport mode trunk", "SW1 | interface FastEthernet0/18 | switchport trunk native vlan 999", "SW1 | interface FastEthernet0/18 | switchport trunk allowed vlan 10,20"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "Use both links at once as port-channel 3. HV1 is set to LACP active."
+answer = '''
+enable
+configure terminal
+interface range f0/17 - 18
+channel-group 3 mode active
+end
+'''
+state = ['SW1 | show etherchannel summary | Po3\(SU\) +LACP +Fa0/17\(P\) +Fa0/18\(P\)']
+
+[[labs]]
+id = "exam-security"
+consoles = ["R1"]
+devices = { R1 = "router", SW1 = "switch" }
+cables = ["SW1 g0/1 - R1 g0/0"]
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "trunk_r1"]
+R1 = ["r1", "r1_vlans", "ip domain name lab.local\ncrypto key generate rsa modulus 2048\nip ssh version 2\nline vty 0 15\n transport input telnet ssh"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Make the router refuse passwords shorter than 10 characters."
+answer = '''
+enable
+configure terminal
+security passwords min-length 10
+end
+'''
+config = ["R1 | | security passwords min-length 10"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Add a user called ops with privilege level 15 and a password stored as a hash."
+answer = '''
+enable
+configure terminal
+username ops privilege 15 secret MadeUp-For-Test
+end
+'''
+config = ["R1 | | ~^username ops privilege 15 secret "]
+
+[[labs.tasks]]
+on = "R1"
+text = "On the vty lines, use the local users, and don't allow Telnet."
+answer = '''
+enable
+configure terminal
+line vty 0 15
+login local
+transport input ssh
+end
+'''
+state = ['R1 | show running-config | line vty[\s\S]*login local', 'R1 | show running-config | line vty[\s\S]*transport input ssh', 'R1 | show running-config | ^(?![\s\S]*transport input telnet)']
+
+[[labs.tasks]]
+on = "R1"
+text = "Turn off the web server that doesn't encrypt anything."
+answer = '''
+enable
+configure terminal
+no ip http server
+end
+'''
+config = ["R1 | | no ip http server"]
+
+[[labs]]
+id = "exam-monitoring"
+consoles = ["R1", "R2"]
+devices = { R1 = "router", R2 = "router", SRV1 = "host" }
+cables = ["R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1"]
+hosts = { SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1", ntp = 1 } }
+
+[labs.setup]
+R1 = ["r1", "r1_static"]
+R2 = ["r2"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Send log messages to SRV1 (192.168.30.10). Send only warnings and anything more serious."
+answer = '''
+enable
+configure terminal
+logging host 192.168.30.10
+logging trap warnings
+end
+'''
+config = ["R1 | | logging host 192.168.30.10", "R1 | | logging trap warnings"]
+
+[[labs.tasks]]
+on = "R1"
+text = "Let monitoring software read this router's SNMP data, but not change anything. Use version 2c, with the community string LabReadOnly."
+answer = '''
+enable
+configure terminal
+snmp-server community LabReadOnly ro
+end
+'''
+config = ["R1 | | ~^snmp-server community LabReadOnly RO"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Send SNMP version 2c traps to SRV1, with the community string LabReadOnly."
+answer = '''
+enable
+configure terminal
+snmp-server enable traps
+snmp-server host 192.168.30.10 version 2c LabReadOnly
+end
+'''
+config = ["R2 | | snmp-server enable traps", 'R2 | | ~^snmp-server host 192\.168\.30\.10 (traps )?version 2c LabReadOnly$']
+
+[[labs]]
+id = "exam-ansible"
+consoles = ["CTRL"]
+devices = { CTRL = "host", SW1 = "switch", SW2 = "switch" }
+cables = ["CTRL - SW1 f0/15", "SW1 f0/24 - SW2 f0/24"]
+hosts = { CTRL = { ip = "192.168.99.60", gateway = "192.168.99.1", linux = true } }
+
+[labs.files.CTRL]
+"hosts.ini" = '''
+[access]
+SW1 ansible_host=192.168.99.11
+SW2 ansible_host=192.168.99.12
+
+[access:vars]
+ansible_network_os=cisco.ios.ios
+ansible_connection=ansible.netcommon.network_cli
+ansible_user=automation
+'''
+"cameras.yml" = '''
+---
+- name: Add the camera VLAN
+  hosts: access
+  gather_facts: false
+  tasks:
+    - name: VLAN 40 is called Cameras
+      cisco.ios.ios_config:
+        parents: vlan 40
+        lines:
+          - name Cameras
+'''
+"syslog.yml" = '''
+---
+- name: Send logs to the log server
+  hosts: access
+  gather_facts: false
+  tasks:
+    - name: The log server is set
+      cisco.ios.ios_config:
+        lines:
+          - logging host 192.168.30.10
+'''
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "trunk_24", "control_port", "ssh_sw1"]
+SW2 = ["name_sw2", "vlans", "trunk_24", "ssh_sw2"]
+
+[[labs.tasks]]
+on = "CTRL"
+text = "The files are in this folder. Use the right playbook to add the camera VLAN, 40, to both switches."
+answer = '''
+ls
+cat cameras.yml
+ansible-playbook -i hosts.ini cameras.yml
+'''
+config = ["SW1 | vlan 40 | name Cameras", "SW2 | vlan 40 | name Cameras"]
+
+[[labs.tasks]]
+on = "CTRL"
+text = "Use the other playbook to make both switches send their logs to 192.168.30.10."
+answer = '''
+ansible-playbook -i hosts.ini syslog.yml
+'''
+config = ["SW1 | | logging host 192.168.30.10", "SW2 | | logging host 192.168.30.10"]
+
+[[labs]]
+id = "exam-troubleshooting"
+consoles = ["PC1", "SW1", "R1", "R2"]
+devices = { PC1 = "host", SW1 = "switch", R1 = "router", R2 = "router", SRV1 = "host" }
+cables = ["PC1 - SW1 f0/1", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1"]
+hosts = { PC1 = { ip = "192.168.10.10", gateway = "192.168.10.1" }, SRV1 = { ip = "192.168.30.10", gateway = "192.168.30.1" } }
+
+[labs.setup]
+SW1 = ["name_sw1", "vlans", "trunk_r1", "interface f0/1\n switchport mode access\n switchport access vlan 20"]
+R1 = ["r1", "r1_vlans", "ip route 192.168.30.0 255.255.255.0 10.0.12.2\ninterface g0/0.10\n ip address 192.168.10.2 255.255.255.0"]
+R2 = ["r2", "r2_static", "interface g0/0\n shutdown"]
+
+[[labs.tasks]]
+on = "SW1"
+text = "PC1 (192.168.10.10) is in the Staff VLAN, 10. Correct its port, f0/1."
+answer = '''
+enable
+show vlan brief
+configure terminal
+interface f0/1
+switchport access vlan 10
+end
+'''
+config = ["SW1 | interface FastEthernet0/1 | switchport access vlan 10", "SW1 | interface FastEthernet0/1 | !shutdown"]
+
+[[labs.tasks]]
+on = "R1"
+text = "PC1's gateway is 192.168.10.1/24. Correct R1's side of that network."
+answer = '''
+enable
+show ip interface brief
+configure terminal
+interface g0/0.10
+ip address 192.168.10.1 255.255.255.0
+end
+'''
+config = ["R1 | interface GigabitEthernet0/0.10 | ip address 192.168.10.1 255.255.255.0"]
+
+[[labs.tasks]]
+on = "R2"
+text = "Get R2's connection to the servers working."
+answer = '''
+enable
+show ip interface brief
+configure terminal
+interface g0/0
+no shutdown
+end
+'''
+config = ["R2 | interface GigabitEthernet0/0 | !shutdown", "R2 | interface GigabitEthernet0/0 | ip address 192.168.30.1 255.255.255.0"]

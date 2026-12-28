@@ -1,6 +1,6 @@
 +++
 title = 'Getting Started with mise on macOS'
-description = 'A beginner-friendly guide to using mise, and the ways I use it to manage environments, and project tasks on macOS.'
+description = "Install mise on macOS, pin the tools each project needs, set up Python with uv, and run your project's tasks."
 date = '2026-04-13T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Programming']
 tags = ['Tools', 'Terminal', 'Python', 'mise']
 
 [extra]
+search_title = "Install mise on macOS with Homebrew and set it up"
 keycap = 'mise'
 author = 'Aito Nakajima'
 +++
@@ -29,7 +30,7 @@ This is a beginner-friendly walkthrough of what worked for me on macOS.
 In this post, I separate it into two parts:
 
 - how I use `mise` in this repository,
-- how I use it for Python (`uv`) and how it replaced parts of my old `pyenv`/`tox` flow.
+- how I use it for Python (`uv`) and how it replaced parts of [my old `pyenv`/`tox` flow](@/blog/2025/python_virtualenv.md).
 
 I also use `mise` for general CLI tool management, not just Python. A real example from my setup:
 

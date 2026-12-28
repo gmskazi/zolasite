@@ -1,6 +1,8 @@
 ---
 title: "Guides"
-description: "Guides, notes, and tutorials across terminal workflows, tooling, and developer productivity."
+description: "Step-by-step guides to terminal tools, Mac apps, Git, Python and Cisco networking, with free CCNA labs and tests."
+extra:
+  search_title: "Guides to the terminal, Mac, Python and networking"
 sort_by: "date"
 template: "section.html"
 ---

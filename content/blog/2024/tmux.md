@@ -1,6 +1,6 @@
 +++
 title = 'Optimizing your workflow with tmux.'
-description = "Sessions, panes and my full tmux config, explained line by line."
+description = "My full tmux config explained line by line, with sessions, panes, plugins, and how to start tmux with your terminal."
 date = '2024-09-20T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux']
 tags = ['Tools', 'Terminal']
 
 [extra]
+search_title = "My tmux config explained line by line"
 keycap = 'tmux'
 author = 'Aito Nakajima'
 
@@ -417,6 +418,8 @@ Happy tmux-ing!
 ---
 
 ## Links
+
+My tmux shortcuts are also in [the cheatsheet](@/blog/2025/cheatsheet.md#tmux). I now use [Rex for panes and tabs](@/blog/2026/rex.md) instead of tmux.
 
 **Checkout the [Git repository](https://github.com/tmux/tmux) for Tmux.**
 

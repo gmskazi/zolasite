@@ -1,6 +1,8 @@
 base_url = "https://nakatechlabs.com"
 title = "NakaTechLabs"
-description = "Personal knowledge base for guides, notes, and tutorials."
+description = "Guides and shortcuts for the terminal, Mac apps, Git, Python and Cisco networking, with free CCNA labs and a practice exam."
+generate_feeds = true
+feed_limit = 40
 compile_sass = true
 build_search_index = true
 
@@ -17,11 +19,16 @@ theme = "tokyo-night"
 [extra]
 author = "Aito Nakajima"
 copyright = "NakaTechLabs"
+# The picture shown when someone shares a link. 1200 by 630 pixels.
+share_image = "/images/share.png"
+share_image_alt = "NakaTechLabs, spelled out in keycaps"
 main_nav = [
     { name = "Guides", url = "/blog/" },
     { name = "Cheatsheet", url = "/blog/2025/cheatsheet/" },
     { name = "Topics", url = "/categories/" },
 ]
+# Linked in the footer and named as the author's business in the structured data.
+business = { name = "Made Easy IT", url = "https://madeeasyit.com.au/" }
 social_links = [
     { name = "GitHub", url = "https://www.github.com/gmskazi" },
 ]

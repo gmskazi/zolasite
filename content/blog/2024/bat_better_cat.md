@@ -1,6 +1,6 @@
 +++
 title = "Bat - A better 'cat'?"
-description = "Prints files with syntax highlighting, line numbers, paging and Git changes."
+description = "How to install and use bat, a replacement for cat with syntax highlighting, line numbers, paging and Git changes."
 date = '2024-09-15'
 draft = false
 in_search_index = true
@@ -10,8 +10,9 @@ categories = ['Mac', 'Linux']
 tags = ['Terminal', 'Tools', 'Bash']
 
 [extra]
+search_title = "bat vs cat - Install and use bat on Mac and Linux"
 keycap = 'bat'
-image = '/images/bat.gif'
+image = '/images/bat.webp'
 author = 'Aito Nakajima'
 +++
 
@@ -124,6 +125,8 @@ For most Linux distributions, you can install `bat` via the package manager:
 sudo apt install bat
 ```
 
+On Debian and Ubuntu, the command is called `batcat`, because another package already uses the name `bat`.
+
 ### On macOS
 
 If you're using Homebrew, the installation is just as simple:
@@ -182,5 +185,7 @@ man bat
 ---
 
 ## Links
+
+If you like `bat`, try [eza in place of `ls`](@/blog/2024/eza_better_ls.md) and [zoxide in place of `cd`](@/blog/2024/zoxide_better_cd.md).
 
 **Checkout the [Git repository](https://github.com/sharkdp/bat) for Bat.**
