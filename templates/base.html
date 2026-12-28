@@ -18,7 +18,8 @@
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&family=Schibsted+Grotesk:wght@400..900&display=block"
       rel="stylesheet" />
-    <link rel="stylesheet" href="/main.css" />
+    {# Browsers keep these files for hours, so each link changes when its file does. #}
+    <link rel="stylesheet" href="{{ get_url(path='main.css', cachebust=true) | replace(from=config.base_url, to='') | safe }}" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -29,12 +30,11 @@
     </main>
     {% include "partials/footer.html" %}
 
-    <script src="/js/keycaps.js"></script>
-    <script src="/js/keyboard.js"></script>
-    <script src="/js/post.js"></script>
-    <script src="/js/copy-code.js"></script>
-    <script src="/elasticlunr.min.js"></script>
-    <script src="/search_index.en.js"></script>
-    <script src="/js/search.js"></script>
+    {% for script in [
+      "js/keycaps.js", "js/keyboard.js", "js/post.js", "js/copy-code.js",
+      "elasticlunr.min.js", "search_index.en.js", "js/search.js"
+    ] %}
+      <script src="{{ get_url(path=script, cachebust=true) | replace(from=config.base_url, to='') | safe }}"></script>
+    {% endfor %}
   </body>
 </html>

@@ -115,6 +115,9 @@ zola build
 
 This site is deployed to Cloudflare Pages. The `main` branch is configured to automatically deploy on push.
 
+Browsers keep stylesheets and scripts for up to four hours. `templates/base.html` links to them with `cachebust=true`, so
+a changed file gets a new address and visitors see it straight away. Do the same for any new stylesheet or script.
+
 ## Security
 
 - Secret scanning is part of local and CI checks via `mise run scan:secrets`
