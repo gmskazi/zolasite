@@ -49,7 +49,8 @@ shortcut there and nowhere else. The comment at the top explains each field.
 
 The build stops if a keyboard names a shortcut or a key that isn't in these files.
 
-Phones have no room for the keyboard, so the home page lists every shortcut in the app's `groups` instead.
+Phones open on the guides instead of the keyboard. Their Shortcuts tab, at `/#shortcuts`, lists every shortcut in the
+app's `groups`. The guides on the home page and the Guides page share `templates/partials/guide_list.html`.
 `static/js/shortcuts.js` reads the data for the home page and the phone search. A link such as `/#app=rex&group=Panes`
 opens one app and group on a phone.
 

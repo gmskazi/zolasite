@@ -1,5 +1,5 @@
 // Runs the home page: the big keyboard, the shortcut search and the visitor's own sheet. On phones, a list
-// takes their place. templates/index.html draws the parts that never change.
+// takes their place, behind the guides. templates/index.html draws the parts that never change.
 (function () {
   const bench = document.querySelector(".bench");
   if (!bench) return;
@@ -544,7 +544,30 @@
     });
   }
 
+  // Phones: the guides or the shortcuts, whichever the address asks for.
+  const viewTabs = Array.from(document.querySelectorAll("[data-view-tab]"));
+  function showView() {
+    window.chooseView();
+    viewTabs.forEach(function (tab) {
+      if (tab.dataset.viewTab === document.documentElement.dataset.view) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
+    render();
+  }
+
   // Events
+
+  // Switching doesn't load the page again, and Back returns to the other one.
+  viewTabs.forEach(function (tab) {
+    tab.addEventListener("click", function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      const url = tab.getAttribute("href");
+      if (window.location.pathname + window.location.hash !== url) window.history.pushState(null, "", url);
+      showView();
+      window.scrollTo(0, 0);
+    });
+  });
 
   appButtons.forEach(function (button, index) {
     button.addEventListener("click", function () {
@@ -589,10 +612,10 @@
   );
 
   window.addEventListener("hashchange", function () {
-    if (!openLink()) return;
-    clearSearch();
-    render();
-    if (phone.query.matches) backToTop();
+    const isLink = openLink();
+    if (isLink) clearSearch();
+    showView();
+    if (isLink && phone.query.matches) backToTop();
   });
 
   // Phones search from the bottom bar, so the header's search doesn't carry over.
@@ -602,5 +625,5 @@
   });
 
   if (!openLink()) openApp(apps[0]);
-  render();
+  showView();
 })();

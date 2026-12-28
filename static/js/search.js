@@ -150,6 +150,12 @@
       else openSearch();
     });
   });
+  // On the home page the other tabs don't leave the page, so they close it as well.
+  document.querySelectorAll(".tab-bar a").forEach((tab) => {
+    tab.addEventListener("click", function () {
+      if (modal.classList.contains("is-open")) closeSearch();
+    });
+  });
   phone.addEventListener("change", function () {
     if (modal.classList.contains("is-open")) closeSearch();
   });

@@ -131,8 +131,12 @@ app in `data/shortcuts.toml`.
 
 ### Bottom bar
 
-The menu on phones, drawn by `templates/partials/tab_bar.html`. It has four tabs: Shortcuts, Guides, Labs and Search. The
+The menu on phones, drawn by `templates/partials/tab_bar.html`. It has four tabs: Guides, Shortcuts, Labs and Search. The
 current one is a raised `--key` key on `--case`, and it moves to Search while the search is open.
+
+Phones open on the guides, at the same address as the workbench. Guides and Shortcuts are both in the home page, and the
+tabs switch between them without loading it again: `/` is the guides and `/#shortcuts` is the shortcuts. Never redirect
+phones to another page instead, because search engines read the phone version of the home page.
 
 In a guide, the reading bar takes its place. It shows the section you're in and how many there are, with Back on its left
 and the previous and next section on its right. Pressing the section opens "On this page" above the bar, over a dimmed
@@ -146,7 +150,7 @@ What phones use in place of the keyboard, the side column and the post keycaps.
   The chosen one is `--mod`, a `--key` key for the second row on the home page, or `--lit` for an app. The rows stay at the top as you scroll.
 - `.list-row` is a line you can tap from edge to edge, at least 52px tall: a shortcut with its keycaps, a guide or a lab.
 - `.big-key` is a wide key for the one thing to do next, such as "Carry on reading" or the full practice exam.
-- On the home page, tapping a shortcut pins it. Pinned ones have `--lit` keycaps and get their own chip.
+- On the Shortcuts tab, tapping a shortcut pins it. Pinned ones have `--lit` keycaps and get their own chip.
 
 ### Small keyboard
 
@@ -268,7 +272,7 @@ The search field sits in the header on every page, in the same place, except on 
 | 1400px and below | The side column narrows to 208px, so actions still fit on the keys. |
 | 1260px and below | Keys lose their printed actions. Apps move above the keyboard, and guides move below the panels. Guides become one column of text and code. |
 | 960px and below | No side column. "On this page" sits above the post and starts closed, and topics and tags follow the list. Search gets its own row. |
-| 820px and below | The phone layout: the bottom bar replaces the menu, the keyboard becomes a list of every shortcut, guides are one line each, tables become lists, and labs fill the screen. |
+| 820px and below | The phone layout: the bottom bar replaces the menu, the home page opens on the guides, the keyboard becomes a list of every shortcut, guides are one line each, tables become lists, and labs fill the screen. |
 | 620px and below | The small keyboard is hidden. |
 
 `static/js/phone.js` holds the same 820px for scripts, as `phone.query`. Change it in both places. It also measures the

@@ -98,7 +98,7 @@
     {% if page.extra.series %}
       {% set back = get_taxonomy_url(kind="tags", term=page.extra.series) | replace(from=config.base_url, to="") %}
     {% else %}
-      {% set back = "/blog/" %}
+      {% set back = "/" %}
     {% endif %}
     <div class="veil" data-veil hidden></div>
     <nav class="bar reading-bar" aria-label="This guide" data-reading hidden>

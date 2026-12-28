@@ -1,5 +1,5 @@
 {# Expects `page`. Titles are h2, for lists straight under the page title. Set `title_level` to 3 when the
-   list sits under a section heading. #}
+   list sits under a section heading. Set `brief` to leave out what phones don't show. #}
 {% set level = title_level | default(value=2) %}
 {% set page_href = page.permalink | replace(from=config.base_url, to="") %}
 {% if page.extra.keycap %}
@@ -15,10 +15,10 @@
   </span>
   <div>
     <h{{ level }} class="post-row-title"><a href="{{ page_href }}">{{ page.title }}</a></h{{ level }}>
-    {% if page.description %}<p>{{ page.description }}</p>{% endif %}
+    {% if page.description and not brief %}<p>{{ page.description }}</p>{% endif %}
   </div>
   <p class="post-row-meta">
-    <time datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%-d %B %Y") }}</time>
+    {% if not brief %}<time datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%-d %B %Y") }}</time>{% endif %}
     <span>{{ <reading_minutes page={page} /> }} min<span class="post-row-read"> read</span></span>
   </p>
 </article>

@@ -269,7 +269,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "js_exam_sitting",
-      "community": 23,
+      "community": 41,
       "norm_label": "exam-sitting.js"
     },
     {
@@ -289,7 +289,7 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "js_exam_sitting_printof",
-      "community": 23,
+      "community": 41,
       "norm_label": "printof()"
     },
     {
@@ -299,7 +299,7 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "js_exam_sitting_points",
-      "community": 23,
+      "community": 41,
       "norm_label": "points()"
     },
     {
@@ -309,7 +309,7 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "js_exam_sitting_unfinished",
-      "community": 23,
+      "community": 41,
       "norm_label": "unfinished()"
     },
     {
@@ -319,7 +319,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "js_exam_sitting_exam",
-      "community": 23,
+      "community": 41,
       "norm_label": "exam"
     },
     {
@@ -329,7 +329,7 @@
       "source_location": "L63",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_constructor",
-      "community": 23,
+      "community": 41,
       "norm_label": ".constructor()"
     },
     {
@@ -339,7 +339,7 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_at",
-      "community": 23,
+      "community": 41,
       "norm_label": ".at()"
     },
     {
@@ -349,7 +349,7 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_sectionof",
-      "community": 23,
+      "community": 41,
       "norm_label": ".sectionof()"
     },
     {
@@ -359,7 +359,7 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_usual",
-      "community": 23,
+      "community": 41,
       "norm_label": ".usual()"
     },
     {
@@ -369,7 +369,7 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_draw",
-      "community": 23,
+      "community": 41,
       "norm_label": ".draw()"
     },
     {
@@ -379,7 +379,7 @@
       "source_location": "L106",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_start",
-      "community": 23,
+      "community": 41,
       "norm_label": ".start()"
     },
     {
@@ -389,7 +389,7 @@
       "source_location": "L112",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_resume",
-      "community": 23,
+      "community": 41,
       "norm_label": ".resume()"
     },
     {
@@ -399,7 +399,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting",
-      "community": 23,
+      "community": 41,
       "norm_label": "sitting"
     },
     {
@@ -409,7 +409,7 @@
       "source_location": "L118",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_constructor",
-      "community": 23,
+      "community": 41,
       "norm_label": ".constructor()"
     },
     {
@@ -419,7 +419,7 @@
       "source_location": "L125",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_number",
-      "community": 23,
+      "community": 41,
       "norm_label": ".number()"
     },
     {
@@ -429,7 +429,7 @@
       "source_location": "L129",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_total",
-      "community": 23,
+      "community": 41,
       "norm_label": ".total()"
     },
     {
@@ -439,7 +439,7 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_islast",
-      "community": 23,
+      "community": 41,
       "norm_label": ".islast()"
     },
     {
@@ -449,7 +449,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_question",
-      "community": 23,
+      "community": 41,
       "norm_label": ".question()"
     },
     {
@@ -459,7 +459,7 @@
       "source_location": "L142",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_only",
-      "community": 23,
+      "community": 41,
       "norm_label": ".only()"
     },
     {
@@ -469,7 +469,7 @@
       "source_location": "L148",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_left",
-      "community": 23,
+      "community": 41,
       "norm_label": ".left()"
     },
     {
@@ -479,7 +479,7 @@
       "source_location": "L152",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_unfinished",
-      "community": 23,
+      "community": 41,
       "norm_label": ".unfinished()"
     },
     {
@@ -489,7 +489,7 @@
       "source_location": "L156",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_answer",
-      "community": 23,
+      "community": 41,
       "norm_label": ".answer()"
     },
     {
@@ -499,7 +499,7 @@
       "source_location": "L160",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_save",
-      "community": 23,
+      "community": 41,
       "norm_label": ".save()"
     },
     {
@@ -509,7 +509,7 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_finish",
-      "community": 23,
+      "community": 41,
       "norm_label": ".finish()"
     },
     {
@@ -1199,7 +1199,7 @@
       "source_location": "L1384",
       "_origin": "ast",
       "id": "js_ios_shell_stpblock",
-      "community": 13,
+      "community": 2,
       "norm_label": "stpblock()"
     },
     {
@@ -2496,7 +2496,7 @@
       "label": "update()",
       "file_type": "code",
       "source_file": "static/js/search.js",
-      "source_location": "L168",
+      "source_location": "L174",
       "_origin": "ast",
       "id": "js_search_update",
       "community": 3,
@@ -2883,10 +2883,20 @@
       "norm_label": "render()"
     },
     {
+      "label": "showView()",
+      "file_type": "code",
+      "source_file": "static/js/workbench.js",
+      "source_location": "L549",
+      "_origin": "ast",
+      "id": "js_workbench_showview",
+      "community": 8,
+      "norm_label": "showview()"
+    },
+    {
       "label": "choose()",
       "file_type": "code",
       "source_file": "static/js/workbench.js",
-      "source_location": "L562",
+      "source_location": "L585",
       "_origin": "ast",
       "id": "js_workbench_choose",
       "community": 8,
@@ -2896,7 +2906,7 @@
       "label": "focusKey()",
       "file_type": "code",
       "source_file": "static/js/workbench.js",
-      "source_location": "L566",
+      "source_location": "L589",
       "_origin": "ast",
       "id": "js_workbench_focuskey",
       "community": 8,
@@ -3433,6 +3443,66 @@
       "norm_label": "partsof()"
     },
     {
+      "label": "phone-home.test.js",
+      "file_type": "code",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "tests_phone_home_test",
+      "community": 23,
+      "norm_label": "phone-home.test.js"
+    },
+    {
+      "label": "test",
+      "file_type": "code",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "tests_phone_home_test_test",
+      "community": 23,
+      "norm_label": "test"
+    },
+    {
+      "label": "assert",
+      "file_type": "code",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L5",
+      "_origin": "ast",
+      "id": "tests_phone_home_test_assert",
+      "community": 23,
+      "norm_label": "assert"
+    },
+    {
+      "label": "vm",
+      "file_type": "code",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L6",
+      "_origin": "ast",
+      "id": "tests_phone_home_test_vm",
+      "community": 23,
+      "norm_label": "vm"
+    },
+    {
+      "label": "{ page, text }",
+      "file_type": "code",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L7",
+      "_origin": "ast",
+      "id": "tests_phone_home_test_page_text",
+      "community": 23,
+      "norm_label": "{ page, text }"
+    },
+    {
+      "label": "rows()",
+      "file_type": "code",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L13",
+      "_origin": "ast",
+      "id": "tests_phone_home_test_rows",
+      "community": 23,
+      "norm_label": "rows()"
+    },
+    {
       "label": "shortcuts.test.js",
       "file_type": "code",
       "source_file": "tests/shortcuts.test.js",
@@ -3569,7 +3639,7 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "tests_site_page",
-      "community": 11,
+      "community": 23,
       "norm_label": "page()"
     },
     {
@@ -3726,7 +3796,7 @@
       "label": "Chips and rows",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L141",
+      "source_location": "L145",
       "_origin": "ast",
       "id": "design_chips_and_rows",
       "community": 1,
@@ -3736,7 +3806,7 @@
       "label": "Small keyboard",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L151",
+      "source_location": "L155",
       "_origin": "ast",
       "id": "design_small_keyboard",
       "community": 1,
@@ -3746,7 +3816,7 @@
       "label": "Network diagram",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L159",
+      "source_location": "L163",
       "_origin": "ast",
       "id": "design_network_diagram",
       "community": 1,
@@ -3756,7 +3826,7 @@
       "label": "On this page",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L170",
+      "source_location": "L174",
       "_origin": "ast",
       "id": "design_on_this_page",
       "community": 1,
@@ -3766,7 +3836,7 @@
       "label": "Practice test",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L179",
+      "source_location": "L183",
       "_origin": "ast",
       "id": "design_practice_test",
       "community": 1,
@@ -3776,7 +3846,7 @@
       "label": "Practice lab",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L201",
+      "source_location": "L205",
       "_origin": "ast",
       "id": "design_practice_lab",
       "community": 1,
@@ -3786,7 +3856,7 @@
       "label": "Code block",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L228",
+      "source_location": "L232",
       "_origin": "ast",
       "id": "design_code_block",
       "community": 1,
@@ -3796,7 +3866,7 @@
       "label": "Shortcut table",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L234",
+      "source_location": "L238",
       "_origin": "ast",
       "id": "design_shortcut_table",
       "community": 1,
@@ -3806,7 +3876,7 @@
       "label": "Search",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L242",
+      "source_location": "L246",
       "_origin": "ast",
       "id": "design_search",
       "community": 1,
@@ -3816,7 +3886,7 @@
       "label": "Layout",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L253",
+      "source_location": "L257",
       "_origin": "ast",
       "id": "design_layout",
       "community": 1,
@@ -3826,7 +3896,7 @@
       "label": "Guides",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L277",
+      "source_location": "L281",
       "_origin": "ast",
       "id": "design_guides",
       "community": 1,
@@ -3836,7 +3906,7 @@
       "label": "Motion",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L295",
+      "source_location": "L299",
       "_origin": "ast",
       "id": "design_motion",
       "community": 1,
@@ -3846,7 +3916,7 @@
       "label": "Accessibility",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L300",
+      "source_location": "L304",
       "_origin": "ast",
       "id": "design_accessibility",
       "community": 1,
@@ -3856,7 +3926,7 @@
       "label": "Writing",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L309",
+      "source_location": "L313",
       "_origin": "ast",
       "id": "design_writing",
       "community": 1,
@@ -3936,7 +4006,7 @@
       "label": "Post front matter",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L63",
+      "source_location": "L64",
       "_origin": "ast",
       "id": "readme_post_front_matter",
       "community": 4,
@@ -3946,7 +4016,7 @@
       "label": "Search engines and sharing",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L87",
+      "source_location": "L88",
       "_origin": "ast",
       "id": "readme_search_engines_and_sharing",
       "community": 4,
@@ -3956,7 +4026,7 @@
       "label": "Practice labs",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L103",
+      "source_location": "L104",
       "_origin": "ast",
       "id": "readme_practice_labs",
       "community": 4,
@@ -3966,7 +4036,7 @@
       "label": "Practice tests",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L123",
+      "source_location": "L124",
       "_origin": "ast",
       "id": "readme_practice_tests",
       "community": 4,
@@ -3976,7 +4046,7 @@
       "label": "Colours",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L143",
+      "source_location": "L144",
       "_origin": "ast",
       "id": "readme_colours",
       "community": 4,
@@ -3986,7 +4056,7 @@
       "label": "Tooling and Checks (mise)",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L155",
+      "source_location": "L156",
       "_origin": "ast",
       "id": "readme_tooling_and_checks_mise",
       "community": 4,
@@ -3996,7 +4066,7 @@
       "label": "Graphify (OpenCode) via mise",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L183",
+      "source_location": "L184",
       "_origin": "ast",
       "id": "readme_graphify_opencode_via_mise",
       "community": 4,
@@ -4006,7 +4076,7 @@
       "label": "Build",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L200",
+      "source_location": "L201",
       "_origin": "ast",
       "id": "readme_build",
       "community": 4,
@@ -4016,7 +4086,7 @@
       "label": "Deployment",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L206",
+      "source_location": "L207",
       "_origin": "ast",
       "id": "readme_deployment",
       "community": 4,
@@ -4026,7 +4096,7 @@
       "label": "Security",
       "file_type": "document",
       "source_file": "README.md",
-      "source_location": "L217",
+      "source_location": "L218",
       "_origin": "ast",
       "id": "readme_security",
       "community": 4,
@@ -15518,9 +15588,9 @@
       "source_file": "static/js/workbench.js",
       "source_location": "L211",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "js_workbench",
-      "target": "js_workbench_buildappname",
-      "confidence_score": 1.0
+      "target": "js_workbench_buildappname"
     },
     {
       "relation": "contains",
@@ -15816,6 +15886,16 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "static/js/workbench.js",
+      "source_location": "L549",
+      "weight": 1.0,
+      "source": "js_workbench",
+      "target": "js_workbench_showview",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "static/js/workbench.js",
       "source_location": "L84",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -16026,9 +16106,9 @@
       "source_file": "static/js/workbench.js",
       "source_location": "L212",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "js_workbench_buildappname",
-      "target": "js_workbench_build",
-      "confidence_score": 1.0
+      "target": "js_workbench_build"
     },
     {
       "relation": "calls",
@@ -16224,9 +16304,9 @@
       "source_file": "static/js/workbench.js",
       "source_location": "L229",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "js_workbench_buildline",
-      "target": "js_workbench_buildappname",
-      "confidence_score": 1.0
+      "target": "js_workbench_buildappname"
     },
     {
       "relation": "calls",
@@ -16416,14 +16496,25 @@
       "target": "js_workbench_keepfocus"
     },
     {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "static/js/workbench.js",
+      "source_location": "L555",
+      "weight": 1.0,
+      "source": "js_workbench_showview",
+      "target": "js_workbench_render",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "tests/colours.test.js",
       "source_location": "L5",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_assert",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_assert"
     },
     {
       "relation": "contains",
@@ -16431,9 +16522,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L18",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_channels",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_channels"
     },
     {
       "relation": "contains",
@@ -16441,9 +16532,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L30",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_contrast",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_contrast"
     },
     {
       "relation": "contains",
@@ -16451,9 +16542,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L25",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_luminance",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_luminance"
     },
     {
       "relation": "contains",
@@ -16461,9 +16552,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_mix",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_mix"
     },
     {
       "relation": "contains",
@@ -16471,9 +16562,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_read_page_pages_exams",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_read_page_pages_exams"
     },
     {
       "relation": "contains",
@@ -16481,9 +16572,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_scss",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_scss"
     },
     {
       "relation": "contains",
@@ -16491,9 +16582,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L4",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_test",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_test"
     },
     {
       "relation": "contains",
@@ -16501,9 +16592,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_tokensof",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_tokensof"
     },
     {
       "relation": "contains",
@@ -16511,9 +16602,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L8",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_colours_test_tones",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_tones"
     },
     {
       "relation": "imports_from",
@@ -16522,9 +16613,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_site",
-      "confidence_score": 1.0
+      "target": "tests_site"
     },
     {
       "relation": "imports",
@@ -16533,9 +16624,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_site_exams",
-      "confidence_score": 1.0
+      "target": "tests_site_exams"
     },
     {
       "relation": "imports",
@@ -16544,9 +16635,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_site_page",
-      "confidence_score": 1.0
+      "target": "tests_site_page"
     },
     {
       "relation": "imports",
@@ -16555,9 +16646,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_site_pages",
-      "confidence_score": 1.0
+      "target": "tests_site_pages"
     },
     {
       "relation": "imports",
@@ -16566,9 +16657,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test",
-      "target": "tests_site_read",
-      "confidence_score": 1.0
+      "target": "tests_site_read"
     },
     {
       "relation": "calls",
@@ -16577,9 +16668,9 @@
       "source_file": "tests/colours.test.js",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_colours_test_mix",
-      "target": "tests_colours_test_channels",
-      "confidence_score": 1.0
+      "target": "tests_colours_test_channels"
     },
     {
       "relation": "contains",
@@ -17141,6 +17232,89 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L5",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_phone_home_test_assert",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_phone_home_test_page_text",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L13",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_phone_home_test_rows",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_phone_home_test_test",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L6",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_phone_home_test_vm",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_site",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_site_page",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_site_text",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "tests/shortcuts.test.js",
       "source_location": "L11",
       "weight": 1.0,
@@ -17448,9 +17622,9 @@
       "source_file": "DESIGN.md",
       "source_location": "L53",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "design_colour",
-      "target": "design_what_the_five_tones_mean",
-      "confidence_score": 1.0
+      "target": "design_what_the_five_tones_mean"
     },
     {
       "relation": "contains",
@@ -20418,9 +20592,9 @@
       "source_file": "content/blog/2026/ccna_ntp_syslog_snmp.md",
       "source_location": "L198",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "2026_ccna_ntp_syslog_snmp_snmp_watching_the_network",
-      "target": "2026_ccna_ntp_syslog_snmp_set_it_up_198",
-      "confidence_score": 1.0
+      "target": "2026_ccna_ntp_syslog_snmp_set_it_up_198"
     },
     {
       "relation": "contains",
@@ -23501,5 +23675,5 @@
       "weight": 0.9
     }
   ],
-  "built_at_commit": "7521e2caa67d736346d7826ffac84140892fc552"
+  "built_at_commit": "9b87c5efeb7eac8b6a543c0d6b422093181d5575"
 }

@@ -2,7 +2,7 @@
 {% set path = current_path | default(value="") %}
 {% set blog_section = get_section(path="blog/_index.md") %}
 {% set categories = get_taxonomy(kind="categories") %}
-{% set chips = [{ "name": "All", "url": "/blog/" }] %}
+{% set chips = [{ "name": "All", "url": "/" }] %}
 {% set listed = [] %}
 {% for post in blog_section.pages %}
   {% if post.extra.series and post.extra.series not in listed %}
@@ -17,6 +17,6 @@
 {% endfor %}
 <nav class="topic-chips strip" aria-label="Topics">
   {% for chip in chips %}
-    <a class="chip" href="{{ chip.url }}"{% if path == chip.url %} aria-current="page"{% endif %}>{{ chip.name }}</a>
+    <a class="chip" href="{{ chip.url }}"{% if path == chip.url or path == "/blog/" and chip.url == "/" %} aria-current="page"{% endif %}>{{ chip.name }}</a>
   {% endfor %}
 </nav>

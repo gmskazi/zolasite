@@ -12,6 +12,31 @@
   {# static/js/workbench.js lights the keys and fills everything marked data-*. #}
   <script type="application/json" data-shortcuts>[{% for app in shortcuts.apps %}{% if not loop.first %}, {% endif %}{{ <shortcuts_json app={app} keys={app.keyboard} groups={true} /> }}{% endfor %}]</script>
   <h1 class="visually-hidden">{{ section.extra.heading }}</h1>
+  <script>
+    // Phones open on the guides. "/#shortcuts" and links to an app open on the shortcuts. This runs before
+    // the page is drawn, so the wrong one never shows first, and workbench.js runs it again on every switch.
+    (window.chooseView = function () {
+      document.documentElement.dataset.view = /^#(shortcuts$|app=)/.test(location.hash) ? "shortcuts" : "guides";
+    })();
+  </script>
+
+  {# What phones open on: the same list as the Guides page. #}
+  <div class="phone-guides">
+    <div class="shell-main">
+      <div class="page-head">
+        <h2>{{ blog_section.title }}</h2>
+        <p>{{ blog_section.description }}</p>
+      </div>
+      {% set pages = blog_section.pages %}
+      {% set list_title = blog_section.title %}
+      {% set title_level = 3 %}
+      {% set brief = true %}
+      {% include "partials/guide_list.html" %}
+    </div>
+    <div class="side">
+      {% include "partials/tags.html" %}
+    </div>
+  </div>
 
   <div class="bench-apps">
     <h2 id="bench-apps">Apps</h2>
@@ -65,7 +90,7 @@
     </div>
   </div>
 
-  {# Phones get this list in place of the keyboard and the panels. #}
+  {# Phones get this list in place of the keyboard and the panels, from the Shortcuts tab. #}
   <div class="pocket">
     <div class="pocket-groups strip" role="group" aria-label="Kinds of shortcut" data-groups></div>
     <div data-pocket></div>

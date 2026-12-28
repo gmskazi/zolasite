@@ -990,6 +990,7 @@ button.bench-name:hover,
 }
 
 .pocket,
+.phone-guides,
 .topic-chips,
 .post-list .post-series,
 .site-footer .footer-nav,
@@ -1338,7 +1339,7 @@ button.bench-name:hover,
   padding: 40px var(--gutter) 32px;
 }
 
-.page-head h1 {
+.page-head :is(h1, h2) {
   font-size: clamp(38px, 5vw, 64px);
   font-weight: 700;
   line-height: 1.02;
@@ -3146,7 +3147,7 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     display: none;
   }
 
-  // Home: chips for the apps and their groups stay at the top while the list scrolls.
+  // Shortcuts: chips for the apps and their groups stay at the top while the list scrolls.
   .bench {
     background: var(--ground);
   }
@@ -3195,6 +3196,16 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   }
 
 
+  // The guides come first. The Shortcuts tab swaps them for the list.
+  .phone-guides {
+    display: block;
+  }
+
+  [data-view="shortcuts"] .phone-guides,
+  :root:not([data-view="shortcuts"]) :is(.bench-apps, .pocket) {
+    display: none;
+  }
+
   .pocket {
     display: block;
     padding: 0 var(--edge) 12px;
@@ -3213,7 +3224,7 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     padding-block: 16px 18px;
   }
 
-  .page-head h1 {
+  .page-head :is(h1, h2) {
     font-size: 34px;
   }
 

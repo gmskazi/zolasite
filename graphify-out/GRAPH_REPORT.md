@@ -1,16 +1,16 @@
 # Graph Report - zolasite  (2026-12-28)
 
 ## Corpus Check
-- 69 files · ~782,799 words
+- 70 files · ~783,513 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 980 nodes · 1310 edges · 64 communities (62 shown, 2 thin omitted)
+- 987 nodes · 1320 edges · 64 communities (62 shown, 2 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7521e2ca`
+- Built from commit: `9b87c5ef`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -78,8 +78,8 @@
 3. `Session` - 19 edges
 4. `make()` - 17 edges
 5. `parse4()` - 16 edges
-6. `finish()` - 14 edges
-7. `render()` - 14 edges
+6. `render()` - 15 edges
+7. `finish()` - 14 edges
 8. `Essential Tmux features and configuration` - 14 edges
 9. `Drawn by templates/components/diagram.html.` - 14 edges
 10. `Drawn by templates/components/diagram.html.` - 14 edges
@@ -116,7 +116,7 @@ Nodes (23): Accessibility, Bottom bar, Chips and rows, Code block, Colour, Compo
 
 ### Community 2 - "Community 2"
 Cohesion: 0.08
-Nodes (8): Device, maskLen(), Net, parse4(), parse6(), pingIos(), resolve(), vlanList()
+Nodes (9): Device, maskLen(), Net, parse4(), parse6(), pingIos(), resolve(), stpBlock() (+1 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.48
@@ -136,7 +136,7 @@ Nodes (10): assert, full, guide(), LAB, MATCH, NOW, { seeded, Exam }, short() (+
 
 ### Community 8 - "Community 8"
 Cohesion: 0.13
-Nodes (32): say(), backToTop(), build(), buildAppName(), buildButton(), buildHeading(), buildLine(), buildLines() (+24 more)
+Nodes (33): say(), backToTop(), build(), buildAppName(), buildButton(), buildHeading(), buildLine(), buildLines() (+25 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.11
@@ -148,7 +148,7 @@ Nodes (18): 1) Open logs from a directory, 2) Navigate errors first, 3) Search a
 
 ### Community 11 - "Community 11"
 Cohesion: 0.18
-Nodes (12): [apps], assert, onPhones, { page, dataIn, text, Shortcuts }, test, dataIn(), fs, page() (+4 more)
+Nodes (11): [apps], assert, onPhones, { page, dataIn, text, Shortcuts }, test, dataIn(), fs, path (+3 more)
 
 ### Community 12 - "Community 12"
 Cohesion: 0.12
@@ -156,7 +156,7 @@ Nodes (16): Conclusion, Customizable Styles, Git Integration, Installing `bat`, 
 
 ### Community 13 - "Community 13"
 Cohesion: 0.08
-Nodes (20): aclEntry(), add(), clockOf(), expand(), filterLines(), follow(), openAcl(), parts() (+12 more)
+Nodes (19): aclEntry(), add(), clockOf(), expand(), filterLines(), follow(), openAcl(), parts() (+11 more)
 
 ### Community 14 - "Community 14"
 Cohesion: 0.14
@@ -191,8 +191,8 @@ Cohesion: 0.29
 Nodes (6): Conclusion, Example Commands, Getting Started with Eza, Key Features of Eza, So what is Eza?, Why Use Eza Over `ls`?
 
 ### Community 23 - "Community 23"
-Cohesion: 0.10
-Nodes (3): Exam, printOf(), Sitting
+Cohesion: 0.29
+Nodes (5): assert, { page, text }, test, vm, page()
 
 ### Community 24 - "Community 24"
 Cohesion: 0.29
@@ -243,8 +243,8 @@ Cohesion: 0.14
 Nodes (13): Check the client, Drawn by templates/components/diagram.html., Learn this table, Next, Practice lab, Private and special ranges, Put an address on a router, Split a block to fit (+5 more)
 
 ### Community 41 - "Community 41"
-Cohesion: 0.15
-Nodes (27): ask(), begin(), button(), choice(), chooser(), clock(), exhibit(), finish() (+19 more)
+Cohesion: 0.07
+Nodes (30): ask(), begin(), button(), choice(), chooser(), clock(), exhibit(), finish() (+22 more)
 
 ### Community 42 - "Community 42"
 Cohesion: 0.15
@@ -327,7 +327,7 @@ Nodes (7): assert, channels(), mix(), { read, page, pages, exams }, scss, test, 
   templates/partials/sidebar_widgets.html · relation: RELATED_TAXONOMY_NAV
 
 ## Knowledge Gaps
-- **502 isolated node(s):** `extends`, `alpha-value-notation`, `color-function-notation`, `selector-class-pattern`, `import-notation` (+497 more)
+- **506 isolated node(s):** `extends`, `alpha-value-notation`, `color-function-notation`, `selector-class-pattern`, `import-notation` (+501 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -336,15 +336,15 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Template: taxonomy_list.html` and `Partial: sidebar widgets`?**
   _Edge tagged AMBIGUOUS (relation: RELATED_TAXONOMY_NAV) - confidence is low._
-- **Why does `terminal()` connect `Community 41` to `Community 2`, `Community 5`, `Community 13`, `Community 23`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Why does `terminal()` connect `Community 41` to `Community 2`, `Community 5`, `Community 13`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Why does `read()` connect `Community 18` to `Community 41`, `Community 11`, `Community 63`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
 - **Why does `finish()` connect `Community 41` to `Community 18`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Are the 14 inferred relationships involving `make()` (e.g. with `ask()` and `button()`) actually correct?**
   _`make()` has 14 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 5 inferred relationships involving `parse4()` (e.g. with `connect()` and `pingIos()`) actually correct?**
   _`parse4()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `extends`, `alpha-value-notation`, `color-function-notation` to the rest of the system?**
-  _502 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _506 weakly-connected nodes found - possible documentation gaps or missing edges._
