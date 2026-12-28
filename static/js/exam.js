@@ -342,6 +342,13 @@
         });
         left.append(list, make("p", "exam-how", "Cables: " + found.lab.cables.map((cable) => cable.replace(" - ", " to ")).join(", ") + "."));
         read = lab(found, side);
+        // The phone's keyboard leaves room for the terminal and nothing else. phone.js sets data-typing.
+        const settle = function () {
+          if (document.documentElement.hasAttribute("data-typing")) body.scrollTop = body.scrollHeight;
+        };
+        new ResizeObserver(settle).observe(body);
+        // An iPhone scrolls by itself after a paste, and forgets the keyboard is there.
+        body.addEventListener("paste", function () { requestAnimationFrame(settle); });
       } else {
         read = question.targets ? match(question, side) : choice(question, side);
       }

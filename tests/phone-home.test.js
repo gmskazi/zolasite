@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
-const { page, text } = require("./site.js");
+const { page, read, text } = require("./site.js");
 
 const home = page("/").html;
 const phoneGuides = home.split('<div class="phone-guides">')[1].split('<div class="bench-apps">')[0];
@@ -41,4 +41,9 @@ test("the address decides whether the guides or the shortcuts show", () => {
   };
   for (const hash of ["", "#main", "#shortcuts-other"]) assert.equal(view(hash), "guides", hash);
   for (const hash of ["#shortcuts", "#app=rex", "#app=rex&group=Panes"]) assert.equal(view(hash), "shortcuts", hash);
+});
+
+test("the scripts and the styles switch to the phone layout at the same sizes", () => {
+  const query = /const query = window\.matchMedia\("([^"]+)"\)/.exec(read("static/js/phone.js"))[1];
+  assert.ok(read("sass/main.scss").includes("@media " + query + " {"), "sass/main.scss has no block for " + query);
 });

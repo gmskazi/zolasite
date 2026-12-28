@@ -168,6 +168,10 @@ body {
   font-size: 17px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+
+  // Without its own spelling, an iPhone on its side enlarges some of the text and not the rest.
+  /* stylelint-disable-next-line property-no-vendor-prefix */
+  -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
@@ -1022,6 +1026,10 @@ button.bench-name:hover,
 
 .chip:hover {
   text-decoration: none;
+}
+
+.chip[hidden] {
+  display: none;
 }
 
 .pocket-groups .chip {
@@ -3055,9 +3063,9 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 }
 
 // Phones: the menu moves to a bar at the bottom, lists become rows to tap, and a lab fills the screen.
-// static/js/phone.js uses the same width.
+// A phone on its side is wider than that, but short. static/js/phone.js uses the same query.
 
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-width: 960px) and (max-height: 480px) {
   :root {
     --edge: 20px;
     --bar: calc(66px + env(safe-area-inset-bottom));
@@ -3615,11 +3623,34 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     margin: 10px 12px;
   }
 
-  // The keyboard covers the bar, so the space it left goes to the results.
+  // While typing, the space goes to the results. iPhones lift the bar above their keyboard, where it would
+  // cover the field.
   [data-typing] .search-modal {
     top: var(--view-top);
     bottom: auto;
     height: var(--view-height);
+  }
+
+  [data-typing] .has-modal-open .bar {
+    visibility: hidden;
+  }
+
+  // Search, labs and tests fill the screen. iPhones show the page behind them around the keyboard, so it goes.
+  html:has(:is(.lab-dialog, .exam-dialog)[open]) {
+    background: var(--case);
+  }
+
+  body:has(:is(.search-modal.is-open, .lab-dialog[open], .exam-dialog[open])) {
+    visibility: hidden;
+  }
+
+  :is(.search-modal.is-open, .lab-dialog[open], .exam-dialog[open]),
+  .has-modal-open .bar {
+    visibility: visible;
+  }
+
+  :is(.lab-dialog, .exam-dialog)::backdrop {
+    background: none;
   }
 
   // Labs. The guide has a button, and the lab fills the screen: task, devices, output, then what to tap.
@@ -3861,9 +3892,11 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     padding-bottom: 14px;
   }
 
-  // In a test the tasks are above the terminal, which goes edge to edge.
+  // In a test the tasks are above the terminal, which goes edge to edge. The shadow covers the hairline that
+  // rounding leaves below it.
   .exam-dialog .lab-terminal {
     margin: 0 -18px -24px;
+    box-shadow: 0 2px 0 var(--case);
   }
 
   .exam-dialog .lab-screen {
@@ -3887,14 +3920,29 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     display: none;
   }
 
+  // While typing, the output, the command line and its keys take what's left above the phone's keyboard.
+  [data-typing] .exam-dialog .lab-screen {
+    height: clamp(80px, calc(var(--view-height) - 210px), 220px);
+  }
+
+  [data-typing] .exam-foot,
+  [data-typing] .exam-dialog .lab-keys {
+    display: none;
+  }
+
   .exam-foot {
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
 }
 
-// A phone on its side: the lab's output goes beside the keys, because there's no room above them.
+// A phone on its side: the task and the output go on the left, and what to type or tap has the right-hand side
+// to itself, because there's no room for one above the other.
 
-@media (max-width: 820px) and (max-height: 480px) {
+@media (max-width: 960px) and (max-height: 480px) {
+  .lab-task {
+    padding-bottom: 6px;
+  }
+
   .lab-task-text {
     font-size: 16px;
   }
@@ -3903,42 +3951,89 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     max-height: 72px;
   }
 
-  .lab-dialog .lab-terminal {
-    display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .lab-dialog,
+  .exam-dialog .lab-terminal {
+    padding-right: 50%;
   }
 
-  .lab-dialog .lab-tabs {
-    grid-row: 1;
-    grid-column: 1 / -1;
+  .exam-body {
+    padding: 20px 18px 24px;
   }
 
-  .lab-dialog .lab-screens {
-    grid-row: 2 / -1;
-    grid-column: 1;
+  .exam-dialog .lab-terminal {
+    position: relative;
+    height: 250px;
   }
 
-  .lab-dialog :is(.lab-line, .lab-next, .lab-taps) {
-    grid-column: 2;
+  .exam-dialog .lab-screens {
+    height: 100%;
   }
 
-  .lab-dialog .lab-next {
+  .exam-dialog .lab-screen,
+  [data-typing] .exam-dialog .lab-screen {
+    height: 100%;
+  }
+
+  .exam-dialog .lab-keys {
+    display: none;
+  }
+
+  .lab-line,
+  .lab-next,
+  .lab-taps {
+    position: absolute;
+    right: 0;
+    left: 50%;
+  }
+
+  .lab-line {
+    top: 0;
+    height: 86px;
+  }
+
+  .lab-next {
+    top: 86px;
+    bottom: 62px;
     height: auto;
-    min-height: 0;
   }
 
-  .lab-dialog .lab-taps {
-    grid-row: 4;
+  .lab-taps {
+    bottom: 0;
   }
 
-  .lab-dialog .lab-pad {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+  .lab-pad {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     column-gap: 5px;
   }
 
-  .lab-dialog .lab-pad .lab-tap {
+  .lab-pad .lab-tap {
     min-width: 0;
+  }
+
+  // A lab fills the screen, so its right-hand side also has to clear the notch and the bar at the bottom.
+  .lab-dialog :is(.lab-line, .lab-next, .lab-taps) {
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .lab-dialog .lab-next {
+    bottom: calc(62px + env(safe-area-inset-bottom));
+  }
+
+  // The keyboard leaves a strip about 100px high, so only the output and the command line stay.
+  [data-typing] :is(.lab-task, .lab-tabs, .lab-taps, .exam-bar) {
+    display: none;
+  }
+
+  [data-typing] .exam-body {
+    grid-row: 2;
+  }
+
+  [data-typing] .exam-dialog .lab-terminal {
+    height: var(--view-height);
+  }
+
+  [data-typing] .lab-line {
+    height: 100%;
   }
 }
 

@@ -225,10 +225,20 @@
       if (out) entry.append(make("div", out.includes("\n") ? "lab-out" : "lab-out is-sentence", out));
       if (tick) entry.append(make("div", "lab-tick", tick));
       screen.append(entry);
-      // Long output starts at its first line, so nothing scrolls past unread.
-      screen.scrollTop = entry.offsetHeight > screen.clientHeight ? entry.offsetTop - screen.offsetTop : screen.scrollHeight;
       screen.scrollLeft = 0;
+      settle();
     }
+
+    // Shows the latest output. Long output starts at its first line, so nothing scrolls past unread.
+    function settle() {
+      const { screen } = views[current];
+      const entry = screen.lastElementChild;
+      screen.scrollTop = entry && entry.offsetHeight > screen.clientHeight ? entry.offsetTop - screen.offsetTop : screen.scrollHeight;
+    }
+    // A longer task or a phone's keyboard leaves less room, which would hide the end of it.
+    new ResizeObserver(function () {
+      if (current && phone.matches) settle();
+    }).observe(screens);
 
     function run(line) {
       const result = session.run(current, line);
@@ -303,7 +313,7 @@
       const lines = IOS.Session.lines(text);
       const last = lines.pop();
       lines.forEach(run);
-      input.value = last;
+      put(last);
     });
 
     phone.addEventListener("change", function () { suggest(); });
@@ -403,8 +413,11 @@
       answer.textContent = next < 0 ? "" : tasks[next].answer.trim();
     }
 
-    // Going back closes the lab, not the guide. A lab that opened with the page has no step of its own.
+    // Going back closes the lab, not the guide. A lab that opened with the page has no step of its own, and the
+    // guide behind it hasn't been read yet, so closing it goes to the lab's place there.
+    let fromLink = false;
     function open(parts, withPage) {
+      fromLink = Boolean(withPage);
       dialog.append(area);
       if (session.next >= 0) parts.open(tasks[session.next].on);
       if (!withPage) window.history.pushState({ lab: id }, "");
@@ -417,6 +430,7 @@
       root.insertBefore(area, home);
       if (window.history.state && window.history.state.lab === id) window.history.back();
       closed();
+      if (fromLink) root.scrollIntoView();
     });
     close.addEventListener("click", function () { dialog.close(); });
     reveal.addEventListener("click", function () { peek(answer.hidden); });

@@ -142,6 +142,8 @@ In a guide, the reading bar takes its place. It shows the section you're in and 
 and the previous and next section on its right. Pressing the section opens "On this page" above the bar, over a dimmed
 page. `static/js/post.js` runs it.
 
+Either bar steps aside while the phone's keyboard is open, so it never covers what you're typing.
+
 ### Chips and rows
 
 What phones use in place of the keyboard, the side column and the post keycaps.
@@ -226,8 +228,11 @@ On phones the guide has a button, "Open the lab", and the lab fills the screen:
 - "Run" turns `--lit` once the line is a whole command.
 - Finishing a task says so in the output and moves on to the next one. Close, or the phone's Back, returns to the guide
   with everything kept.
-- On its side, the output goes to the left of the keys.
-- A lab in a practice test gets the same keys, but stays inside the test and never says when a task is done.
+- The latest output stays in view when the phone's keyboard opens or the keys change height.
+- On its side, the task and the output go on the left, and the line and the keys on the right. While you type, only the
+  output and the line are left.
+- A lab in a practice test gets the same keys, but stays inside the test and never says when a task is done. While you
+  type, "Start again" and "Next question" step aside.
 
 ### Code block
 
@@ -272,11 +277,16 @@ The search field sits in the header on every page, in the same place, except on 
 | 1400px and below | The side column narrows to 208px, so actions still fit on the keys. |
 | 1260px and below | Keys lose their printed actions. Apps move above the keyboard, and guides move below the panels. Guides become one column of text and code. |
 | 960px and below | No side column. "On this page" sits above the post and starts closed, and topics and tags follow the list. Search gets its own row. |
-| 820px and below | The phone layout: the bottom bar replaces the menu, the home page opens on the guides, the keyboard becomes a list of every shortcut, guides are one line each, tables become lists, and labs fill the screen. |
+| 820px and below, or a phone on its side | The phone layout: the bottom bar replaces the menu, the home page opens on the guides, the keyboard becomes a list of every shortcut, guides are one line each, tables become lists, and labs fill the screen. |
 | 620px and below | The small keyboard is hidden. |
 
-`static/js/phone.js` holds the same 820px for scripts, as `phone.query`. Change it in both places. It also measures the
-space left when the phone's keyboard is open (`--view-height`), so the lab and the search never sit behind it.
+A phone on its side is up to 960px wide and no more than 480px high. `static/js/phone.js` holds the same query for
+scripts, as `phone.query`. Change it in both places; `mise run test` checks that they match.
+
+`static/js/phone.js` also measures the space left when the phone's keyboard is open (`--view-height`) and marks the page
+with `data-typing`, so the lab, a test and the search never sit behind the keyboard. The page behind them is hidden on
+phones, because an iPhone shows it in the gap above the keyboard, and it's held still, because an iPhone scrolls it to
+reach the line and moves the lab as well.
 
 ### Guides
 

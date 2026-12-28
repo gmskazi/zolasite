@@ -1,16 +1,16 @@
-# Graph Report - zolasite  (2026-12-28)
+# Graph Report - zolasite  (2026-12-29)
 
 ## Corpus Check
-- 70 files · ~783,513 words
+- 70 files · ~784,044 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 987 nodes · 1320 edges · 64 communities (62 shown, 2 thin omitted)
+- 988 nodes · 1322 edges · 65 communities (63 shown, 2 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9b87c5ef`
+- Built from commit: `51545d5c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -71,6 +71,7 @@
 - [[_COMMUNITY_Community 60|Community 60]]
 - [[_COMMUNITY_Community 61|Community 61]]
 - [[_COMMUNITY_Community 63|Community 63]]
+- [[_COMMUNITY_Community 64|Community 64]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `Net` - 54 edges
@@ -104,7 +105,7 @@
 - **hx-homepage-content-pipeline** — tpl-index, content-home, blog-section-index, partial-blog-card [EXTRACTED 0.97]
 - **hx-blog-post-image-pattern** — post-cheatsheet, post-python-virtualenv, post-git-worktree, post-cloudflare, post-bat, post-eza, post-zoxide, post-tmux, post-mise, img-fun-gif, img-bat-gif, img-eza-gif, img-zoxide-gif [EXTRACTED 0.96]
 
-## Communities (64 total, 2 thin omitted)
+## Communities (65 total, 2 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.09
@@ -116,7 +117,7 @@ Nodes (23): Accessibility, Bottom bar, Chips and rows, Code block, Colour, Compo
 
 ### Community 2 - "Community 2"
 Cohesion: 0.08
-Nodes (9): Device, maskLen(), Net, parse4(), parse6(), pingIos(), resolve(), stpBlock() (+1 more)
+Nodes (8): Device, maskLen(), Net, parse4(), parse6(), pingIos(), resolve(), vlanList()
 
 ### Community 3 - "Community 3"
 Cohesion: 0.48
@@ -147,8 +148,8 @@ Cohesion: 0.11
 Nodes (18): 1) Open logs from a directory, 2) Navigate errors first, 3) Search and filter noise, 4) Pretty-print structured logs, Better correlation across services, Common mistakes to avoid, Conclusion, Fast incident triage (+10 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.18
-Nodes (11): [apps], assert, onPhones, { page, dataIn, text, Shortcuts }, test, dataIn(), fs, path (+3 more)
+Cohesion: 0.25
+Nodes (7): [apps], assert, onPhones, { page, dataIn, text, Shortcuts }, test, dataIn(), page()
 
 ### Community 12 - "Community 12"
 Cohesion: 0.12
@@ -156,7 +157,7 @@ Nodes (16): Conclusion, Customizable Styles, Git Integration, Installing `bat`, 
 
 ### Community 13 - "Community 13"
 Cohesion: 0.08
-Nodes (19): aclEntry(), add(), clockOf(), expand(), filterLines(), follow(), openAcl(), parts() (+11 more)
+Nodes (20): aclEntry(), add(), clockOf(), expand(), filterLines(), follow(), openAcl(), parts() (+12 more)
 
 ### Community 14 - "Community 14"
 Cohesion: 0.14
@@ -176,7 +177,7 @@ Nodes (9): Advanced Usage, Basic Usage, Conclusion, Installing Zoxide, Interacti
 
 ### Community 18 - "Community 18"
 Cohesion: 0.22
-Nodes (8): assert, examLabs, { labs, exams, read, page, IOS }, PASSWORDS, test, type(), labs, read()
+Nodes (8): assert, examLabs, { labs, exams, read, page, IOS }, PASSWORDS, test, type(), exams, labs
 
 ### Community 19 - "Community 19"
 Cohesion: 0.47
@@ -192,15 +193,15 @@ Nodes (6): Conclusion, Example Commands, Getting Started with Eza, Key Features 
 
 ### Community 23 - "Community 23"
 Cohesion: 0.29
-Nodes (5): assert, { page, text }, test, vm, page()
+Nodes (5): assert, { page, read, text }, test, vm, read()
 
 ### Community 24 - "Community 24"
 Cohesion: 0.29
 Nodes (6): Automate it with tox, Poetry and pyenv, Create and activate a virtual environment, Files that are needed at the top level of your repository, Install packages in it, Poetry Notes, Running tox
 
 ### Community 30 - "Community 30"
-Cohesion: 0.22
-Nodes (7): assert, { data: all }, { exams, pages, seeded, Exam }, questions, test, exams, seeded()
+Cohesion: 0.25
+Nodes (6): assert, { data: all }, { exams, pages, seeded, Exam }, questions, test, seeded()
 
 ### Community 31 - "Community 31"
 Cohesion: 0.11
@@ -243,8 +244,8 @@ Cohesion: 0.14
 Nodes (13): Check the client, Drawn by templates/components/diagram.html., Learn this table, Next, Practice lab, Private and special ranges, Put an address on a router, Split a block to fit (+5 more)
 
 ### Community 41 - "Community 41"
-Cohesion: 0.07
-Nodes (30): ask(), begin(), button(), choice(), chooser(), clock(), exhibit(), finish() (+22 more)
+Cohesion: 0.14
+Nodes (27): ask(), begin(), button(), choice(), chooser(), clock(), exhibit(), finish() (+19 more)
 
 ### Community 42 - "Community 42"
 Cohesion: 0.15
@@ -259,8 +260,8 @@ Cohesion: 0.04
 Nodes (47): ChatGPT, Config, Config location, Config location, Config Location, Config Location, "Configurations", "Copy paths" (+39 more)
 
 ### Community 45 - "Community 45"
-Cohesion: 0.29
-Nodes (5): assert, guides, { pages, text }, test, pages
+Cohesion: 0.18
+Nodes (10): assert, guides, { pages, text }, test, fs, pages, path, PUBLIC (+2 more)
 
 ### Community 46 - "Community 46"
 Cohesion: 0.29
@@ -322,6 +323,10 @@ Nodes (4): config(), connect(), play(), parseIf()
 Cohesion: 0.20
 Nodes (7): assert, channels(), mix(), { read, page, pages, exams }, scss, test, TONES
 
+### Community 64 - "Community 64"
+Cohesion: 0.10
+Nodes (3): Exam, printOf(), Sitting
+
 ## Ambiguous Edges - Review These
 - `Template: taxonomy_list.html` → `Partial: sidebar widgets`  [AMBIGUOUS]
   templates/partials/sidebar_widgets.html · relation: RELATED_TAXONOMY_NAV
@@ -336,12 +341,12 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Template: taxonomy_list.html` and `Partial: sidebar widgets`?**
   _Edge tagged AMBIGUOUS (relation: RELATED_TAXONOMY_NAV) - confidence is low._
-- **Why does `terminal()` connect `Community 41` to `Community 2`, `Community 5`, `Community 13`?**
+- **Why does `terminal()` connect `Community 41` to `Community 64`, `Community 2`, `Community 5`, `Community 13`?**
   _High betweenness centrality (0.050) - this node is a cross-community bridge._
-- **Why does `read()` connect `Community 18` to `Community 41`, `Community 11`, `Community 63`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
-- **Why does `finish()` connect `Community 41` to `Community 18`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `read()` connect `Community 23` to `Community 41`, `Community 18`, `Community 45`, `Community 63`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `finish()` connect `Community 41` to `Community 23`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Are the 14 inferred relationships involving `make()` (e.g. with `ask()` and `button()`) actually correct?**
   _`make()` has 14 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 5 inferred relationships involving `parse4()` (e.g. with `connect()` and `pingIos()`) actually correct?**

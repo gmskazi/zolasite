@@ -182,6 +182,24 @@
 
   if (contents) followSections();
 
+  // On a first visit the fonts can arrive after the browser has gone to the section in the address, and that
+  // moves everything. So it goes there again, unless you've started reading or came back to where you were.
+  function keepPlace() {
+    const place = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    const [visit] = performance.getEntriesByType("navigation");
+    if (!place || !visit || visit.type !== "navigate") return;
+    const started = new AbortController();
+    ["pointerdown", "wheel", "keydown"].forEach(function (type) {
+      window.addEventListener(type, function () { started.abort(); }, { passive: true, signal: started.signal });
+    });
+    window.addEventListener("load", async function () {
+      await document.fonts.ready;
+      if (!started.signal.aborted) place.scrollIntoView();
+      started.abort();
+    }, { signal: started.signal });
+  }
+  if (window.location.hash) keepPlace();
+
   // "Ctrl+space=>g or Ctrl+g" becomes [Ctrl+space] [g] or [Ctrl+g].
   function toKeycaps(cell) {
     const parts = cell.textContent.trim().split(/ (or|\/) /);

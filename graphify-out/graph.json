@@ -269,7 +269,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "js_exam_sitting",
-      "community": 41,
+      "community": 64,
       "norm_label": "exam-sitting.js"
     },
     {
@@ -289,7 +289,7 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "js_exam_sitting_printof",
-      "community": 41,
+      "community": 64,
       "norm_label": "printof()"
     },
     {
@@ -299,7 +299,7 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "js_exam_sitting_points",
-      "community": 41,
+      "community": 64,
       "norm_label": "points()"
     },
     {
@@ -309,7 +309,7 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "js_exam_sitting_unfinished",
-      "community": 41,
+      "community": 64,
       "norm_label": "unfinished()"
     },
     {
@@ -319,7 +319,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "js_exam_sitting_exam",
-      "community": 41,
+      "community": 64,
       "norm_label": "exam"
     },
     {
@@ -329,7 +329,7 @@
       "source_location": "L63",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_constructor",
-      "community": 41,
+      "community": 64,
       "norm_label": ".constructor()"
     },
     {
@@ -339,7 +339,7 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_at",
-      "community": 41,
+      "community": 64,
       "norm_label": ".at()"
     },
     {
@@ -349,7 +349,7 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_sectionof",
-      "community": 41,
+      "community": 64,
       "norm_label": ".sectionof()"
     },
     {
@@ -359,7 +359,7 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_usual",
-      "community": 41,
+      "community": 64,
       "norm_label": ".usual()"
     },
     {
@@ -369,7 +369,7 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_draw",
-      "community": 41,
+      "community": 64,
       "norm_label": ".draw()"
     },
     {
@@ -379,7 +379,7 @@
       "source_location": "L106",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_start",
-      "community": 41,
+      "community": 64,
       "norm_label": ".start()"
     },
     {
@@ -389,7 +389,7 @@
       "source_location": "L112",
       "_origin": "ast",
       "id": "js_exam_sitting_exam_resume",
-      "community": 41,
+      "community": 64,
       "norm_label": ".resume()"
     },
     {
@@ -399,7 +399,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting",
-      "community": 41,
+      "community": 64,
       "norm_label": "sitting"
     },
     {
@@ -409,7 +409,7 @@
       "source_location": "L118",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_constructor",
-      "community": 41,
+      "community": 64,
       "norm_label": ".constructor()"
     },
     {
@@ -419,7 +419,7 @@
       "source_location": "L125",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_number",
-      "community": 41,
+      "community": 64,
       "norm_label": ".number()"
     },
     {
@@ -429,7 +429,7 @@
       "source_location": "L129",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_total",
-      "community": 41,
+      "community": 64,
       "norm_label": ".total()"
     },
     {
@@ -439,7 +439,7 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_islast",
-      "community": 41,
+      "community": 64,
       "norm_label": ".islast()"
     },
     {
@@ -449,7 +449,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_question",
-      "community": 41,
+      "community": 64,
       "norm_label": ".question()"
     },
     {
@@ -459,7 +459,7 @@
       "source_location": "L142",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_only",
-      "community": 41,
+      "community": 64,
       "norm_label": ".only()"
     },
     {
@@ -469,7 +469,7 @@
       "source_location": "L148",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_left",
-      "community": 41,
+      "community": 64,
       "norm_label": ".left()"
     },
     {
@@ -479,7 +479,7 @@
       "source_location": "L152",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_unfinished",
-      "community": 41,
+      "community": 64,
       "norm_label": ".unfinished()"
     },
     {
@@ -489,7 +489,7 @@
       "source_location": "L156",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_answer",
-      "community": 41,
+      "community": 64,
       "norm_label": ".answer()"
     },
     {
@@ -499,7 +499,7 @@
       "source_location": "L160",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_save",
-      "community": 41,
+      "community": 64,
       "norm_label": ".save()"
     },
     {
@@ -509,7 +509,7 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "js_exam_sitting_sitting_finish",
-      "community": 41,
+      "community": 64,
       "norm_label": ".finish()"
     },
     {
@@ -666,7 +666,7 @@
       "label": "exhibit()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L386",
+      "source_location": "L393",
       "_origin": "ast",
       "id": "js_exam_exhibit",
       "community": 41,
@@ -676,7 +676,7 @@
       "label": "finish()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L395",
+      "source_location": "L402",
       "_origin": "ast",
       "id": "js_exam_finish",
       "community": 41,
@@ -686,7 +686,7 @@
       "label": "table()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L428",
+      "source_location": "L435",
       "_origin": "ast",
       "id": "js_exam_table",
       "community": 41,
@@ -696,7 +696,7 @@
       "label": "sections()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L452",
+      "source_location": "L459",
       "_origin": "ast",
       "id": "js_exam_sections",
       "community": 41,
@@ -706,7 +706,7 @@
       "label": "topics()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L456",
+      "source_location": "L463",
       "_origin": "ast",
       "id": "js_exam_topics",
       "community": 41,
@@ -716,7 +716,7 @@
       "label": "review()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L464",
+      "source_location": "L471",
       "_origin": "ast",
       "id": "js_exam_review",
       "community": 41,
@@ -726,7 +726,7 @@
       "label": "close()",
       "file_type": "code",
       "source_file": "static/js/exam.js",
-      "source_location": "L516",
+      "source_location": "L523",
       "_origin": "ast",
       "id": "js_exam_close",
       "community": 41,
@@ -1199,7 +1199,7 @@
       "source_location": "L1384",
       "_origin": "ast",
       "id": "js_ios_shell_stpblock",
-      "community": 2,
+      "community": 13,
       "norm_label": "stpblock()"
     },
     {
@@ -2336,7 +2336,7 @@
       "label": "show()",
       "file_type": "code",
       "source_file": "static/js/lab.js",
-      "source_location": "L336",
+      "source_location": "L346",
       "_origin": "ast",
       "id": "js_lab_show",
       "community": 41,
@@ -2346,7 +2346,7 @@
       "label": "fullScreen()",
       "file_type": "code",
       "source_file": "static/js/lab.js",
-      "source_location": "L366",
+      "source_location": "L376",
       "_origin": "ast",
       "id": "js_lab_fullscreen",
       "community": 13,
@@ -2423,10 +2423,20 @@
       "norm_label": "readingbar()"
     },
     {
+      "label": "keepPlace()",
+      "file_type": "code",
+      "source_file": "static/js/post.js",
+      "source_location": "L187",
+      "_origin": "ast",
+      "id": "js_post_keepplace",
+      "community": 41,
+      "norm_label": "keepplace()"
+    },
+    {
       "label": "toKeycaps()",
       "file_type": "code",
       "source_file": "static/js/post.js",
-      "source_location": "L186",
+      "source_location": "L204",
       "_origin": "ast",
       "id": "js_post_tokeycaps",
       "community": 41,
@@ -3483,14 +3493,14 @@
       "norm_label": "vm"
     },
     {
-      "label": "{ page, text }",
+      "label": "{ page, read, text }",
       "file_type": "code",
       "source_file": "tests/phone-home.test.js",
       "source_location": "L7",
       "_origin": "ast",
-      "id": "tests_phone_home_test_page_text",
+      "id": "tests_phone_home_test_page_read_text",
       "community": 23,
-      "norm_label": "{ page, text }"
+      "norm_label": "{ page, read, text }"
     },
     {
       "label": "rows()",
@@ -3569,7 +3579,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_site",
-      "community": 11,
+      "community": 45,
       "norm_label": "site.js"
     },
     {
@@ -3579,7 +3589,7 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "tests_site_fs",
-      "community": 11,
+      "community": 45,
       "norm_label": "fs"
     },
     {
@@ -3589,7 +3599,7 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "tests_site_path",
-      "community": 11,
+      "community": 45,
       "norm_label": "path"
     },
     {
@@ -3599,7 +3609,7 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "tests_site_root",
-      "community": 11,
+      "community": 45,
       "norm_label": "root"
     },
     {
@@ -3609,7 +3619,7 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "tests_site_public",
-      "community": 11,
+      "community": 45,
       "norm_label": "public"
     },
     {
@@ -3619,7 +3629,7 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "tests_site_read",
-      "community": 18,
+      "community": 23,
       "norm_label": "read()"
     },
     {
@@ -3639,7 +3649,7 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "tests_site_page",
-      "community": 23,
+      "community": 11,
       "norm_label": "page()"
     },
     {
@@ -3659,7 +3669,7 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "tests_site_text",
-      "community": 11,
+      "community": 45,
       "norm_label": "text()"
     },
     {
@@ -3679,7 +3689,7 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "tests_site_exams",
-      "community": 30,
+      "community": 18,
       "norm_label": "exams"
     },
     {
@@ -3796,7 +3806,7 @@
       "label": "Chips and rows",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L145",
+      "source_location": "L147",
       "_origin": "ast",
       "id": "design_chips_and_rows",
       "community": 1,
@@ -3806,7 +3816,7 @@
       "label": "Small keyboard",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L155",
+      "source_location": "L157",
       "_origin": "ast",
       "id": "design_small_keyboard",
       "community": 1,
@@ -3816,7 +3826,7 @@
       "label": "Network diagram",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L163",
+      "source_location": "L165",
       "_origin": "ast",
       "id": "design_network_diagram",
       "community": 1,
@@ -3826,7 +3836,7 @@
       "label": "On this page",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L174",
+      "source_location": "L176",
       "_origin": "ast",
       "id": "design_on_this_page",
       "community": 1,
@@ -3836,7 +3846,7 @@
       "label": "Practice test",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L183",
+      "source_location": "L185",
       "_origin": "ast",
       "id": "design_practice_test",
       "community": 1,
@@ -3846,7 +3856,7 @@
       "label": "Practice lab",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L205",
+      "source_location": "L207",
       "_origin": "ast",
       "id": "design_practice_lab",
       "community": 1,
@@ -3856,7 +3866,7 @@
       "label": "Code block",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L232",
+      "source_location": "L237",
       "_origin": "ast",
       "id": "design_code_block",
       "community": 1,
@@ -3866,7 +3876,7 @@
       "label": "Shortcut table",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L238",
+      "source_location": "L243",
       "_origin": "ast",
       "id": "design_shortcut_table",
       "community": 1,
@@ -3876,7 +3886,7 @@
       "label": "Search",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L246",
+      "source_location": "L251",
       "_origin": "ast",
       "id": "design_search",
       "community": 1,
@@ -3886,7 +3896,7 @@
       "label": "Layout",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L257",
+      "source_location": "L262",
       "_origin": "ast",
       "id": "design_layout",
       "community": 1,
@@ -3896,7 +3906,7 @@
       "label": "Guides",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L281",
+      "source_location": "L291",
       "_origin": "ast",
       "id": "design_guides",
       "community": 1,
@@ -3906,7 +3916,7 @@
       "label": "Motion",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L299",
+      "source_location": "L309",
       "_origin": "ast",
       "id": "design_motion",
       "community": 1,
@@ -3916,7 +3926,7 @@
       "label": "Accessibility",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L304",
+      "source_location": "L314",
       "_origin": "ast",
       "id": "design_accessibility",
       "community": 1,
@@ -3926,7 +3936,7 @@
       "label": "Writing",
       "file_type": "document",
       "source_file": "DESIGN.md",
-      "source_location": "L313",
+      "source_location": "L323",
       "_origin": "ast",
       "id": "design_writing",
       "community": 1,
@@ -15380,6 +15390,16 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "static/js/post.js",
+      "source_location": "L187",
+      "weight": 1.0,
+      "source": "js_post",
+      "target": "js_post_keepplace",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "static/js/post.js",
       "source_location": "L119",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -15888,9 +15908,9 @@
       "source_file": "static/js/workbench.js",
       "source_location": "L549",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "js_workbench",
-      "target": "js_workbench_showview",
-      "confidence_score": 1.0
+      "target": "js_workbench_showview"
     },
     {
       "relation": "contains",
@@ -16502,9 +16522,9 @@
       "source_file": "static/js/workbench.js",
       "source_location": "L555",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "js_workbench_showview",
-      "target": "js_workbench_render",
-      "confidence_score": 1.0
+      "target": "js_workbench_render"
     },
     {
       "relation": "contains",
@@ -17235,9 +17255,9 @@
       "source_file": "tests/phone-home.test.js",
       "source_location": "L5",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_phone_home_test_assert",
-      "confidence_score": 1.0
+      "target": "tests_phone_home_test_assert"
     },
     {
       "relation": "contains",
@@ -17246,7 +17266,7 @@
       "source_location": "L7",
       "weight": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_phone_home_test_page_text",
+      "target": "tests_phone_home_test_page_read_text",
       "confidence_score": 1.0
     },
     {
@@ -17255,9 +17275,9 @@
       "source_file": "tests/phone-home.test.js",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_phone_home_test_rows",
-      "confidence_score": 1.0
+      "target": "tests_phone_home_test_rows"
     },
     {
       "relation": "contains",
@@ -17265,9 +17285,9 @@
       "source_file": "tests/phone-home.test.js",
       "source_location": "L4",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_phone_home_test_test",
-      "confidence_score": 1.0
+      "target": "tests_phone_home_test_test"
     },
     {
       "relation": "contains",
@@ -17275,9 +17295,9 @@
       "source_file": "tests/phone-home.test.js",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_phone_home_test_vm",
-      "confidence_score": 1.0
+      "target": "tests_phone_home_test_vm"
     },
     {
       "relation": "imports_from",
@@ -17286,9 +17306,20 @@
       "source_file": "tests/phone-home.test.js",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_site",
-      "confidence_score": 1.0
+      "target": "tests_site"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/phone-home.test.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "confidence_score": 1.0,
+      "source": "tests_phone_home_test",
+      "target": "tests_site_page"
     },
     {
       "relation": "imports",
@@ -17298,7 +17329,7 @@
       "source_location": "L7",
       "weight": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_site_page",
+      "target": "tests_site_read",
       "confidence_score": 1.0
     },
     {
@@ -17308,9 +17339,9 @@
       "source_file": "tests/phone-home.test.js",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "tests_phone_home_test",
-      "target": "tests_site_text",
-      "confidence_score": 1.0
+      "target": "tests_site_text"
     },
     {
       "relation": "contains",
@@ -23675,5 +23706,5 @@
       "weight": 0.9
     }
   ],
-  "built_at_commit": "9b87c5efeb7eac8b6a543c0d6b422093181d5575"
+  "built_at_commit": "51545d5c2c480ac29f17e6be6d44371ca06781fb"
 }
