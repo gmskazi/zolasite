@@ -1,0 +1,217 @@
+# Shortcuts shown on the home page keyboard. The full list for every app lives in
+# content/blog/2025/cheatsheet.md, so update both when a shortcut changes.
+#
+# start   key that is pressed when the app is first shown
+# anchor  heading id of the app in the cheatsheet
+# key     key that lights up (an id from data/keyboard.toml)
+# also    other keys that light up for the same shortcut
+# press   what to press, one keycap per entry
+# does    what happens
+#
+# Phones show the first ten shortcuts of each app as a list, so put the most useful first.
+# Give one key at most four shortcuts: that is all the display has room for.
+#
+# The first app is the one shown when the page opens.
+
+[[apps]]
+id = "rex"
+name = "Rex"
+start = "g"
+anchor = "rex-terminal"
+shortcuts = [
+    { key = "g", press = ["Ctrl", "Space", "g"], does = "New tab" },
+    { key = '\', press = ["Ctrl", "Space", "|"], does = "Split pane right" },
+    { key = "-", press = ["Ctrl", "Space", "-"], does = "Split pane down" },
+    { key = "m", press = ["Ctrl", "Space", "m"], does = "Zoom pane" },
+    { key = "x", press = ["Ctrl", "Space", "x"], does = "Close pane" },
+    { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Ctrl", "t", "1–9"], does = "Jump to a tab" },
+    { key = "r", press = ["Ctrl", "Space", "r"], does = "Reload config" },
+    { key = "p", press = ["Ctrl", "p"], does = "Pane mode" },
+    { key = "t", press = ["Ctrl", "t"], does = "Tab mode" },
+    { key = "g", press = ["Ctrl", "g"], does = "Lock or unlock the keys" },
+    { key = "n", press = ["Ctrl", "n"], does = "Resize mode" },
+    { key = "n", press = ["Ctrl", "p", "n"], does = "New pane" },
+    { key = "b", press = ["Ctrl", "b"], does = "Tmux mode" },
+    { key = "b", press = ["Ctrl", "t", "b"], does = "Move pane to a new tab" },
+    { key = "h", press = ["Ctrl", "p", "h"], does = "Focus pane left" },
+    { key = "h", press = ["Ctrl", "Space", "h"], does = "Resize pane left" },
+    { key = "h", press = ["Ctrl", "h", "h"], does = "Move pane left" },
+    { key = "h", press = ["Ctrl", "t", "h"], does = "Previous tab" },
+    { key = "j", press = ["Ctrl", "p", "j"], does = "Focus pane down" },
+    { key = "j", press = ["Ctrl", "Space", "j"], does = "Resize pane down" },
+    { key = "j", press = ["Ctrl", "h", "j"], does = "Move pane down" },
+    { key = "k", press = ["Ctrl", "p", "k"], does = "Focus pane up" },
+    { key = "k", press = ["Ctrl", "Space", "k"], does = "Resize pane up" },
+    { key = "k", press = ["Ctrl", "h", "k"], does = "Move pane up" },
+    { key = "l", press = ["Ctrl", "p", "l"], does = "Focus pane right" },
+    { key = "l", press = ["Ctrl", "Space", "l"], does = "Resize pane right" },
+    { key = "l", press = ["Ctrl", "h", "l"], does = "Move pane right" },
+    { key = "l", press = ["Ctrl", "t", "l"], does = "Next tab" },
+    { key = "r", press = ["Ctrl", "Space", "Ctrl", "r"], does = "Repeat mode, until Esc" },
+    { key = "r", press = ["Ctrl", "t", "r"], does = "Rename tab" },
+    { key = "x", press = ["Ctrl", "t", "x"], does = "Close tab" },
+    { key = "i", press = ["Opt", "i"], does = "Move tab backward" },
+    { key = "o", press = ["Opt", "o"], does = "Move tab forward" },
+    { key = "space", press = ["Ctrl", "Space", "Ctrl", "Space"], does = "Send Ctrl+Space to the program in the pane" },
+]
+
+[[apps]]
+id = "omniwm"
+name = "OmniWM"
+start = "h"
+anchor = "omniwm"
+shortcuts = [
+    { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Opt", "1–9"], does = "Switch to a workspace" },
+    { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Opt", "Shift", "1–9"], does = "Move window to a workspace" },
+    { key = "tab", press = ["Opt", "Tab"], does = "Switch window, all workspaces" },
+    { key = "tab", press = ["Cmd", "Tab"], does = "Switch window, this workspace" },
+    { key = "space", press = ["Ctrl", "Opt", "Space"], does = "Command palette" },
+    { key = "o", press = ["Opt", "Shift", "o"], does = "Overview" },
+    { key = "return", press = ["Opt", "Return"], does = "Toggle fullscreen" },
+    { key = "`", press = ["Opt", "`"], does = "Drop-down terminal" },
+    { key = "h", press = ["Opt", "h"], does = "Focus left" },
+    { key = "l", press = ["Opt", "l"], does = "Focus right" },
+    { key = "j", press = ["Opt", "j"], does = "Focus down" },
+    { key = "k", press = ["Opt", "k"], does = "Focus up" },
+    { key = "h", press = ["Opt", "Shift", "h"], does = "Move window left" },
+    { key = "l", press = ["Opt", "Shift", "l"], does = "Move window right" },
+    { key = "j", press = ["Opt", "Shift", "j"], does = "Move window down" },
+    { key = "k", press = ["Opt", "Shift", "k"], does = "Move window up" },
+    { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Ctrl", "Opt", "1–9"], does = "Focus a column by number" },
+    { key = "tab", press = ["Ctrl", "Opt", "Tab"], does = "Go to the last workspace" },
+    { key = "tab", press = ["Ctrl", "Cmd", "Tab"], does = "Focus next monitor" },
+    { key = "`", press = ["Ctrl", "Cmd", "`"], does = "Focus last monitor" },
+    { key = "a", press = ["Opt", "a"], does = "Go to AI apps" },
+    { key = "b", press = ["Opt", "b"], does = "Go to Browsers" },
+    { key = "c", press = ["Opt", "c"], does = "Go to Chat" },
+    { key = "e", press = ["Opt", "e"], does = "Go to Finder" },
+    { key = "m", press = ["Opt", "m"], does = "Go to Music" },
+    { key = "n", press = ["Opt", "n"], does = "Go to Notes" },
+    { key = "p", press = ["Opt", "p"], does = "Go to iPhone Mirroring" },
+    { key = "t", press = ["Opt", "t"], does = "Go to Terminal" },
+    { key = "f", press = ["Opt", "Shift", "f"], does = "Toggle full-width column" },
+    { key = "f", press = ["Ctrl", "Opt", "f"], does = "Expand column to fit" },
+    { key = "f", press = ["Opt", "Shift", ";", "f"], does = "Toggle floating" },
+    { key = ".", press = ["Opt", "."], does = "Next column width" },
+    { key = ",", press = ["Opt", ","], does = "Previous column width" },
+    { key = "-", press = ["Opt", "-"], does = "Shrink column width" },
+    { key = "-", press = ["Opt", "Shift", "-"], does = "Shrink window height" },
+    { key = "=", press = ["Opt", "="], does = "Grow column width" },
+    { key = "=", press = ["Opt", "Shift", "="], does = "Grow window height" },
+    { key = "r", press = ["Ctrl", "Opt", "r"], does = "Reset window height" },
+    { key = "r", press = ["Opt", "Shift", "r"], does = "Raise all floating windows" },
+    { key = "r", press = ["Opt", "Shift", ";", "r"], does = "Balance sizes" },
+    { key = "z", press = ["Opt", "Cmd", "z"], does = "Undo" },
+    { key = "z", press = ["Opt", "Shift", "Cmd", "z"], does = "Redo" },
+    { key = "m", press = ["Ctrl", "Opt", "m"], does = "Open the app’s menu anywhere" },
+    { key = ";", press = ["Opt", "Shift", ";"], does = "Service mode" },
+    { key = "t", press = ["Opt", "Shift", ";", "t"], does = "Toggle tabbed column" },
+    { key = "l", press = ["Opt", "Shift", ";", "l"], does = "Switch layout" },
+    { key = "delete", press = ["Opt", "Shift", ";", "Delete"], does = "Close the other windows on the workspace" },
+]
+
+[[apps]]
+id = "lazyvim"
+name = "LazyVim"
+start = "space"
+anchor = "lazyvim"
+shortcuts = [
+    { key = "space", press = ["Space", "Space"], does = "Find files" },
+    { key = "/", press = ["Space", "/"], does = "Search in all files" },
+    { key = "g", press = ["Space", "g", "g"], does = "Open lazygit" },
+    { key = "s", press = ["Ctrl", "s"], does = "Save file" },
+    { key = ",", press = ["Space", ","], does = "List open buffers" },
+    { key = "/", press = ["Ctrl", "/"], does = "Open a terminal" },
+    { key = "r", press = ["Space", "f", "r"], does = "Recent files" },
+    { key = "d", press = ["g", "d"], does = "Go to definition" },
+    { key = "a", press = ["Space", "c", "a"], does = "Code action" },
+    { key = "f", press = ["Space", "c", "f"], does = "Format" },
+    { key = "f", press = ["Space", "f", "f"], does = "Find files" },
+    { key = "f", press = ["Space", "u", "f"], does = "Toggle auto format" },
+    { key = "g", press = ["Space", "f", "g"], does = "Find files in Git" },
+    { key = "-", press = ["Space", "-"], does = "Split window below" },
+    { key = '\', press = ["Space", "|"], does = "Split window right" },
+    { key = "r", press = ["Space", "c", "r"], does = "Rename" },
+    { key = "r", press = ["g", "r"], does = "Find references" },
+    { key = "r", press = ["Space", "s", "r"], does = "Search and replace" },
+    { key = "a", press = ["Space", "o", "a"], does = "Ask opencode about this" },
+    { key = "d", press = ["Space", "s", "d"], does = "Diagnostics" },
+    { key = "d", press = ["Space", "b", "d"], does = "Delete buffer" },
+    { key = "d", press = ["Space", "w", "d"], does = "Delete window" },
+    { key = "b", press = ["Space", "b", "b"], does = "Switch to the other buffer" },
+    { key = "b", press = ["]", "b"], does = "Next buffer" },
+    { key = "b", press = ["[", "b"], does = "Previous buffer" },
+    { key = "b", press = ["Space", "g", "b"], does = "Git blame line" },
+    { key = "e", press = ["]", "e"], does = "Next error" },
+    { key = "e", press = ["[", "e"], does = "Previous error" },
+    { key = "w", press = ["]", "w"], does = "Next warning" },
+    { key = "w", press = ["[", "w"], does = "Previous warning" },
+    { key = "w", press = ["Space", "g", "w"], does = "List Git worktrees" },
+    { key = "q", press = ["Space", "x", "q"], does = "Quickfix list" },
+    { key = "q", press = ["]", "q"], does = "Next quickfix" },
+    { key = "q", press = ["[", "q"], does = "Previous quickfix" },
+    { key = "n", press = ["n"], does = "Next search result" },
+    { key = "n", press = ["N"], does = "Previous search result" },
+    { key = "n", press = ["Space", "f", "n"], does = "New file" },
+    { key = "n", press = ["Space", "n"], does = "Notification history" },
+    { key = "s", press = ["Space", "g", "s"], does = "Git status" },
+    { key = "s", press = ["]", "s"], does = "Next spelling error" },
+    { key = "=", press = ["z", "="], does = "Spelling suggestions" },
+    { key = "l", press = ["Space", "l"], does = "Open Lazy" },
+    { key = "l", press = ["Space", "g", "l"], does = "Git log" },
+    { key = "h", press = ["Space", "s", "h"], does = "Help pages" },
+    { key = "k", press = ["K"], does = "Hover" },
+    { key = "k", press = ["Space", "s", "k"], does = "Keymaps" },
+    { key = "i", press = ["g", "I"], does = "Go to implementation" },
+    { key = "y", press = ["g", "y"], does = "Go to type definition" },
+    { key = "j", press = ["j", "j"], does = "Exit insert mode" },
+    { key = "j", press = ["Space", "s", "j"], does = "Jumps" },
+    { key = "o", press = ["g", "c", "o"], does = "Add comment below" },
+    { key = "o", press = ["g", "c", "O"], does = "Add comment above" },
+    { key = "o", press = ["Space", "b", "o"], does = "Delete other buffers" },
+    { key = "p", press = ["Space", "f", "p"], does = "Projects" },
+    { key = "p", press = ["Space", "b", "p"], does = "Pin or unpin buffer" },
+    { key = "p", press = ["Space", "c", "p"], does = "Markdown preview" },
+    { key = "t", press = ["Space", "s", "t"], does = "Todo comments" },
+    { key = "t", press = ["Space", "o", "t"], does = "Toggle opencode" },
+    { key = "u", press = ["Space", "s", "u"], does = "Undo tree" },
+    { key = "c", press = ["Space", "f", "c"], does = "Find a config file" },
+    { key = "c", press = ["Space", "s", "C"], does = "Commands" },
+    { key = "c", press = ["Space", "u", "C"], does = "Colour schemes" },
+    { key = "m", press = ["Space", "s", "m"], does = "Marks" },
+    { key = "m", press = ["Space", "s", "M"], does = "Man pages" },
+    { key = ";", press = ["Space", ":"], does = "Command history" },
+    { key = "'", press = ["Space", "s", '"'], does = "Registers" },
+    { key = "]", press = ["]", "]"], does = "Next reference" },
+    { key = "[", press = ["[", "["], does = "Previous reference" },
+]
+
+[[apps]]
+id = "macshot"
+name = "macshot"
+start = "x"
+anchor = "macshot"
+shortcuts = [
+    { key = "x", press = ["Shift", "Cmd", "x"], does = "Capture an area" },
+    { key = "f", press = ["Shift", "Cmd", "f"], does = "Capture the screen" },
+    { key = "s", press = ["Shift", "Cmd", "s"], does = "Quick capture" },
+    { key = "t", press = ["Shift", "Cmd", "t"], does = "Capture text or a QR code" },
+    { key = "r", press = ["Shift", "Cmd", "r"], does = "Record an area" },
+    { key = "h", press = ["Shift", "Cmd", "h"], does = "History" },
+]
+
+[[apps]]
+id = "homerow"
+name = "Homerow"
+start = "space"
+anchor = "homerow"
+shortcuts = [
+    { key = "space", press = ["Cmd", "Shift", "Space"], does = "Click anything from the keyboard" },
+    { key = "j", press = ["Cmd", "Shift", "j"], does = "Start scrolling mode" },
+    { key = "j", press = ["j"], does = "Scroll down, in scrolling mode" },
+    { key = "k", press = ["k"], does = "Scroll up, in scrolling mode" },
+    { key = "tab", press = ["Tab"], does = "Next scroll area" },
+    { key = "tab", press = ["Shift", "Tab"], does = "Previous scroll area" },
+    { key = "n", press = ["Ctrl", "n"], does = "Next scroll area" },
+    { key = "p", press = ["Ctrl", "p"], does = "Previous scroll area" },
+]

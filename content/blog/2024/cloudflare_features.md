@@ -1,6 +1,6 @@
 +++
 title = 'Cloudflare - free services that you may not know of.'
-description = 'Cloudflare - free services that you may not know of.'
+description = "SSL, DNS, static hosting and other free extras beyond the CDN."
 date = '2024-09-21T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,7 +10,7 @@ categories = ['Linux', 'Network', 'Web']
 tags = ['Tools', 'Cloudflare']
 
 [extra]
-image = '/images/fun.gif'
+keycap = 'cloudflare'
 author = 'Aito Nakajima'
 +++
 

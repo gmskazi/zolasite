@@ -10,7 +10,7 @@ categories = ['Mac', 'Programming']
 tags = ['Tools', 'Terminal', 'Python', 'mise']
 
 [extra]
-image = '/images/fun.gif'
+keycap = 'mise'
 author = 'Aito Nakajima'
 +++
 

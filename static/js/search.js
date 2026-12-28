@@ -47,8 +47,7 @@
 
     if (!matches.length) {
       const empty = document.createElement("li");
-      empty.textContent = "No results";
-      empty.className = "search-empty";
+      empty.textContent = "No guides match that. Try a tool name, like tmux.";
       results.appendChild(empty);
       return;
     }

@@ -1,6 +1,6 @@
 +++
 title = "Zoxide - A better 'cd'?"
-description = 'Zoxide, a better cd?'
+description = "Learns which directories you visit, then jumps to them from part of a name."
 date = '2024-09-06T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux']
 tags = ['Terminal', 'Tools', 'Bash']
 
 [extra]
+keycap = 'zoxide'
 image = '/images/zoxide.gif'
 author = 'Aito Nakajima'
 +++

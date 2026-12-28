@@ -20,7 +20,8 @@ I need without as much overhead.
 ## Project Layout
 
 - `content/` - site pages and blog posts
-- `templates/` - Zola templates and partials
+- `data/` - shortcuts and key layout for the home page keyboard
+- `templates/` - Zola templates, partials and macros
 - `sass/` - compiled stylesheet source (`sass/main.scss`)
 - `static/` - static assets served as-is (images, favicon, etc.)
 - `docs/migration-checklist.md` - migration progress checklist
@@ -30,6 +31,39 @@ I need without as much overhead.
 ```bash
 zola serve --drafts --open
 ```
+
+## Editing Content
+
+### Keyboard shortcuts
+
+The home page keyboard is built from two files:
+
+- `data/shortcuts.toml` - the apps and their shortcuts. The comment at the top explains each field.
+- `data/keyboard.toml` - the physical layout of the keys. It rarely needs to change.
+
+The full list for every app lives in `content/blog/2025/cheatsheet.md`. The two are separate, so update both when a
+shortcut changes. Phones show a list instead of the keyboard, using the first ten shortcuts of each app.
+
+`zola serve` does not notice changes in `data/`, so restart it to see them.
+
+In the cheatsheet, any table whose first column is headed `Command` is drawn with keycaps. Write `=>` between steps
+(`Ctrl+space=>g`), and ` or ` or ` / ` between alternatives.
+
+### Post front matter
+
+These optional fields go under `[extra]`:
+
+| Field | What it does |
+| --- | --- |
+| `keycap` | Short label on the post's keycap in lists, such as `tmux`. Falls back to the first tag. |
+| `image` | Demo image or GIF shown above the post. Use it only for something the post is about. |
+| `toc_depth` | Set to `1` to list only top-level headings under "On this page". |
+| `keyboard` | Adds a small keyboard beside the title. See `content/blog/2024/tmux.md` for an example. |
+
+### Colours
+
+Visitors choose between three keycap sets: Slate, Carbon and Moss. Until they choose, the site shows Carbon if their
+system is in dark mode and Slate otherwise. See `DESIGN.md` before changing any colours.
 
 ## Tooling and Checks (mise)
 

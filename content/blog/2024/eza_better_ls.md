@@ -1,6 +1,6 @@
 +++
 title = "Eza - A better 'ls'?"
-description = 'Eza, a better ls?'
+description = "Lists files with colour, icons, readable sizes and Git status."
 date = '2024-09-04'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux']
 tags = ['Terminal', 'Tools', 'Bash']
 
 [extra]
+keycap = 'eza'
 image = '/images/eza.gif'
 author = 'Aito Nakajima'
 +++

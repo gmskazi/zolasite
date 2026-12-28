@@ -18,10 +18,10 @@ theme = "tokyo-night"
 author = "Aito Nakajima"
 copyright = "NakaTechLabs"
 main_nav = [
-    { name = "Home", url = "/" },
-    { name = "Blog", url = "/blog/" },
-    { name = "Categories", url = "/categories/" },
+    { name = "Guides", url = "/blog/" },
+    { name = "Cheatsheet", url = "/blog/2025/cheatsheet/" },
+    { name = "Topics", url = "/categories/" },
 ]
 social_links = [
-    { name = "github", url = "https://www.github.com/gmskazi", icon = "github" },
+    { name = "GitHub", url = "https://www.github.com/gmskazi" },
 ]

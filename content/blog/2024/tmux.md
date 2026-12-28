@@ -1,6 +1,6 @@
 +++
 title = 'Optimizing your workflow with tmux.'
-description = 'Optimizing your workflow with tmux.'
+description = "Sessions, panes and my full tmux config, explained line by line."
 date = '2024-09-20T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,8 +10,25 @@ categories = ['Mac', 'Linux']
 tags = ['Tools', 'Terminal']
 
 [extra]
-image = '/images/fun.gif'
+keycap = 'tmux'
 author = 'Aito Nakajima'
+
+# Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.
+[[extra.keyboard]]
+start = '\'
+shortcuts = [
+    { key = '\', press = ['Ctrl', 'Space', '|'], does = 'Split side by side' },
+    { key = '-', press = ['Ctrl', 'Space', '-'], does = 'Split top and bottom' },
+    { key = 'h', press = ['Ctrl', 'Space', 'h'], does = 'Resize pane left' },
+    { key = 'j', press = ['Ctrl', 'Space', 'j'], does = 'Resize pane down' },
+    { key = 'k', press = ['Ctrl', 'Space', 'k'], does = 'Resize pane up' },
+    { key = 'l', press = ['Ctrl', 'Space', 'l'], does = 'Resize pane right' },
+    { key = 'm', press = ['Ctrl', 'Space', 'm'], does = 'Zoom the pane' },
+    { key = 'p', press = ['Ctrl', 'Space', 'p'], does = 'Go to the next pane' },
+    { key = 'r', press = ['Ctrl', 'Space', 'r'], does = 'Reload the config' },
+    { key = 'f', press = ['Ctrl', 'Space', 'f'], does = 'Open sessionx' },
+    { key = 'i', press = ['Ctrl', 'Space', 'I'], does = 'Install the plugins' },
+]
 +++
 
 If you spend a lot of time in the terminal, managing multiple tasks, windows, and processes can become chaotic. Enter `tmux`, a terminal multiplexer that provides an efficient way to handle multiple terminal sessions from a single screen. In this post, I'll explore some essential `tmux` features that can enhance your productivity and streamline your workflow.

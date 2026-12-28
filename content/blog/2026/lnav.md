@@ -10,7 +10,7 @@ categories = ['Mac', 'Linux', 'Programming']
 tags = ['Tools', 'Terminal', 'Logs', 'Debugging']
 
 [extra]
-image = '/images/fun.gif'
+keycap = 'lnav'
 author = 'Aito Nakajima'
 +++
 

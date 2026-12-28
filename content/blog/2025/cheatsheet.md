@@ -1,6 +1,6 @@
 +++
 title = 'Cheatsheet'
-description = 'Cheatsheet'
+description = "Shortcuts for the programs I use the most, from Ghostty and tmux to LazyVim and Raycast."
 date = '2025-02-07'
 draft = false
 in_search_index = true
@@ -10,7 +10,8 @@ categories = ['Mac', 'Linux']
 tags = ['Tools', 'Terminal']
 
 [extra]
-image = '/images/fun.gif'
+keycap = 'keys'
+toc_depth = 1
 author = 'Aito Nakajima'
 +++
 
@@ -814,6 +815,27 @@ Rex uses the same prefix, so inside Rex press Ctrl+space twice to reach tmux.
 |        Scrolling-mode=>[j,k]        | Scroll up and down      |
 |    Scrolling-mode=>Tab or Ctrl+n    | Next scroll Area        |
 | Scrolling-mode=>Shift+Tab or Ctrl+p | Previous scroll Area    |
+
+---
+
+## macshot
+
+[**macshot on GitHub**](https://github.com/sw33tLie/macshot)
+
+---
+
+### Shortcuts
+
+#### General
+
+| **Command** | **Description**      |
+| :---------: | -------------------- |
+| Cmd+Shift+x | Capture area         |
+| Cmd+Shift+f | Capture screen       |
+| Cmd+Shift+s | Quick capture        |
+| Cmd+Shift+t | Capture OCR and QR   |
+| Cmd+Shift+r | Record area          |
+| Cmd+Shift+h | History              |
 
 ---
 

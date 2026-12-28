@@ -1,40 +1,27 @@
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="/">
-      <img src="/images/logoNTL-darkmode.png" alt="{{ config.title }}" />
-    </a>
+<header class="site-header container">
+  <a class="brand" href="/">
+    <img src="/images/logo.png" width="212" height="24" alt="{{ config.title }}" />
+  </a>
 
-    <nav class="header-nav" id="primary-nav" aria-label="Main navigation">
-      <ul class="main-nav">
-        {% for item in config.extra.main_nav %}
-          <li>
-            <a href="{{ item.url }}">{{ item.name }}</a>
-          </li>
-        {% endfor %}
-      </ul>
-    </nav>
+  <nav class="main-nav" aria-label="Main">
+    {% for item in config.extra.main_nav %}
+      <a href="{{ item.url }}" {% if current_path | default(value="") == item.url %}aria-current="page"{% endif %}>{{ item.name }}</a>
+    {% endfor %}
+  </nav>
 
-    <div class="header-actions">
-      <button type="button" id="open-search" class="search-btn" aria-label="Open search" aria-expanded="false" aria-controls="search-modal">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
-          <line x1="16.65" y1="16.65" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
+  <button type="button" id="open-search" class="search-btn" aria-expanded="false" aria-controls="search-modal">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.5" />
+      <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+    </svg>
+    <span>Search</span>
+  </button>
+
+  <div class="keycap-sets" role="group" aria-label="Keycap colours">
+    {% for set_name in ["Slate", "Carbon", "Moss"] %}
+      <button type="button" class="keycap-set keycap-set--{{ set_name | lower }}" data-keycap-set="{{ set_name | lower }}" aria-pressed="false">
+        <span class="swatch" aria-hidden="true"></span>{{ set_name }}
       </button>
-
-      <button
-        type="button"
-        id="menu-toggle"
-        class="menu-toggle"
-        aria-label="Toggle menu"
-        aria-controls="primary-nav"
-        aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-      </button>
-    </div>
+    {% endfor %}
   </div>
 </header>

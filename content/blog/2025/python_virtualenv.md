@@ -1,6 +1,6 @@
 +++
 title = 'Python - Virtual environment creation on MacOS'
-description = 'Python - Virtual environment creation on MacOS'
+description = "Setting up tox, poetry and pyenv so they work together."
 date = '2025-03-06T05:00:00Z'
 draft = false
 in_search_index = true
@@ -10,7 +10,7 @@ categories = ['Mac']
 tags = ['Tools', 'Terminal', 'Python']
 
 [extra]
-image = '/images/fun.gif'
+keycap = 'python'
 author = 'Aito Nakajima'
 +++
 

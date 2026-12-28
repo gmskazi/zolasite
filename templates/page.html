@@ -1,85 +1,90 @@
 {% extends "base.html" %}
+{% import "macros/keyboard.html" as keyboard %}
 
 {% block title %}{{ page.title }} | {{ config.title }}{% endblock title %}
 {% block description %}{{ page.description | default(value=config.description) }}{% endblock description %}
 
 {% block content %}
-  <section class="section post-single">
-    <div class="container container--wide">
-      {% set current = page.title %}
-      {% include "partials/breadcrumbs.html" %}
+  <article>
+    <header class="post-head">
+      <div>
+        <h1>{{ page.title }}</h1>
+        {% if page.description %}<p class="post-lead">{{ page.description }}</p>{% endif %}
+        <p class="post-meta">
+          {% if page.extra.author %}{{ page.extra.author }}, {% endif %}<time datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%-d %B %Y") }}</time><br />
+          {{ page.reading_time }} min read{% if page.taxonomies.categories %}, in
+          {% for category in page.taxonomies.categories %}{% if not loop.first %}{% if loop.last %} and {% else %}, {% endif %}{% endif %}<a href="{{ get_taxonomy_url(kind='categories', name=category) | replace(from=config.base_url, to='') }}">{{ category }}</a>{% endfor %}{% endif %}
+        </p>
+      </div>
+      {% if page.extra.keyboard %}
+        {{ keyboard::board(apps=page.extra.keyboard, label="Keys this guide sets up", mini=true) }}
+      {% endif %}
+    </header>
 
-      {% if page.extra.image %}
-        <img class="post-hero" src="{{ page.extra.image }}" alt="{{ page.title }}" />
+    <div class="post-layout">
+      {% if page.toc %}
+        <aside class="post-toc">
+          <details open data-toc>
+            <summary>On this page</summary>
+            <ul>
+              {% for heading in page.toc %}
+                <li>
+                  <a href="{{ heading.permalink | replace(from=config.base_url, to='') }}">{{ heading.title }}</a>
+                  {% if heading.children and page.extra.toc_depth | default(value=2) > 1 %}
+                    <ul>
+                      {% for child in heading.children %}
+                        <li><a href="{{ child.permalink | replace(from=config.base_url, to='') }}">{{ child.title }}</a></li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </details>
+        </aside>
       {% endif %}
 
-      <div class="post-heading">
-        <p class="eyebrow">Article</p>
-        <h1>{{ page.title }}</h1>
-        {% if page.description %}
-          <p class="post-dek">{{ page.description }}</p>
+      <div class="post-body">
+        {% if page.extra.image %}
+          <img class="post-demo" src="{{ page.extra.image }}" alt="Terminal recording for {{ page.title }}" />
+        {% endif %}
+        <div class="content">{{ page.content | safe }}</div>
+
+        {% if page.taxonomies.tags %}
+          <ul class="tag-list post-tags" aria-label="Tags">
+            {% for tag in page.taxonomies.tags %}
+              <li><a href="{{ get_taxonomy_url(kind='tags', name=tag) | replace(from=config.base_url, to='') }}">{{ tag }}</a></li>
+            {% endfor %}
+          </ul>
         {% endif %}
       </div>
-
-      <div class="post-layout">
-        <aside class="post-meta-column">
-          <div class="post-meta-panel">
-            <p class="meta">
-              {% if page.extra.author %}{{ page.extra.author }} · {% endif %}
-              {{ page.date | date(format="%B %-d, %Y") }}
-              {% if page.reading_time %} · {{ page.reading_time }} min read{% endif %}
-            </p>
-
-            {% if page.taxonomies.categories %}
-              <div class="meta-label">Categories</div>
-              <div class="meta meta-links">
-                {% for category in page.taxonomies.categories %}
-                  <a href="{{ get_taxonomy_url(kind='categories', name=category) | replace(from=config.base_url, to='') }}">{{ category }}</a>
-                {% endfor %}
-              </div>
-            {% endif %}
-
-            {% if page.toc and page.toc | length > 0 %}
-              <details class="toc toc-collapsible" open>
-                <summary>Contents</summary>
-                <ul>
-                  {% for heading in page.toc %}
-                    <li>
-                      <a href="{{ heading.permalink | replace(from=config.base_url, to='') }}">{{ heading.title }}</a>
-                      {% if heading.children and heading.children | length > 0 %}
-                        <ul>
-                          {% for child in heading.children %}
-                            <li>
-                              <a href="{{ child.permalink | replace(from=config.base_url, to='') }}">{{ child.title }}</a>
-                              {% if child.children and child.children | length > 0 %}
-                                <ul>
-                                  {% for subchild in child.children %}
-                                    <li><a href="{{ subchild.permalink | replace(from=config.base_url, to='') }}">{{ subchild.title }}</a></li>
-                                  {% endfor %}
-                                </ul>
-                              {% endif %}
-                            </li>
-                          {% endfor %}
-                        </ul>
-                      {% endif %}
-                    </li>
-                  {% endfor %}
-                </ul>
-              </details>
-            {% endif %}
-          </div>
-        </aside>
-
-        <article class="content post-content">{{ page.content | safe }}</article>
-      </div>
-
-      {% if page.taxonomies.tags %}
-        <div class="tag-list post-tags">
-          {% for tag in page.taxonomies.tags %}
-            <a href="{{ get_taxonomy_url(kind='tags', name=tag) | replace(from=config.base_url, to='') }}">#{{ tag }}</a>
-          {% endfor %}
-        </div>
-      {% endif %}
     </div>
-  </section>
+  </article>
+
+  {# The next two older guides, wrapping round to the newest ones at the end. #}
+  {% set blog_section = get_section(path="blog/_index.md") %}
+  {% set current_permalink = page.permalink %}
+  {% set older = [] %}
+  {% set newer = [] %}
+  {% set passed = false %}
+  {% for post in blog_section.pages %}
+    {% if post.permalink == current_permalink %}
+      {% set_global passed = true %}
+    {% elif passed %}
+      {% set_global older = older | concat(with=post) %}
+    {% else %}
+      {% set_global newer = newer | concat(with=post) %}
+    {% endif %}
+  {% endfor %}
+  {% set next_posts = older | concat(with=newer) | slice(end=2) %}
+  {% if next_posts %}
+    <section class="read-next">
+      <h2 class="section-title">Read next</h2>
+      {% for page in next_posts %}
+        {% set position = loop.index + 1 %}
+        {% set title_level = 3 %}
+        {% include "partials/post_row.html" %}
+      {% endfor %}
+    </section>
+  {% endif %}
 {% endblock content %}

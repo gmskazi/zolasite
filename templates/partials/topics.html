@@ -1,0 +1,11 @@
+{% set categories = get_taxonomy(kind="categories") %}
+<section>
+  <h2>Topics</h2>
+  <ul class="topic-list">
+    {% for term in categories.items | sort(attribute="page_count") | reverse %}
+      <li>
+        <a href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.name }}</span><span>{{ term.page_count }}</span></a>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

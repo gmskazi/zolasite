@@ -1,0 +1,25 @@
+{# Expects `page`, plus `position` (1 for the newest post) to colour the keycap.
+   Titles are h2, for lists straight under the page title. Set `title_level` to 3 when the
+   list sits under a section heading. #}
+{% set level = title_level | default(value=2) %}
+{% set page_href = page.permalink | replace(from=config.base_url, to="") %}
+{% if page.extra.keycap %}
+  {% set cap = page.extra.keycap %}
+{% elif page.taxonomies.tags %}
+  {% set cap = page.taxonomies.tags | first | lower %}
+{% else %}
+  {% set cap = "post" %}
+{% endif %}
+<article class="post-row">
+  <span class="post-cap" aria-hidden="true">
+    <span class="key{% if position == 1 %} is-lit{% elif position is odd %} key--mod{% endif %}">{{ cap }}</span>
+  </span>
+  <div>
+    <h{{ level }} class="post-row-title"><a href="{{ page_href }}">{{ page.title }}</a></h{{ level }}>
+    {% if page.description %}<p>{{ page.description }}</p>{% endif %}
+  </div>
+  <p class="post-row-meta">
+    <time datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%-d %B %Y") }}</time>
+    <span>{{ page.reading_time }} min read</span>
+  </p>
+</article>

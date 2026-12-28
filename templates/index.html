@@ -1,97 +1,36 @@
 {% extends "base.html" %}
+{% import "macros/keyboard.html" as keyboard %}
 
 {% block content %}
   {% set blog_section = get_section(path="blog/_index.md") %}
+  {% set shortcuts = load_data(path="data/shortcuts.toml") %}
+  {% set cheatsheet = get_url(path="@/blog/2025/cheatsheet.md") | replace(from=config.base_url, to="") %}
 
-  <div class="home-page">
-    <section class="hero section">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <h1>{{ section.extra.banner.title }}</h1>
-          <p>{{ section.extra.banner.content }}</p>
-          <div class="hero-cta-group">
-            {% if section.extra.banner.button.enable %}
-              <a class="btn" href="{{ section.extra.banner.button.link }}">{{ section.extra.banner.button.label }}</a>
-            {% endif %}
-          </div>
-          <div class="hero-proof" aria-label="Site highlights">
-            <span>Hands-on guides</span>
-            <span>{{ blog_section.pages | length }} posts</span>
-            <span>Updated regularly</span>
-          </div>
-        </div>
+  <div class="hero">
+    <h1>{{ section.extra.hero.title }}</h1>
+    <p>{{ section.extra.hero.content }}</p>
+  </div>
 
-        {% if blog_section and blog_section.pages | length > 0 %}
-          <aside class="hero-rail" aria-label="Fresh highlights">
-            <div class="hero-rail-head">
-              <p class="eyebrow">Fresh</p>
-              <h2>Start Here</h2>
-            </div>
-            <ol class="hero-rail-list">
-              {% for page in blog_section.pages | slice(end=4) %}
-                {% set page_href = page.permalink | replace(from=config.base_url, to="") %}
-                <li class="hero-rail-item">
-                  {% if page.taxonomies.categories and page.taxonomies.categories | length > 0 %}
-                    <p class="hero-rail-kicker">{{ page.taxonomies.categories | first }}</p>
-                  {% else %}
-                    <p class="hero-rail-kicker">Post</p>
-                  {% endif %}
-                  <a href="{{ page_href }}">{{ page.title }}</a>
-                  <p class="hero-rail-meta">{{ page.date | date(format="%b %-d, %Y") }}</p>
-                </li>
-              {% endfor %}
-            </ol>
-          </aside>
-        {% endif %}
-      </div>
+  {{ keyboard::board(apps=shortcuts.apps, label="Shortcut keyboard", more=cheatsheet) }}
+  <p class="keyboard-note"><span class="keys-hint">Press a lit key, or type one, to see what it does.</span> More apps are in <a href="{{ cheatsheet }}">the full cheatsheet</a>.</p>
+
+  <div class="with-aside">
+    <section>
+      <h2 class="section-title">Latest guides</h2>
+      {% for page in blog_section.pages | slice(end=6) %}
+        {% set position = loop.index %}
+        {% set title_level = 3 %}
+        {% include "partials/post_row.html" %}
+      {% endfor %}
+      <a class="more-link" href="/blog/">See all {{ blog_section.pages | length }} guides</a>
     </section>
 
-    <section class="section feature-row">
-      <div class="container">
-        <div class="section-title-wrap">
-          <p class="eyebrow">Featured</p>
-          {% if section.extra.features and section.extra.features | length == 1 %}
-            <h2>{{ section.extra.features[0].title }}</h2>
-          {% else %}
-            <h2>What I'm Building and Sharing</h2>
-          {% endif %}
-        </div>
-        {% for feature in section.extra.features %}
-          <article class="feature-grid feature-card {% if loop.index is even %}is-reversed{% endif %}">
-            <div class="feature-media">
-              <img src="{{ feature.image }}" alt="{{ feature.title }}" />
-            </div>
-            <div class="feature-copy">
-              <p class="eyebrow">{{ feature.title }}</p>
-              <h3>{{ feature.title }}</h3>
-              <p>{{ feature.content }}</p>
-              {% if feature.button.enable %}
-                <a class="btn" href="{{ feature.button.link }}">{{ feature.button.label }}</a>
-              {% endif %}
-            </div>
-          </article>
-        {% endfor %}
-      </div>
-    </section>
-
-    {% if blog_section and blog_section.pages | length > 0 %}
-      <section class="section home-blog">
-        <div class="container">
-          <div class="home-blog-head">
-            <div>
-              <p class="eyebrow">Latest</p>
-              <h2>Latest Posts</h2>
-            </div>
-            <a class="btn btn-link" href="/blog/">View all posts</a>
-          </div>
-
-          <div class="story-grid">
-            {% for page in blog_section.pages | slice(end=3) %}
-              {% include "partials/blog_card.html" %}
-            {% endfor %}
-          </div>
-        </div>
+    <aside class="site-aside">
+      <section>
+        <h2>{{ section.extra.about.title }}</h2>
+        <p>{{ section.extra.about.content }}</p>
       </section>
-    {% endif %}
+      {% include "partials/topics.html" %}
+    </aside>
   </div>
 {% endblock content %}

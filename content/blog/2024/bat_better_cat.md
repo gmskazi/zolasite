@@ -1,6 +1,6 @@
 +++
 title = "Bat - A better 'cat'?"
-description = 'Bat, a better cat?'
+description = "Prints files with syntax highlighting, line numbers, paging and Git changes."
 date = '2024-09-15'
 draft = false
 in_search_index = true
@@ -10,6 +10,7 @@ categories = ['Mac', 'Linux']
 tags = ['Terminal', 'Tools', 'Bash']
 
 [extra]
+keycap = 'bat'
 image = '/images/bat.gif'
 author = 'Aito Nakajima'
 +++

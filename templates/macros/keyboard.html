@@ -1,0 +1,87 @@
+{# One keycap per entry in `press`. #}
+{% macro caps(press) %}
+  <span class="caps">{% for cap in press %}<kbd class="cap">{{ cap }}</kbd>{% endfor %}</span>
+{% endmacro caps %}
+
+{#
+  A keyboard whose lit keys look up shortcuts. The first app is rendered here so the
+  board is complete before static/js/keyboard.js takes over.
+
+  apps: list shaped like `apps` in data/shortcuts.toml
+  mini: smaller board without app tabs, space row or phone list, for posts
+#}
+{% macro board(apps, label, mini=false, more="") %}
+  {% set layout = load_data(path="data/keyboard.toml") %}
+  {% set app = apps | first %}
+  {% set lit = [] %}
+  {% for shortcut in app.shortcuts %}
+    {% set_global lit = lit | concat(with=shortcut.key) %}
+    {% if shortcut.also %}
+      {% set_global lit = lit | concat(with=shortcut.also) %}
+    {% endif %}
+  {% endfor %}
+  {% set shown = app.shortcuts | filter(attribute="key", value=app.start) %}
+  {% set first_shown = shown | first %}
+  {% set held = first_shown.press | join(sep=" ") | lower | split(pat=" ") %}
+
+  <section class="keyboard{% if mini %} keyboard--mini{% endif %}" aria-label="{{ label }}" data-keyboard>
+    <script type="application/json" data-shortcuts>{{ apps | json_encode() | safe }}</script>
+
+    <div class="keyboard-panel">
+      {% if not mini %}
+        <div class="app-tabs" role="group" aria-label="App">
+          {% for item in apps %}
+            <button type="button" class="app-tab" data-app="{{ loop.index0 }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}">{{ item.name }}</button>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="readout" aria-live="polite" data-readout>
+        {% for shortcut in shown %}
+          <p class="readout-row"><span>{{ shortcut.does }}</span>{{ self::caps(press=shortcut.press) }}</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="keyboard-keys" role="group" aria-label="Keys. Type a lit key or use the arrow keys to look it up." data-keys>
+      {% for row in layout.rows %}
+        {% if mini and loop.last %}{% continue %}{% endif %}
+        <div class="key-row">
+          {% for key in row.keys %}
+            {% set is_lit = key.id in lit %}
+            {% set is_down = false %}
+            {% if is_lit and key.id == app.start %}{% set is_down = true %}{% endif %}
+            {% if key.mod and key.id in held %}{% set is_down = true %}{% endif %}
+            <button
+              type="button"
+              class="key{% if key.mod %} key--mod{% endif %}{% if is_lit %} is-lit{% endif %}{% if is_down %} is-down{% endif %}"
+              style="--units: {{ key.units | default(value=1) }}"
+              data-key="{{ key.id }}"
+              {% if key.shift %}data-shift="{{ key.shift }}"{% endif %}
+              {% if is_lit %}aria-label="{{ key.id }}"{% else %}aria-hidden="true" disabled{% endif %}
+              tabindex="{% if is_lit and key.id == app.start %}0{% else %}-1{% endif %}">
+              {%- if not mini -%}
+                <span>{{ key.shift | default(value="") }}</span><span>{{ key.label }}</span>
+              {%- elif is_lit -%}
+                {%- set hit = app.shortcuts | filter(attribute="key", value=key.id) | first -%}
+                <span>{{ hit.press | last | upper }}</span>
+              {%- endif -%}
+            </button>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if not mini %}
+      {% for item in apps %}
+        <div class="shortcut-list" data-list="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+          <ul>
+            {% for shortcut in item.shortcuts | slice(end=10) %}
+              <li><span>{{ shortcut.does }}</span>{{ self::caps(press=shortcut.press) }}</li>
+            {% endfor %}
+          </ul>
+          <a href="{{ more }}#{{ item.anchor }}">All {{ item.name }} shortcuts</a>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </section>
+{% endmacro board %}

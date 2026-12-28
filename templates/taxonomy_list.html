@@ -1,28 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}{{ taxonomy.name | title }} | {{ config.title }}{% endblock title %}
+{% block title %}{% if taxonomy.name == "categories" %}Topics{% else %}{{ taxonomy.name | title }}{% endif %} | {{ config.title }}{% endblock title %}
 
 {% block content %}
-  <section class="section page-header page-header--blog">
-    <div class="container container--wide">
-      <p class="eyebrow">Taxonomy</p>
-      <h1>{{ taxonomy.name | title }}</h1>
-      <p class="page-lead">Browse {{ terms | length }} {{ taxonomy.name | lower }} and jump into focused topic pages.</p>
-    </div>
-  </section>
+  <div class="page-head">
+    <h1>{% if taxonomy.name == "categories" %}Topics{% else %}{{ taxonomy.name | title }}{% endif %}</h1>
+    <p>Pick one to see its guides.</p>
+  </div>
 
-  <section class="section">
-    <div class="container container--wide">
-        <ul class="term-list">
-          {% for term in terms %}
-          <li>
-            <a href="{{ term.permalink | replace(from=config.base_url, to='') }}">
-              <span>{{ term.name }}</span>
-              <span class="term-count">{{ term.pages | length }}</span>
-            </a>
-          </li>
-          {% endfor %}
-        </ul>
-      </div>
-  </section>
+  <ul class="term-keys">
+    {% for term in terms | sort(attribute="page_count") | reverse %}
+      <li>
+        <a class="key{% if loop.first %} is-lit{% endif %}" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.page_count }} guide{{ term.page_count | pluralize }}</span><span>{{ term.name }}</span></a>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if taxonomy.name == "categories" %}
+    <div class="site-aside page-tail">{% include "partials/tags.html" %}</div>
+  {% endif %}
 {% endblock content %}

@@ -1,0 +1,88 @@
+# Physical layout for the keyboard on the home page and in posts.
+#
+# id     name used by `key` and `also` in data/shortcuts.toml
+# label  text printed on the cap
+# shift  character printed above the label
+# units  width, where a letter key is 1 (default)
+# mod    true for modifier and editing keys
+
+[[rows]]
+keys = [
+    { id = "`", label = "`", shift = "~" },
+    { id = "1", label = "1", shift = "!" },
+    { id = "2", label = "2", shift = "@" },
+    { id = "3", label = "3", shift = "#" },
+    { id = "4", label = "4", shift = "$" },
+    { id = "5", label = "5", shift = "%" },
+    { id = "6", label = "6", shift = "^" },
+    { id = "7", label = "7", shift = "&" },
+    { id = "8", label = "8", shift = "*" },
+    { id = "9", label = "9", shift = "(" },
+    { id = "0", label = "0", shift = ")" },
+    { id = "-", label = "-", shift = "_" },
+    { id = "=", label = "=", shift = "+" },
+    { id = "delete", label = "delete", units = 2, mod = true },
+]
+
+[[rows]]
+keys = [
+    { id = "tab", label = "tab", units = 1.5, mod = true },
+    { id = "q", label = "Q" },
+    { id = "w", label = "W" },
+    { id = "e", label = "E" },
+    { id = "r", label = "R" },
+    { id = "t", label = "T" },
+    { id = "y", label = "Y" },
+    { id = "u", label = "U" },
+    { id = "i", label = "I" },
+    { id = "o", label = "O" },
+    { id = "p", label = "P" },
+    { id = "[", label = "[", shift = "{" },
+    { id = "]", label = "]", shift = "}" },
+    { id = '\', label = '\', shift = "|", units = 1.5 },
+]
+
+[[rows]]
+keys = [
+    { id = "caps", label = "caps lock", units = 1.75, mod = true },
+    { id = "a", label = "A" },
+    { id = "s", label = "S" },
+    { id = "d", label = "D" },
+    { id = "f", label = "F" },
+    { id = "g", label = "G" },
+    { id = "h", label = "H" },
+    { id = "j", label = "J" },
+    { id = "k", label = "K" },
+    { id = "l", label = "L" },
+    { id = ";", label = ";", shift = ":" },
+    { id = "'", label = "'", shift = '"' },
+    { id = "return", label = "return", units = 2.25, mod = true },
+]
+
+[[rows]]
+keys = [
+    { id = "shift", label = "shift", units = 2.25, mod = true },
+    { id = "z", label = "Z" },
+    { id = "x", label = "X" },
+    { id = "c", label = "C" },
+    { id = "v", label = "V" },
+    { id = "b", label = "B" },
+    { id = "n", label = "N" },
+    { id = "m", label = "M" },
+    { id = ",", label = ",", shift = "<" },
+    { id = ".", label = ".", shift = ">" },
+    { id = "/", label = "/", shift = "?" },
+    { id = "shift-right", label = "shift", units = 2.75, mod = true },
+]
+
+[[rows]]
+keys = [
+    { id = "fn", label = "fn", mod = true },
+    { id = "ctrl", label = "ctrl", units = 1.25, mod = true },
+    { id = "opt", label = "opt", units = 1.25, mod = true },
+    { id = "cmd", label = "cmd", units = 1.5, mod = true },
+    { id = "space", label = "", units = 6.25, mod = true },
+    { id = "cmd-right", label = "cmd", units = 1.5, mod = true },
+    { id = "opt-right", label = "opt", units = 1.25, mod = true },
+    { id = "ctrl-right", label = "ctrl", mod = true },
+]
