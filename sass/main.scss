@@ -18,7 +18,8 @@
   --lit-text: #fff;
   --panel: #212938;
   --panel-text: #edf0f6;
-  --code-comment: #a3adc2;
+  --panel-key: #2f394c;
+  --panel-muted: #a3adc2;
   --logo-filter: none;
 }
 
@@ -39,7 +40,8 @@
   --lit-text: #241303;
   --panel: #101114;
   --panel-text: #f3f2ee;
-  --code-comment: #a2a5ae;
+  --panel-key: #24262c;
+  --panel-muted: #a2a5ae;
   --logo-filter: invert(1);
 }
 
@@ -60,12 +62,13 @@
   --lit-text: #2b1d00;
   --panel: #17301f;
   --panel-text: #edf4ea;
-  --code-comment: #a5bbab;
+  --panel-key: #264733;
+  --panel-muted: #a5bbab;
   --logo-filter: none;
 }
 
 :root {
-  --font-sans: "Schibsted Grotesk", "Helvetica Neue", arial, sans-serif;
+  --font-sans: "Instrument Sans", "Helvetica Neue", arial, sans-serif;
   --font-mono: "JetBrains Mono", menlo, consolas, monospace;
 
   @include slate;
@@ -160,11 +163,13 @@ button {
   outline-offset: 3px;
 }
 
-.container {
-  width: 100%;
-  max-width: 1240px;
-  margin-inline: auto;
-  padding-inline: clamp(20px, 4vw, 40px);
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip-link {
@@ -201,7 +206,7 @@ button {
 .section-title {
   margin-bottom: 14px;
   font-size: 36px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.025em;
 }
@@ -212,8 +217,9 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 36px;
-  padding-block: 26px;
+  gap: 12px 32px;
+  padding: 14px 24px;
+  background: var(--case);
 }
 
 .brand {
@@ -241,45 +247,73 @@ button {
   text-decoration-thickness: 2px;
 }
 
-.search-btn,
-.keycap-set {
+.search-field {
   display: flex;
+  flex: 1 1 200px;
   align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 10px;
+  gap: 12px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 7px;
-  background: transparent;
+  border-radius: 10px;
+  background: var(--ground);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 500;
+  text-align: left;
   cursor: pointer;
 }
 
-.search-btn {
-  margin-left: auto;
+.search-field svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
-.search-btn svg {
-  width: 18px;
-  height: 18px;
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
 
-.search-btn:hover,
-.keycap-set:hover {
-  background: var(--case);
+.search-field input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.search-field:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .keycap-sets {
   display: flex;
-  gap: 4px;
-  margin-left: -24px;
+  gap: 2px;
 }
 
+.keycap-set {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.keycap-set:hover,
 .keycap-set[aria-pressed="true"] {
-  background: var(--case);
-  font-weight: 700;
+  background: var(--ground);
 }
 
 .swatch {
@@ -309,9 +343,28 @@ button {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px 28px;
-  padding-block: 28px 40px;
+  padding: 28px 24px 40px;
   color: var(--muted);
   font-size: 16px;
+}
+
+.site-footer--home {
+  align-items: end;
+}
+
+.site-footer--home section {
+  flex: 1 0 100%;
+  margin-bottom: 20px;
+}
+
+.site-footer--home h2 {
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 22px;
+}
+
+.site-footer--home section p {
+  max-width: 78ch;
 }
 
 .site-footer ul {
@@ -330,6 +383,8 @@ button {
 // Keys
 
 .key {
+  --depth: 5px;
+
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -339,7 +394,7 @@ button {
   border: 0;
   border-radius: 8px;
   background: var(--key);
-  box-shadow: 0 5px 0 var(--key-skirt);
+  box-shadow: 0 var(--depth) 0 var(--key-skirt);
   color: var(--ink);
   font-size: 15px;
   font-weight: 500;
@@ -350,13 +405,13 @@ button {
 
 .key--mod {
   background: var(--mod);
-  box-shadow: 0 5px 0 var(--mod-skirt);
+  box-shadow: 0 var(--depth) 0 var(--mod-skirt);
   color: var(--mod-text);
 }
 
 .key.is-lit {
   background: var(--lit);
-  box-shadow: 0 5px 0 var(--lit-skirt);
+  box-shadow: 0 var(--depth) 0 var(--lit-skirt);
   color: var(--lit-text);
   font-weight: 700;
 }
@@ -365,7 +420,7 @@ button {
   background: var(--panel);
   box-shadow: 0 1px 0 var(--panel);
   color: var(--panel-text);
-  transform: translateY(4px);
+  transform: translateY(calc(var(--depth) - 1px));
 }
 
 .caps {
@@ -395,100 +450,8 @@ button {
 
 // Keyboard
 
-.hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 20px 56px;
-  padding: 44px 0 40px;
-}
-
-.hero h1 {
-  flex: 999 1 560px;
-  font-size: clamp(38px, 5.4vw, 72px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.035em;
-}
-
-.hero p {
-  flex: 1 1 300px;
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 19px;
-}
-
-.keyboard {
-  padding: clamp(12px, 1.6vw, 20px);
-  border-radius: 18px;
-  background: var(--case);
-}
-
-.keyboard-panel {
-  display: grid;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--panel-text);
-}
-
-.keyboard-panel :focus-visible {
-  outline-color: var(--panel-text);
-}
-
-.app-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.app-tab {
-  height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--panel-text);
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.app-tab[aria-pressed="true"] {
-  background: var(--lit);
-  color: var(--lit-text);
-}
-
-.readout {
-  display: grid;
-  grid-template-rows: repeat(2, 38px);
-  grid-auto-columns: minmax(0, max-content);
-  grid-auto-flow: column;
-  gap: 8px 48px;
-  padding-inline: 16px;
-}
-
-.readout-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.keyboard-keys {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 2px 8px;
-}
-
 .key-row {
   display: flex;
-  gap: 7px;
 }
 
 .key-row .key {
@@ -496,68 +459,56 @@ button {
   transition: transform 80ms, box-shadow 80ms;
 }
 
-.key-row .key--mod {
-  font-size: 13px;
-}
-
-.key-row .is-lit {
+.key-row .is-lit,
+.key-row .is-door {
   cursor: pointer;
 }
 
 .key-row .is-lit:not(.is-down):hover {
-  box-shadow: 0 4px 0 var(--lit-skirt);
+  box-shadow: 0 calc(var(--depth) - 1px) 0 var(--lit-skirt);
   transform: translateY(1px);
 }
 
-.shortcut-list {
-  display: none;
-}
+// Small keyboard beside a post title
 
-.keyboard-note {
-  margin-top: 20px;
-  color: var(--muted);
-}
-
-.keyboard-note a,
-.more-link,
-.shortcut-list > a {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-.keyboard--mini {
+.keyboard {
   flex: 1 1 520px;
   min-width: 0;
   padding: 12px;
   border-radius: 14px;
+  background: var(--case);
 }
 
-.keyboard--mini .keyboard-panel {
+.readout {
   min-height: 64px;
   padding: 12px 16px;
   border-radius: 8px;
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
-.keyboard--mini .readout {
-  display: block;
-  padding: 0;
-}
-
-.keyboard--mini .readout-row {
+.readout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
   font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-.keyboard--mini .keyboard-keys {
+.keyboard-keys {
+  display: flex;
+  flex-direction: column;
   gap: 9px;
   padding: 14px 0 5px;
 }
 
-.keyboard--mini .key-row {
+.keyboard .key-row {
   gap: 5px;
 }
 
-.keyboard--mini .key {
+.keyboard .key {
   align-items: center;
   justify-content: center;
   height: 44px;
@@ -565,17 +516,404 @@ button {
   border-radius: 6px;
 }
 
-// Page layouts
+// Workbench: the home page. Apps and guides down the side, the keyboard across the rest.
 
-.with-aside {
+.bench {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 48px 88px;
-  padding: 24px 0 88px;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: calc(100vh - 80px);
+  background: var(--case);
 }
 
-.keyboard-note + .with-aside {
-  padding-top: 96px;
+.bench h2 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bench-apps,
+.bench-guides {
+  grid-column: 1;
+  padding: 20px 12px 0;
+}
+
+.bench-guides {
+  padding-block: 28px 24px;
+}
+
+.bench-apps h2,
+.bench-guides h2 {
+  margin: 0 14px 8px;
+  font-size: 16px;
+}
+
+.side-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-row:hover {
+  background: var(--ground);
+}
+
+.side-row[aria-pressed="true"] {
+  background: var(--lit);
+  color: var(--lit-text);
+  font-weight: 700;
+}
+
+.bench-all {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.bench-main {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  min-width: 0;
+  background: var(--ground);
+}
+
+.bench-intro {
+  padding: 22px 32px 0;
+}
+
+.bench-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+.bench-title h2 {
+  font-size: 44px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.bench-title p {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.bench-title a {
+  margin-left: auto;
+  padding-block: 10px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.bench-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 44px;
+  margin: 12px -14px 14px;
+}
+
+.bench-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bench-count {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.bench-chip:hover {
+  background: var(--case);
+}
+
+.bench-chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.bench-chip:hover .bench-count,
+.bench-chip[aria-pressed="true"] .bench-count {
+  color: inherit;
+}
+
+.bench-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 clamp(20px, 1.67vw, 40px) 30px;
+}
+
+.bench-keys .key-row {
+  gap: 8px;
+}
+
+.bench-keys .key {
+  --depth: 3px;
+
+  height: clamp(68px, min(4.75vw, 8.4vh), 128px);
+  padding: clamp(6px, 0.8vh, 14px) clamp(6px, 0.52vw, 14px);
+  overflow: hidden;
+  border-radius: 10px;
+  font-size: 16px;
+  white-space: normal;
+}
+
+.bench-keys .is-door {
+  box-shadow: 0 var(--depth) 0 var(--lit);
+}
+
+.bench-keys .is-chosen {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.key-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+// Instrument Sans has a condensed width, so whole actions fit on a key.
+.key-does {
+  font-size: clamp(12px, min(0.87vw, 1.5vh), 21px);
+  font-weight: 600;
+  line-height: 1.06;
+  font-stretch: 75%;
+  hyphens: auto;
+  hyphenate-limit-chars: 13;
+  overflow-wrap: anywhere;
+}
+
+.bench-panels {
+  display: grid;
+  flex: 1;
+
+  // As many columns as fit, up to three.
+  grid-template-columns: repeat(auto-fit, minmax(max(340px, (100% - 96px) / 3), 1fr));
+  align-content: start;
+  gap: 28px 48px;
+  padding: 26px 32px 32px;
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.bench-panels :focus-visible {
+  outline-color: var(--panel-text);
+}
+
+.bench-panels h2,
+.bench-panels h3 {
+  margin-bottom: 10px;
+}
+
+.bench-panels h3 {
+  margin-top: 20px;
+  font-size: 18px;
+}
+
+.bench-panels p {
+  max-width: 44ch;
+  color: var(--panel-muted);
+}
+
+.bench-list {
+  display: none;
+}
+
+.bench-list.is-open:not([hidden]) {
+  display: block;
+}
+
+// Everything but the last column, which holds "My sheet".
+.bench-list,
+.bench-results {
+  grid-column: 1 / -2;
+}
+
+.bench-list.is-below {
+  grid-column: 1 / -1;
+}
+
+.bench-all-shortcuts {
+  columns: 340px 3;
+  column-gap: 48px;
+}
+
+.bench-all-shortcuts .bench-line {
+  break-inside: avoid;
+}
+
+.bench-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 0 48px;
+}
+
+.bench-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 46px;
+}
+
+.bench-name {
+  flex: 1 1 150px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+}
+
+button.bench-name {
+  cursor: pointer;
+}
+
+button.bench-name:hover,
+.bench-guide {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bench-app-name {
+  display: inline-block;
+  color: var(--panel-muted);
+}
+
+.bench-guide {
+  padding-block: 10px;
+  font-weight: 600;
+}
+
+.bench-line-end {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+// Long combos wrap on the narrowest phones.
+.bench-line .caps {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  padding-bottom: 0;
+}
+
+.bench-line .cap {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  background: var(--panel-key);
+  box-shadow: none;
+  color: var(--panel-text);
+}
+
+.bench-btn {
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--panel-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.bench-line .bench-btn {
+  flex: none;
+  width: 64px;
+}
+
+.bench-btn:hover {
+  background: var(--panel-key);
+}
+
+.bench-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bench-sheet-head .bench-btn {
+  margin: -7px 0 3px;
+}
+
+// Page shell: every page but home. A side column, and the page across the rest.
+
+.shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: calc(100vh - 80px);
+}
+
+.shell:not(:has(> .side)) {
+  display: block;
+}
+
+.shell-main {
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  padding: 0 clamp(20px, 3vw, 56px) 64px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1;
+  grid-column: 1;
+  gap: 28px;
+  padding: 24px 12px;
+  background: var(--case);
+}
+
+.side h2 {
+  margin: 0 14px 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.side .tag-list {
+  padding: 4px 14px;
 }
 
 .page-head {
@@ -584,7 +922,7 @@ button {
 
 .page-head h1 {
   font-size: clamp(38px, 5vw, 64px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.035em;
 }
@@ -597,44 +935,10 @@ button {
   line-height: 1.5;
 }
 
-.page-tail {
-  padding-bottom: 88px;
-}
-
-.site-aside {
-  display: flex;
-  flex-direction: column;
-  gap: 44px;
-}
-
-.site-aside h2 {
-  margin-bottom: 10px;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.site-aside p {
-  color: var(--muted);
-  line-height: 1.6;
-}
-
 .topic-list {
   margin: 0;
   padding: 0;
-  font-size: 18px;
-  font-weight: 500;
   list-style: none;
-}
-
-.topic-list a {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-}
-
-.topic-list span:last-child {
-  color: var(--muted);
 }
 
 .tag-list {
@@ -660,10 +964,10 @@ button {
 
 .term-keys {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 18px 12px;
   margin: 0;
-  padding: 20px 0 88px;
+  padding: 20px 0 0;
   list-style: none;
 }
 
@@ -678,6 +982,12 @@ button {
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.post-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 620px), 1fr));
+  column-gap: 56px;
 }
 
 .post-row {
@@ -739,11 +1049,11 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 36px 64px;
-  padding: 48px 0 64px;
+  gap: 36px 56px;
+  padding: 48px 0 56px;
 }
 
-.post-head > div {
+.post-intro {
   flex: 1 1 460px;
   min-width: 0;
 }
@@ -751,7 +1061,7 @@ button {
 .post-head h1 {
   max-width: 20ch;
   font-size: clamp(38px, 4.6vw, 62px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.035em;
 }
@@ -775,34 +1085,22 @@ button {
   text-decoration: underline;
 }
 
-.post-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 32px 80px;
-  align-items: start;
-}
-
-.post-body {
-  grid-row: 1;
-  grid-column: 1;
-  min-width: 0;
-}
-
 .post-toc {
+  padding: 0;
+}
+
+.post-toc details {
   position: sticky;
-  top: 24px;
-  grid-row: 1;
-  grid-column: 2;
-  max-height: calc(100vh - 48px);
+  top: 0;
+  max-height: 100vh;
+  padding: 24px 12px;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
 .post-toc summary {
-  padding-block: 6px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  padding: 4px 14px 8px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -815,22 +1113,26 @@ button {
 
 .post-toc a {
   display: block;
-  padding: 8px 0;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
 }
 
-.post-toc ul ul {
-  padding-left: 16px;
+.post-toc a:hover {
+  background: var(--ground);
+  text-decoration: none;
 }
 
 .post-toc ul ul a {
-  padding: 6px 0;
-  color: var(--muted);
-  font-size: 16px;
+  padding: 6px 14px 6px 28px;
+  font-weight: 400;
 }
 
 .post-demo {
+  flex: 1 1 520px;
   width: 100%;
-  margin-bottom: 40px;
+  min-width: 0;
   border-radius: 10px;
 }
 
@@ -839,7 +1141,7 @@ button {
 }
 
 .read-next {
-  padding: 80px 0 64px;
+  padding-top: 72px;
 }
 
 // Markdown
@@ -850,8 +1152,8 @@ button {
   overflow-wrap: break-word;
 }
 
-.content > :first-child {
-  margin-top: 0;
+.part + .part {
+  margin-top: 36px;
 }
 
 .content p,
@@ -889,9 +1191,9 @@ button {
 }
 
 .content h2 {
-  margin: 56px 0 16px;
+  margin: 0 0 16px;
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -966,7 +1268,7 @@ button {
 }
 
 .content pre span[style*="#51597D"] {
-  color: var(--code-comment) !important;
+  color: var(--panel-muted) !important;
 }
 
 .content pre:focus-visible {
@@ -1025,6 +1327,11 @@ button {
   white-space: nowrap;
 }
 
+// Break points inside a cap are only for phones.
+.shortcut-table wbr {
+  display: none;
+}
+
 .shortcut-table .or {
   margin-inline: 8px;
   color: var(--muted);
@@ -1069,7 +1376,7 @@ button {
 
 .search-panel-header h2 {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -1113,80 +1420,240 @@ button {
   font-size: 16px;
 }
 
+// Guides use the whole width: code sits beside the text that explains it, and sections
+// without code run in two columns.
+
+@media (min-width: 1261px) {
+  .post-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .post-head--plain .post-intro {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: end;
+  }
+
+  .post-head--plain .post-lead {
+    margin-top: 0;
+  }
+
+  .part--split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+    align-items: start;
+  }
+
+  .part--split > * {
+    grid-column: 1;
+  }
+
+  .part--split > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .part--split > :is(.code, pre, table) {
+    grid-column: 2;
+  }
+
+  // More than 40 lines, such as a whole config file. It would leave half the screen empty.
+  .part--split > .code:has(.giallo-l:nth-child(41)) {
+    grid-column: 1 / -1;
+  }
+
+  .part--split > h3 {
+    margin-top: 18px;
+  }
+
+  .part--text {
+    columns: 2;
+    column-gap: 56px;
+  }
+
+  .part--text > :is(p, blockquote),
+  .part--text li {
+    break-inside: avoid;
+  }
+
+  // Columns only line up if nothing but the element above adds the space.
+  .part--text > :is(h3, h4) {
+    margin-top: 0;
+    break-after: avoid;
+  }
+
+  .part--text > p:has(+ :is(ul, ol)) {
+    break-after: avoid;
+  }
+
+  .part--text > :has(+ h3) {
+    margin-bottom: 34px;
+  }
+}
+
+// The cheatsheet: as many columns of tables as fit.
+
+.part--sheet {
+  columns: 440px 3;
+  column-gap: 48px;
+}
+
+.part--sheet > :is(h3, h4, h5) {
+  margin-top: 0;
+  break-after: avoid;
+}
+
+.part--sheet > :is(table, .code, p) {
+  break-inside: avoid;
+}
+
+.part--sheet > p:has(+ :is(table, .code)) {
+  break-after: avoid;
+}
+
+// A long table carries on in the next column instead of leaving the others short.
+.part--sheet > table:has(tr:nth-child(21)) {
+  break-inside: auto;
+}
+
+.part--sheet tr {
+  break-inside: avoid;
+}
+
+.part--sheet :is(th, td) {
+  padding-block: 6px;
+}
+
+.part--text > h2,
+.part--sheet > h2,
+.part--sheet > h4:has(+ :is(h5, h6)) {
+  column-span: all;
+}
+
+.part--sheet > h4:has(+ :is(h5, h6)) {
+  margin-top: 24px;
+  font-size: 24px;
+}
+
 // Smaller screens
 
-@media (max-width: 1080px) {
-  .keyboard:not(.keyboard--mini) .readout {
-    column-gap: 24px;
+@media (max-width: 1400px) {
+  .shell,
+  .bench {
+    grid-template-columns: 208px minmax(0, 1fr);
   }
 
-  .keyboard:not(.keyboard--mini) .readout-row {
-    gap: 12px;
-    font-size: 16px;
+  .bench-apps,
+  .bench-guides {
+    padding-inline: 8px;
   }
 
-  .keyboard:not(.keyboard--mini) .readout .cap {
-    min-width: 28px;
-    height: 30px;
-    padding: 0 8px;
-    font-size: 14px;
+  .bench-keys .key-row {
+    gap: 6px;
+  }
+
+  .bench-keys .key {
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 1260px) {
+  .bench {
+    display: block;
+    min-height: 0;
+  }
+
+  .bench-apps {
+    padding: 16px 18px;
+  }
+
+  .bench-apps > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .bench-apps .side-row {
+    width: auto;
+  }
+
+  // Too narrow to print the action on each key, so the panel below says it.
+  .bench-keys .key {
+    height: 56px;
+  }
+
+  .key-does {
+    display: none;
+  }
+
+  .bench-guides {
+    padding: 28px 18px;
   }
 }
 
 @media (max-width: 960px) {
-  .with-aside,
-  .post-layout {
-    grid-template-columns: minmax(0, 1fr);
+  .shell {
+    display: block;
+    min-height: 0;
+  }
+
+  .side {
+    padding: 28px 6px;
   }
 
   .post-toc {
+    padding: 0;
+  }
+
+  .post-toc details {
     position: static;
-    grid-area: auto;
     max-height: none;
+    padding: 10px 6px;
   }
 
-  .post-body {
-    grid-area: auto;
+  .search-field {
+    flex-basis: 100%;
+    order: 1;
   }
 
-  .keycap-sets {
-    margin-left: -10px;
+  .main-nav {
+    margin-left: auto;
   }
 }
 
-// Tablet: the full keyboard no longer fits, so each app shows a list instead.
+// The big keyboard no longer fits, so the home page lists the shortcuts instead.
 
 @media (max-width: 820px) {
-  .keyboard:not(.keyboard--mini) .keyboard-panel {
-    padding: 10px;
-  }
-
-  .keys-hint,
-  .keyboard:not(.keyboard--mini) .keyboard-keys,
-  .keyboard:not(.keyboard--mini) .readout {
+  .bench-title p,
+  .bench-keys,
+  .bench-key {
     display: none;
   }
 
-  .shortcut-list:not([hidden]) {
+  .bench-list:not([hidden]) {
     display: block;
-    padding: 18px 4px 8px;
   }
 
-  .shortcut-list ul {
-    display: grid;
-    gap: 14px;
-    margin: 0 0 20px;
-    padding: 0;
-    list-style: none;
+  .bench-panels {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 20px;
   }
 
-  .shortcut-list li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 12px;
-    font-weight: 500;
+  .bench-results,
+  .bench-list,
+  .bench-list.is-below {
+    grid-column: auto;
+  }
+
+  .bench-intro {
+    padding: 22px 20px 0;
+  }
+
+  .bench-apps,
+  .bench-guides {
+    padding-inline: 6px;
   }
 
   .post-row {
@@ -1207,32 +1674,32 @@ button {
 @media (max-width: 620px) {
   .site-header {
     gap: 8px 16px;
-    padding-block: 20px;
+    padding: 14px 20px;
   }
 
-  .search-btn {
-    margin-right: -10px;
-  }
-
-  .search-btn span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .brand img {
+    width: 180px;
+    height: auto;
   }
 
   .main-nav {
-    order: 1;
+    order: 2;
     width: 100%;
+    margin-left: 0;
+  }
+
+  .bench-name {
+    flex-basis: 110px;
   }
 
   .keycap-sets {
-    order: 2;
+    margin: 0 -10px 0 auto;
   }
 
-  .hero,
+  .site-footer {
+    padding-inline: 20px;
+  }
+
   .page-head {
     padding-top: 32px;
   }
@@ -1241,12 +1708,8 @@ button {
     padding: 32px 0 40px;
   }
 
-  .keyboard--mini {
+  .keyboard {
     display: none;
-  }
-
-  .keyboard-note + .with-aside {
-    padding-top: 64px;
   }
 
   .code .btn {
@@ -1283,6 +1746,10 @@ button {
     white-space: normal;
   }
 
+  .shortcut-table wbr {
+    display: inline;
+  }
+
   .shortcut-table .caps {
     flex-wrap: wrap;
     max-width: 100%;
@@ -1302,6 +1769,34 @@ button {
   }
 
   .term-keys .key span:last-child {
+    font-size: 21px;
+  }
+}
+
+// On very large screens the text grows to stay in proportion.
+
+@media (min-width: 2200px) {
+  .site-header,
+  .side,
+  .shell-main,
+  .bench-apps,
+  .bench-guides,
+  .bench-intro,
+  .bench-panels {
+    zoom: 1.22;
+  }
+
+  .bench,
+  .shell {
+    grid-template-columns: 303px minmax(0, 1fr);
+    min-height: calc(100vh - 98px);
+  }
+
+  .post-toc details {
+    max-height: calc(100vh / 1.22);
+  }
+
+  .bench-keys .key {
     font-size: 21px;
   }
 }

@@ -5,60 +5,71 @@
 {% block description %}{{ page.description | default(value=config.description) }}{% endblock description %}
 
 {% block content %}
+  {% if page.toc %}
+    <aside class="side post-toc">
+      <details open data-toc>
+        <summary>On this page</summary>
+        <ul>
+          {% for heading in page.toc %}
+            <li>
+              <a href="{{ heading.permalink | replace(from=config.base_url, to='') }}">{{ heading.title }}</a>
+              {% if heading.children and page.extra.toc_depth | default(value=2) > 1 %}
+                <ul>
+                  {% for child in heading.children %}
+                    <li><a href="{{ child.permalink | replace(from=config.base_url, to='') }}">{{ child.title }}</a></li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    </aside>
+  {% endif %}
+
+  <div class="shell-main">
   <article>
-    <header class="post-head">
-      <div>
+    <header class="post-head{% if not page.extra.keyboard and not page.extra.image %} post-head--plain{% endif %}">
+      <div class="post-intro">
         <h1>{{ page.title }}</h1>
-        {% if page.description %}<p class="post-lead">{{ page.description }}</p>{% endif %}
-        <p class="post-meta">
-          {% if page.extra.author %}{{ page.extra.author }}, {% endif %}<time datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%-d %B %Y") }}</time><br />
-          {{ page.reading_time }} min read{% if page.taxonomies.categories %}, in
-          {% for category in page.taxonomies.categories %}{% if not loop.first %}{% if loop.last %} and {% else %}, {% endif %}{% endif %}<a href="{{ get_taxonomy_url(kind='categories', name=category) | replace(from=config.base_url, to='') }}">{{ category }}</a>{% endfor %}{% endif %}
-        </p>
+        <div>
+          {% if page.description %}<p class="post-lead">{{ page.description }}</p>{% endif %}
+          <p class="post-meta">
+            {% if page.extra.author %}{{ page.extra.author }}, {% endif %}<time datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%-d %B %Y") }}</time><br />
+            {{ page.reading_time }} min read{% if page.taxonomies.categories %}, in
+            {% for category in page.taxonomies.categories %}{% if not loop.first %}{% if loop.last %} and {% else %}, {% endif %}{% endif %}<a href="{{ get_taxonomy_url(kind='categories', name=category) | replace(from=config.base_url, to='') }}">{{ category }}</a>{% endfor %}{% endif %}
+          </p>
+        </div>
       </div>
       {% if page.extra.keyboard %}
-        {{ keyboard::board(apps=page.extra.keyboard, label="Keys this guide sets up", mini=true) }}
+        {{ keyboard::board(apps=page.extra.keyboard, label="Keys this guide sets up") }}
+      {% elif page.extra.image %}
+        <img class="post-demo" src="{{ page.extra.image }}" alt="Terminal recording for {{ page.title }}" />
       {% endif %}
     </header>
 
-    <div class="post-layout">
-      {% if page.toc %}
-        <aside class="post-toc">
-          <details open data-toc>
-            <summary>On this page</summary>
-            <ul>
-              {% for heading in page.toc %}
-                <li>
-                  <a href="{{ heading.permalink | replace(from=config.base_url, to='') }}">{{ heading.title }}</a>
-                  {% if heading.children and page.extra.toc_depth | default(value=2) > 1 %}
-                    <ul>
-                      {% for child in heading.children %}
-                        <li><a href="{{ child.permalink | replace(from=config.base_url, to='') }}">{{ child.title }}</a></li>
-                      {% endfor %}
-                    </ul>
-                  {% endif %}
-                </li>
-              {% endfor %}
-            </ul>
-          </details>
-        </aside>
-      {% endif %}
-
-      <div class="post-body">
-        {% if page.extra.image %}
-          <img class="post-demo" src="{{ page.extra.image }}" alt="Terminal recording for {{ page.title }}" />
+    {# Each h2 section is laid out by what it holds: code beside its explanation, text in two
+       columns, or, with `layout = "sheet"`, as many columns of tables as fit. #}
+    <div class="content">
+      {% for part in page.content | split(pat="<h2") %}
+        {% if part | trim | length > 0 %}
+          {% if part is containing("<pre") or part is containing("<table") %}
+            {% set kind = page.extra.layout | default(value="split") %}
+          {% else %}
+            {% set kind = "text" %}
+          {% endif %}
+          <div class="part part--{{ kind }}">{% if not loop.first %}<h2{% endif %}{{ part | safe }}</div>
         {% endif %}
-        <div class="content">{{ page.content | safe }}</div>
-
-        {% if page.taxonomies.tags %}
-          <ul class="tag-list post-tags" aria-label="Tags">
-            {% for tag in page.taxonomies.tags %}
-              <li><a href="{{ get_taxonomy_url(kind='tags', name=tag) | replace(from=config.base_url, to='') }}">{{ tag }}</a></li>
-            {% endfor %}
-          </ul>
-        {% endif %}
-      </div>
+      {% endfor %}
     </div>
+
+    {% if page.taxonomies.tags %}
+      <ul class="tag-list post-tags" aria-label="Tags">
+        {% for tag in page.taxonomies.tags %}
+          <li><a href="{{ get_taxonomy_url(kind='tags', name=tag) | replace(from=config.base_url, to='') }}">{{ tag }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
   </article>
 
   {# The next two older guides, wrapping round to the newest ones at the end. #}
@@ -80,11 +91,14 @@
   {% if next_posts %}
     <section class="read-next">
       <h2 class="section-title">Read next</h2>
-      {% for page in next_posts %}
-        {% set position = loop.index + 1 %}
-        {% set title_level = 3 %}
-        {% include "partials/post_row.html" %}
-      {% endfor %}
+      <div class="post-list">
+        {% for page in next_posts %}
+          {% set position = loop.index + 1 %}
+          {% set title_level = 3 %}
+          {% include "partials/post_row.html" %}
+        {% endfor %}
+      </div>
     </section>
   {% endif %}
+  </div>
 {% endblock content %}

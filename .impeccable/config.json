@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-28T07:56:11.979Z",
+        "reason": "Claude: the user picked the Workbench mock, which is set in this font. Its condensed width fits actions on keys, see Type in DESIGN.md. The user has not commented on the font itself."
+      }
+    ]
+  }
+}

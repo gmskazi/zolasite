@@ -3,20 +3,22 @@
 {% block title %}{% if taxonomy.name == "categories" %}Topics{% else %}{{ taxonomy.name | title }}{% endif %} | {{ config.title }}{% endblock title %}
 
 {% block content %}
-  <div class="page-head">
-    <h1>{% if taxonomy.name == "categories" %}Topics{% else %}{{ taxonomy.name | title }}{% endif %}</h1>
-    <p>Pick one to see its guides.</p>
+  <div class="shell-main">
+    <div class="page-head">
+      <h1>{% if taxonomy.name == "categories" %}Topics{% else %}{{ taxonomy.name | title }}{% endif %}</h1>
+      <p>Pick one to see its guides.</p>
+    </div>
+
+    <ul class="term-keys">
+      {% for term in terms | sort(attribute="page_count") | reverse %}
+        <li>
+          <a class="key{% if loop.first %} is-lit{% endif %}" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.page_count }} guide{{ term.page_count | pluralize }}</span><span>{{ term.name }}</span></a>
+        </li>
+      {% endfor %}
+    </ul>
   </div>
 
-  <ul class="term-keys">
-    {% for term in terms | sort(attribute="page_count") | reverse %}
-      <li>
-        <a class="key{% if loop.first %} is-lit{% endif %}" href="{{ term.permalink | replace(from=config.base_url, to='') }}"><span>{{ term.page_count }} guide{{ term.page_count | pluralize }}</span><span>{{ term.name }}</span></a>
-      </li>
-    {% endfor %}
-  </ul>
-
-  {% if taxonomy.name == "categories" %}
-    <div class="site-aside page-tail">{% include "partials/tags.html" %}</div>
-  {% endif %}
+  <aside class="side">
+    {% if taxonomy.name == "categories" %}{% include "partials/tags.html" %}{% else %}{% include "partials/topics.html" %}{% endif %}
+  </aside>
 {% endblock content %}

@@ -1,9 +1,8 @@
 +++
 title = "Home"
 
-[extra.hero]
-title = "Shortcuts worth remembering, on one keyboard"
-content = "Pick an app to see its shortcuts. The guides are further down."
+[extra]
+heading = "Shortcuts worth remembering, on one keyboard"
 
 [extra.about]
 title = "About this place"

@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&family=Schibsted+Grotesk:wght@400..900&display=block"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400..700&display=block"
       rel="stylesheet" />
     {# Browsers keep these files for hours, so each link changes when its file does. #}
     <link rel="stylesheet" href="{{ get_url(path='main.css', cachebust=true) | replace(from=config.base_url, to='') | safe }}" />
@@ -24,14 +24,14 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     {% include "partials/header.html" %}
-    {% include "partials/search_modal.html" %}
-    <main id="main" class="container">
+    {% if current_path | default(value="") != "/" %}{% include "partials/search_modal.html" %}{% endif %}
+    <main id="main" class="{% block main_class %}shell{% endblock main_class %}">
       {% block content %}{% endblock content %}
     </main>
     {% include "partials/footer.html" %}
 
     {% for script in [
-      "js/keycaps.js", "js/keyboard.js", "js/post.js", "js/copy-code.js",
+      "js/keycaps.js", "js/keyboard.js", "js/workbench.js", "js/post.js", "js/copy-code.js",
       "elasticlunr.min.js", "search_index.en.js", "js/search.js"
     ] %}
       <script src="{{ get_url(path=script, cachebust=true) | replace(from=config.base_url, to='') | safe }}"></script>

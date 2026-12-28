@@ -1,4 +1,11 @@
-<footer class="site-footer container">
+{% set is_home = current_path | default(value="") == "/" %}
+<footer class="site-footer{% if is_home %} site-footer--home{% endif %}">
+  {% if is_home %}
+    <section>
+      <h2>{{ section.extra.about.title }}</h2>
+      <p>{{ section.extra.about.content }}</p>
+    </section>
+  {% endif %}
   <p>{{ config.title }}, by {{ config.extra.author }}</p>
   <ul>
     {% for social in config.extra.social_links %}

@@ -12,6 +12,7 @@ tags = ['Tools', 'Terminal']
 [extra]
 keycap = 'keys'
 toc_depth = 1
+layout = "sheet"
 author = 'Aito Nakajima'
 +++
 
@@ -79,62 +80,80 @@ ghostty +list-keybinds
 ~/.config/rex/init.lua
 ```
 
+[**Every Rex action and its default shortcut**](https://www.superlogical.com/rex/docs/reference/mac-actions)
+
 ---
 
 ### Shortcuts
 
-#### "Prefix (same as tmux)"
+I added the first two in the config file. The rest are built in.
 
-|        Command         | Description                                              |
-| :--------------------: | -------------------------------------------------------- |
-|     Ctrl+space=>\|     | Split pane right                                         |
-|     Ctrl+space=>-      | Split pane down                                          |
-| Ctrl+space=>[h,j,k,l]  | Resize pane left/down/up/right                           |
-|     Ctrl+space=>m      | Zoom pane                                                |
-|     Ctrl+space=>x      | Close pane                                               |
-|     Ctrl+space=>g      | New tab                                                  |
-|     Ctrl+space=>r      | Reload config                                            |
-|   Ctrl+space=>Ctrl+r   | Repeat mode: keep pressing h/j/k/l/m, Esc to exit        |
-| Ctrl+space=>Ctrl+space | Send Ctrl+space to the program in the pane, such as tmux |
+#### "Added in my config"
 
-#### "Modes"
+|         Command          | Description                    |
+| :----------------------: | ------------------------------ |
+|    Ctrl+Cmd+[h,j,k,l]    | Focus pane left/down/up/right  |
+| Ctrl+Shift+Cmd+[h,j,k,l] | Resize pane left/down/up/right |
 
-Press the mode key, then one of its keys. Enter or Esc goes back to normal.
+#### "Panes"
 
-| Command | Description                             |
-| :-----: | --------------------------------------- |
-|  Ctrl+p | Pane mode                               |
-|  Ctrl+t | Tab mode                                |
-|  Ctrl+n | Resize mode                             |
-|  Ctrl+h | Move mode                               |
-|  Ctrl+b | Tmux mode                               |
-|  Ctrl+g | Lock or unlock (keys go to the program) |
-
-#### "Inside a mode"
-
-|      Command      | Description                   |
-| :---------------: | ----------------------------- |
-| Ctrl+p=>[h,j,k,l] | Focus pane left/down/up/right |
-|     Ctrl+p=>n     | New pane                      |
-|     Ctrl+p=>d     | Split pane down               |
-|     Ctrl+p=>r     | Split pane right              |
-|     Ctrl+p=>f     | Zoom pane                     |
-|     Ctrl+p=>x     | Close pane                    |
-|   Ctrl+t=>[h,l]   | Previous/next tab             |
-|   Ctrl+t=>[1~9]   | Jump to tab                   |
-|     Ctrl+t=>n     | New tab                       |
-|     Ctrl+t=>r     | Rename tab                    |
-|     Ctrl+t=>b     | Move pane to a new tab        |
-|     Ctrl+t=>x     | Close tab                     |
-| Ctrl+n=>[h,j,k,l] | Resize pane                   |
-| Ctrl+h=>[h,j,k,l] | Move pane                     |
+|         Command         | Description                  |
+| :---------------------: | ---------------------------- |
+|          Cmd+d          | Split pane right             |
+|       Shift+Cmd+d       | Split pane down              |
+|        Cmd+enter        | Split wherever fits best     |
+|      Cmd+] / Cmd+[      | Focus next/previous pane     |
+|    Option+Cmd+arrows    | Focus pane in that direction |
+| Option+Shift+Cmd+arrows | Move pane in that direction  |
+|     Shift+Cmd+enter     | Zoom pane                    |
+|     Option+Cmd+enter    | Float pane                   |
+|          Cmd+w          | Close pane                   |
 
 #### "Tabs"
 
-| Command | Description       |
-| :-----: | ----------------- |
-|  Alt+i  | Move tab backward |
-|  Alt+o  | Move tab forward  |
+|             Command             | Description               |
+| :-----------------------------: | ------------------------- |
+|              Cmd+t              | New tab                   |
+|            Cmd+[1~9]            | Jump to tab               |
+|    Shift+Cmd+] / Shift+Cmd+[    | Next/previous tab         |
+|    Ctrl+tab / Ctrl+Shift+tab    | Next/previous tab         |
+| Ctrl+Shift+up / Ctrl+Shift+down | Move tab backward/forward |
+|           Option+Cmd+f          | Filter tabs               |
+|           Option+Cmd+u          | Mark tab as unread        |
+|           Option+Cmd+w          | Close tab                 |
+
+#### "Sessions and windows"
+
+|   Command    | Description           |
+| :----------: | --------------------- |
+|    Cmd+n     | New session           |
+| Option+Cmd+n | New session on a host |
+|    Cmd+k     | Change session        |
+| Shift+Cmd+n  | New window            |
+|  Ctrl+Cmd+f  | Toggle full screen    |
+| Shift+Cmd+w  | Close window          |
+
+#### "Finding things"
+
+|      Command      | Description                      |
+| :---------------: | -------------------------------- |
+|       Cmd+p       | Go to anything                   |
+|    Shift+Cmd+p    | Command palette                  |
+|       Cmd+f       | Find                             |
+|       Cmd+g       | Find next                        |
+| Cmd+up / Cmd+down | Jump to the previous/next prompt |
+|    Shift+Cmd+c    | Copy mode                        |
+|       Cmd+y       | Quick Look                       |
+
+#### "View"
+
+|    Command    | Description                 |
+| :-----------: | --------------------------- |
+|     Cmd+/     | Toggle sidebar              |
+|     Cmd+.     | Toggle activity             |
+| Cmd+= / Cmd+- | Increase/decrease font size |
+|     Cmd+0     | Reset font size             |
+|     Cmd+,     | Settings                    |
 
 ---
 
@@ -718,8 +737,6 @@ Press the mode key, then one of its keys. Enter or Esc goes back to normal.
 ---
 
 ### Shortcuts
-
-Rex uses the same prefix, so inside Rex press Ctrl+space twice to reach tmux.
 
 #### General
 

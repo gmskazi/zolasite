@@ -1,64 +1,75 @@
 # Shortcuts shown on the home page keyboard. The full list for every app lives in
 # content/blog/2025/cheatsheet.md, so update both when a shortcut changes.
 #
-# start   key that is pressed when the app is first shown
 # anchor  heading id of the app in the cheatsheet
 # key     key that lights up (an id from data/keyboard.toml)
 # also    other keys that light up for the same shortcut
 # press   what to press, one keycap per entry
-# does    what happens
+# does    what happens. It is printed on the key, so keep it under about 30 characters.
 #
-# Phones show the first ten shortcuts of each app as a list, so put the most useful first.
-# Give one key at most four shortcuts: that is all the display has room for.
+# When several shortcuts share a key, "Everything" prints the first one, so put the most
+# useful first. Pins are saved as id, press and does, so changing any of them unpins it.
 #
-# The first app is the one shown when the page opens.
+# The first app is the one shown when the page opens. Every app opens on "Everything".
 
 [[apps]]
 id = "rex"
 name = "Rex"
-start = "g"
 anchor = "rex-terminal"
 shortcuts = [
-    { key = "g", press = ["Ctrl", "Space", "g"], does = "New tab" },
-    { key = '\', press = ["Ctrl", "Space", "|"], does = "Split pane right" },
-    { key = "-", press = ["Ctrl", "Space", "-"], does = "Split pane down" },
-    { key = "m", press = ["Ctrl", "Space", "m"], does = "Zoom pane" },
-    { key = "x", press = ["Ctrl", "Space", "x"], does = "Close pane" },
-    { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Ctrl", "t", "1–9"], does = "Jump to a tab" },
-    { key = "r", press = ["Ctrl", "Space", "r"], does = "Reload config" },
-    { key = "p", press = ["Ctrl", "p"], does = "Pane mode" },
-    { key = "t", press = ["Ctrl", "t"], does = "Tab mode" },
-    { key = "g", press = ["Ctrl", "g"], does = "Lock or unlock the keys" },
-    { key = "n", press = ["Ctrl", "n"], does = "Resize mode" },
-    { key = "n", press = ["Ctrl", "p", "n"], does = "New pane" },
-    { key = "b", press = ["Ctrl", "b"], does = "Tmux mode" },
-    { key = "b", press = ["Ctrl", "t", "b"], does = "Move pane to a new tab" },
-    { key = "h", press = ["Ctrl", "p", "h"], does = "Focus pane left" },
-    { key = "h", press = ["Ctrl", "Space", "h"], does = "Resize pane left" },
-    { key = "h", press = ["Ctrl", "h", "h"], does = "Move pane left" },
-    { key = "h", press = ["Ctrl", "t", "h"], does = "Previous tab" },
-    { key = "j", press = ["Ctrl", "p", "j"], does = "Focus pane down" },
-    { key = "j", press = ["Ctrl", "Space", "j"], does = "Resize pane down" },
-    { key = "j", press = ["Ctrl", "h", "j"], does = "Move pane down" },
-    { key = "k", press = ["Ctrl", "p", "k"], does = "Focus pane up" },
-    { key = "k", press = ["Ctrl", "Space", "k"], does = "Resize pane up" },
-    { key = "k", press = ["Ctrl", "h", "k"], does = "Move pane up" },
-    { key = "l", press = ["Ctrl", "p", "l"], does = "Focus pane right" },
-    { key = "l", press = ["Ctrl", "Space", "l"], does = "Resize pane right" },
-    { key = "l", press = ["Ctrl", "h", "l"], does = "Move pane right" },
-    { key = "l", press = ["Ctrl", "t", "l"], does = "Next tab" },
-    { key = "r", press = ["Ctrl", "Space", "Ctrl", "r"], does = "Repeat mode, until Esc" },
-    { key = "r", press = ["Ctrl", "t", "r"], does = "Rename tab" },
-    { key = "x", press = ["Ctrl", "t", "x"], does = "Close tab" },
-    { key = "i", press = ["Opt", "i"], does = "Move tab backward" },
-    { key = "o", press = ["Opt", "o"], does = "Move tab forward" },
-    { key = "space", press = ["Ctrl", "Space", "Ctrl", "Space"], does = "Send Ctrl+Space to the program in the pane" },
+    { key = "d", press = ["Cmd", "d"], does = "Split pane right" },
+    { key = "t", press = ["Cmd", "t"], does = "New tab" },
+    { key = "w", press = ["Cmd", "w"], does = "Close pane" },
+    { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Cmd", "1–9"], does = "Go to a tab" },
+    { key = "k", press = ["Cmd", "k"], does = "Change session" },
+    { key = "p", press = ["Cmd", "p"], does = "Go to anything" },
+    { key = "n", press = ["Cmd", "n"], does = "New session" },
+    { key = "return", press = ["Cmd", "Return"], does = "Split where it fits" },
+    { key = "]", press = ["Cmd", "]"], does = "Focus next pane" },
+    { key = "[", press = ["Cmd", "["], does = "Focus previous pane" },
+    { key = "f", press = ["Cmd", "f"], does = "Find" },
+    { key = "g", press = ["Cmd", "g"], does = "Find next" },
+    { key = "/", press = ["Cmd", "/"], does = "Toggle sidebar" },
+    { key = ".", press = ["Cmd", "."], does = "Toggle activity" },
+    { key = "y", press = ["Cmd", "y"], does = "Quick Look" },
+    { key = "r", press = ["Cmd", "r"], does = "Refresh sessions" },
+    { key = ",", press = ["Cmd", ","], does = "Settings" },
+    { key = "=", press = ["Cmd", "="], does = "Larger text" },
+    { key = "-", press = ["Cmd", "-"], does = "Smaller text" },
+    { key = "0", press = ["Cmd", "0"], does = "Reset text size" },
+    { key = "d", press = ["Shift", "Cmd", "d"], does = "Split pane down" },
+    { key = "return", press = ["Shift", "Cmd", "Return"], does = "Zoom pane" },
+    { key = "p", press = ["Shift", "Cmd", "p"], does = "Command palette" },
+    { key = "]", press = ["Shift", "Cmd", "]"], does = "Next tab" },
+    { key = "[", press = ["Shift", "Cmd", "["], does = "Previous tab" },
+    { key = "n", press = ["Shift", "Cmd", "n"], does = "New window" },
+    { key = "w", press = ["Shift", "Cmd", "w"], does = "Close window" },
+    { key = "c", press = ["Shift", "Cmd", "c"], does = "Copy mode" },
+    { key = "return", press = ["Opt", "Cmd", "Return"], does = "Float pane" },
+    { key = "w", press = ["Opt", "Cmd", "w"], does = "Close tab" },
+    { key = "n", press = ["Opt", "Cmd", "n"], does = "New session on a host" },
+    { key = "f", press = ["Opt", "Cmd", "f"], does = "Filter tabs" },
+    { key = "u", press = ["Opt", "Cmd", "u"], does = "Mark tab as unread" },
+    { key = "m", press = ["Opt", "Cmd", "m"], does = "Minimise floating pane" },
+    { key = "[", press = ["Opt", "Cmd", "["], does = "Go back" },
+    { key = "]", press = ["Opt", "Cmd", "]"], does = "Go forward" },
+    { key = "tab", press = ["Ctrl", "Tab"], does = "Next tab" },
+    { key = "tab", press = ["Ctrl", "Shift", "Tab"], does = "Previous tab" },
+    { key = "f", press = ["Ctrl", "Cmd", "f"], does = "Toggle full screen" },
+    { key = "i", press = ["Ctrl", "Cmd", "i"], does = "Insert a path" },
+    { key = "h", press = ["Ctrl", "Cmd", "h"], does = "Focus pane left" },
+    { key = "j", press = ["Ctrl", "Cmd", "j"], does = "Focus pane down" },
+    { key = "k", press = ["Ctrl", "Cmd", "k"], does = "Focus pane up" },
+    { key = "l", press = ["Ctrl", "Cmd", "l"], does = "Focus pane right" },
+    { key = "h", press = ["Ctrl", "Shift", "Cmd", "h"], does = "Resize pane left" },
+    { key = "j", press = ["Ctrl", "Shift", "Cmd", "j"], does = "Resize pane down" },
+    { key = "k", press = ["Ctrl", "Shift", "Cmd", "k"], does = "Resize pane up" },
+    { key = "l", press = ["Ctrl", "Shift", "Cmd", "l"], does = "Resize pane right" },
 ]
 
 [[apps]]
 id = "omniwm"
 name = "OmniWM"
-start = "h"
 anchor = "omniwm"
 shortcuts = [
     { key = "1", also = ["2", "3", "4", "5", "6", "7", "8", "9"], press = ["Opt", "1–9"], does = "Switch to a workspace" },
@@ -113,7 +124,6 @@ shortcuts = [
 [[apps]]
 id = "lazyvim"
 name = "LazyVim"
-start = "space"
 anchor = "lazyvim"
 shortcuts = [
     { key = "space", press = ["Space", "Space"], does = "Find files" },
@@ -189,7 +199,6 @@ shortcuts = [
 [[apps]]
 id = "macshot"
 name = "macshot"
-start = "x"
 anchor = "macshot"
 shortcuts = [
     { key = "x", press = ["Shift", "Cmd", "x"], does = "Capture an area" },
@@ -203,7 +212,6 @@ shortcuts = [
 [[apps]]
 id = "homerow"
 name = "Homerow"
-start = "space"
 anchor = "homerow"
 shortcuts = [
     { key = "space", press = ["Cmd", "Shift", "Space"], does = "Click anything from the keyboard" },

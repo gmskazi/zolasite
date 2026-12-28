@@ -1,6 +1,6 @@
 +++
 title = 'Rex - Panes and tabs without tmux'
-description = 'Install Rex, learn its default shortcuts, then add a tmux prefix and pane and tab modes in one Lua file.'
+description = 'Install Rex, learn its built-in shortcuts, then add vim keys to move between panes and resize them.'
 date = '2026-12-28T06:00:00Z'
 draft = false
 in_search_index = true
@@ -15,26 +15,28 @@ author = 'Aito Nakajima'
 
 # Keys lit on the keyboard at the top of the guide. Same shape as data/shortcuts.toml.
 [[extra.keyboard]]
-start = '\'
+start = 'h'
 shortcuts = [
-    { key = '\', press = ['Ctrl', 'Space', '|'], does = 'Split pane right' },
-    { key = '-', press = ['Ctrl', 'Space', '-'], does = 'Split pane down' },
-    { key = 'g', press = ['Ctrl', 'Space', 'g'], does = 'New tab' },
-    { key = 'm', press = ['Ctrl', 'Space', 'm'], does = 'Zoom pane' },
-    { key = 'x', press = ['Ctrl', 'Space', 'x'], does = 'Close pane' },
-    { key = 'r', press = ['Ctrl', 'Space', 'r'], does = 'Reload config' },
-    { key = 'h', press = ['Ctrl', 'Space', 'h'], does = 'Resize pane left' },
-    { key = 'j', press = ['Ctrl', 'Space', 'j'], does = 'Resize pane down' },
-    { key = 'k', press = ['Ctrl', 'Space', 'k'], does = 'Resize pane up' },
-    { key = 'l', press = ['Ctrl', 'Space', 'l'], does = 'Resize pane right' },
-    { key = 'p', press = ['Ctrl', 'p'], does = 'Pane mode' },
-    { key = 't', press = ['Ctrl', 't'], does = 'Tab mode' },
+    { key = 'h', press = ['Ctrl', 'Cmd', 'h'], does = 'Focus pane left' },
+    { key = 'j', press = ['Ctrl', 'Cmd', 'j'], does = 'Focus pane down' },
+    { key = 'k', press = ['Ctrl', 'Cmd', 'k'], does = 'Focus pane up' },
+    { key = 'l', press = ['Ctrl', 'Cmd', 'l'], does = 'Focus pane right' },
+    { key = 'h', press = ['Ctrl', 'Shift', 'Cmd', 'h'], does = 'Resize pane left' },
+    { key = 'j', press = ['Ctrl', 'Shift', 'Cmd', 'j'], does = 'Resize pane down' },
+    { key = 'k', press = ['Ctrl', 'Shift', 'Cmd', 'k'], does = 'Resize pane up' },
+    { key = 'l', press = ['Ctrl', 'Shift', 'Cmd', 'l'], does = 'Resize pane right' },
+    { key = 'd', press = ['Cmd', 'd'], does = 'Split pane right' },
+    { key = 'd', press = ['Shift', 'Cmd', 'd'], does = 'Split pane down' },
+    { key = 't', press = ['Cmd', 't'], does = 'New tab' },
+    { key = 'w', press = ['Cmd', 'w'], does = 'Close pane' },
+    { key = 'return', press = ['Shift', 'Cmd', 'Return'], does = 'Zoom pane' },
+    { key = 'p', press = ['Shift', 'Cmd', 'p'], does = 'Command palette' },
 ]
 +++
 
 Rex is a macOS terminal from the team behind Ghostty, with tabs, panes and sessions built in. It does the job I used `tmux` for: quit the app, open it again, and your panes and the programs in them are still there.
 
-This guide covers installing it, the shortcuts it comes with, and the config I use to keep the keys from my [tmux guide](@/blog/2024/tmux.md).
+This guide covers installing it, the shortcuts it comes with, and the eight keys I add for moving between panes and resizing them.
 
 ## What is Rex?
 
@@ -63,22 +65,27 @@ Check that it works:
 rex version
 ```
 
-## Learn the default shortcuts first
+## Learn the built-in shortcuts first
 
 These work before you configure anything, and they keep working after you add your own.
 
-|         Command         | Description           |
-| :---------------------: | --------------------- |
-|          Cmd+T          | New tab               |
-|          Cmd+D          | Split pane right      |
-|       Shift+Cmd+D       | Split pane down       |
-|     Shift+Cmd+Enter     | Zoom the current pane |
-|          Cmd+W          | Close pane            |
-|         Cmd+1–9         | Go to a tab           |
-|          Cmd+K          | Change session        |
-|       Shift+Cmd+P       | Command palette       |
+|      Command      | Description                  |
+| :---------------: | ---------------------------- |
+|       Cmd+T       | New tab                      |
+|      Cmd+1–9      | Go to a tab                  |
+|       Cmd+D       | Split pane right             |
+|    Shift+Cmd+D    | Split pane down              |
+| Option+Cmd+Arrows | Focus the next pane that way |
+|  Shift+Cmd+Enter  | Zoom the current pane        |
+|       Cmd+W       | Close pane                   |
+|       Cmd+K       | Change session               |
+|    Shift+Cmd+P    | Command palette              |
 
-If you don't have `tmux` habits to keep, you could stop here.
+If you're happy using the arrow keys, you could stop here.
+
+### tmux still works inside Rex
+
+Rex's built-in shortcuts don't use `Ctrl` with a letter, except in copy mode. If you still run `tmux` on a server, its prefix gets there as normal, and so do your shell and Neovim keys. My [tmux guide](@/blog/2024/tmux.md) covers that side.
 
 ## Create the config file
 
@@ -100,107 +107,44 @@ rex config reload
 
 Themes and fonts aren't in this file. Change those in Settings, with `Cmd+,`.
 
-## Add a tmux prefix
+## Add vim keys for panes
 
-`rex.bind` takes the keys, an action, and any options. A `>` means "then", so `ctrl+space>g` is `Ctrl+Space`, then `g`.
-
-```lua
--- Panes
-rex.bind("ctrl+space>shift+\\", "pane.split", { direction = "right" })
-rex.bind("ctrl+space>-", "pane.split", { direction = "down" })
-rex.bind("ctrl+space>m", "pane.zoom")
-rex.bind("ctrl+space>x", "pane.close")
-
--- Tabs and config
-rex.bind("ctrl+space>g", "client.tab.new")
-rex.bind("ctrl+space>r", "client.config.reload")
-
--- Press Ctrl+Space twice to send it to the program in the pane
-rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
-```
-
-The first line is the `|` key. Rex wants the key without its shifted symbol, so `|` is written as `shift+\`, and Lua needs the backslash doubled.
-
-The last line matters if you still use `tmux` on a server. Without it, `Ctrl+Space` never gets past Rex.
-
-## Resize without repeating the prefix
-
-Pressing `Ctrl+Space` before every resize step gets old quickly. A **mode** fixes that: it changes what your keys do until you leave it.
+Rex moves between panes with `Option+Cmd` and the arrow keys, and it has no built-in shortcut for resizing them. Add this to `init.lua` to do both with `h`, `j`, `k` and `l`:
 
 ```lua
-local directions = { h = "left", j = "down", k = "up", l = "right" }
-
-rex.mode("repeat", { exclusive = true })
-rex.bind("ctrl+space>ctrl+r", "client.mode.enter", { name = "repeat" })
-rex.bind("repeat/enter", "client.mode.exit")
-
-for key, direction in pairs(directions) do
-  rex.bind("ctrl+space>" .. key, "pane.resize", { direction = direction, amount = 5 })
-  rex.bind("repeat/" .. key, "pane.resize", { direction = direction, amount = 5 })
-end
-```
-
-`Ctrl+Space`, then `h` resizes once. `Ctrl+Space`, then `Ctrl+R` turns on repeat mode, where `h`, `j`, `k` and `l` keep resizing until you press `Enter` or `Esc`.
-
-`repeat/h` means "`h`, while in repeat mode". `exclusive` makes every other key do nothing, so a stray letter doesn't end up in your shell.
-
-## Add pane and tab modes
-
-This part is borrowed from Zellij. `Ctrl+P` opens pane mode and `Ctrl+T` opens tab mode, and then single letters do the work.
-
-Moving between panes should keep the mode on, so you can press `h` a few times. Splitting or closing should turn it off. Rex can leave a mode after one shortcut, but only for every key in it, so this small action does it per key. It runs another action, then leaves the mode:
-
-```lua
-rex.action{
-  name  = "then_normal",
-  title = "Run an action and return to normal mode",
-  args  = { action = "string", args = "object?" },
-  run   = function(ctx, args)
-    rex.client.queue(args.action, args.args or {})
-    rex.client.queue("client.mode.exit_all")
-  end,
+local directions = {
+  h = "left", j = "down", k = "up", l = "right",
 }
-```
 
-Then the two modes. This uses `directions` from the last section, so keep it in the same file:
-
-```lua
--- Pane mode
-rex.mode("pane", { exclusive = true })
-rex.bind("ctrl+p", "client.mode.enter", { name = "pane" })
 for key, direction in pairs(directions) do
-  rex.bind("pane/" .. key, "pane.focus", { direction = direction })
-end
-rex.bind("pane/r", "then_normal", { action = "pane.split", args = { direction = "right" } })
-rex.bind("pane/d", "then_normal", { action = "pane.split", args = { direction = "down" } })
-rex.bind("pane/f", "then_normal", { action = "pane.zoom" })
-rex.bind("pane/x", "then_normal", { action = "pane.close" })
-
--- Tab mode
-rex.mode("tab", { exclusive = true })
-rex.bind("ctrl+t", "client.mode.enter", { name = "tab" })
-rex.bind("tab/h", "client.tab.previous")
-rex.bind("tab/l", "client.tab.next")
-rex.bind("tab/n", "then_normal", { action = "client.tab.new" })
-rex.bind("tab/r", "then_normal", { action = "client.tab.rename" })
-rex.bind("tab/x", "then_normal", { action = "client.tab.close" })
-for index = 1, 9 do
-  rex.bind("tab/" .. index, "then_normal", { action = "client.tab.goto", args = { index = index } })
+  rex.bind("ctrl+cmd+" .. key, "pane.focus", {
+    direction = direction,
+  })
+  rex.bind("ctrl+shift+cmd+" .. key, "pane.resize", {
+    direction = direction,
+    amount = 5,
+  })
 end
 ```
 
-### Your shell loses those two keys
+Check it, then reload. You now have:
 
-Many shells use `Ctrl+P` for the previous command, and `fzf` uses `Ctrl+T` to find files. Once Rex has them, they stop reaching your shell.
+|        Command         | Description                            |
+| :--------------------: | -------------------------------------- |
+|    Ctrl+Cmd+H/J/K/L    | Focus the pane left, down, up or right |
+| Ctrl+Shift+Cmd+H/J/K/L | Resize the pane in that direction      |
 
-These two lines let you press the key twice to send it through:
+`rex.bind` takes the keys, an action, and any options. The loop saves writing eight lines that are nearly the same. A bigger `amount` resizes further with each press.
 
-```lua
-rex.bind("pane/ctrl+p", "then_normal", { action = "pane.send_key", args = { key = "ctrl+p" } })
-rex.bind("tab/ctrl+t", "then_normal", { action = "pane.send_key", args = { key = "ctrl+t" } })
-```
+## Choose keys nothing else needs
 
-If you use either key all day, pick a different one for the mode.
+Rex handles its own shortcuts before the program in the pane sees them. Before you bind a key, check what you'd lose:
+
+- **`Ctrl` with a letter** is usually taken. `Ctrl+S` saves in LazyVim, `Ctrl+P` is the previous command in many shells, and `fzf` finds files with `Ctrl+T`.
+- **`Option` with a letter** may never reach Rex if you use a window manager. [OmniWM](@/blog/2026/omniwm.md) can use those keys for windows and workspaces.
+- **`Shift+Cmd` with a letter** is popular with screenshot tools, which also get the key first.
+
+`Ctrl+Cmd` avoids most of that.
 
 ## If something doesn't work
 
@@ -208,7 +152,7 @@ If you use either key all day, pick a different one for the mode.
 
 **A shortcut does the wrong thing.** Run `rex keymap` to see what your config binds. A shortcut you changed in Rex's own settings wins over the config file.
 
-**`Ctrl+Space` switches your keyboard language.** macOS uses it for that when you have more than one input source. Turn it off in System Settings > Keyboard > Keyboard Shortcuts > Input Sources.
+**A shortcut does nothing in Rex.** Another app may be taking it first. Change it in that app, or bind a different key.
 
 ## Links
 

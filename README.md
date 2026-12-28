@@ -36,13 +36,15 @@ zola serve --drafts --open
 
 ### Keyboard shortcuts
 
-The home page keyboard is built from two files:
+The home page is built from two files:
 
 - `data/shortcuts.toml` - the apps and their shortcuts. The comment at the top explains each field.
 - `data/keyboard.toml` - the physical layout of the keys. It rarely needs to change.
 
 The full list for every app lives in `content/blog/2025/cheatsheet.md`. The two are separate, so update both when a
-shortcut changes. Phones show a list instead of the keyboard, using the first ten shortcuts of each app.
+shortcut changes.
+
+Shortcuts a visitor pins to "My sheet" are saved in their own browser, not on the site.
 
 `zola serve` does not notice changes in `data/`, so restart it to see them.
 
@@ -56,9 +58,13 @@ These optional fields go under `[extra]`:
 | Field | What it does |
 | --- | --- |
 | `keycap` | Short label on the post's keycap in lists, such as `tmux`. Falls back to the first tag. |
-| `image` | Demo image or GIF shown above the post. Use it only for something the post is about. |
+| `image` | Demo image or GIF shown beside the title. Use it only for something the post is about. |
 | `toc_depth` | Set to `1` to list only top-level headings under "On this page". |
+| `layout` | Set to `"sheet"` to run tables in columns, as in the cheatsheet. Leave it out for a normal guide. |
 | `keyboard` | Adds a small keyboard beside the title. See `content/blog/2024/tmux.md` for an example. |
+
+On wide screens, code and tables sit beside the text just before them, so put each explanation above its code. Start
+sections with an h2 (`##`), because each one is laid out on its own.
 
 ### Colours
 

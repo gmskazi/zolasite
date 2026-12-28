@@ -1,36 +1,75 @@
 {% extends "base.html" %}
-{% import "macros/keyboard.html" as keyboard %}
+
+{% block main_class %}bench{% endblock main_class %}
 
 {% block content %}
   {% set blog_section = get_section(path="blog/_index.md") %}
   {% set shortcuts = load_data(path="data/shortcuts.toml") %}
+  {% set layout = load_data(path="data/keyboard.toml") %}
   {% set cheatsheet = get_url(path="@/blog/2025/cheatsheet.md") | replace(from=config.base_url, to="") %}
+  {% set first_app = shortcuts.apps | first %}
 
-  <div class="hero">
-    <h1>{{ section.extra.hero.title }}</h1>
-    <p>{{ section.extra.hero.content }}</p>
-  </div>
+  {# static/js/workbench.js lights the keys and fills everything marked data-*. #}
+  <script type="application/json" data-shortcuts>{{ shortcuts.apps | json_encode() | safe }}</script>
+  <h1 class="visually-hidden">{{ section.extra.heading }}</h1>
 
-  {{ keyboard::board(apps=shortcuts.apps, label="Shortcut keyboard", more=cheatsheet) }}
-  <p class="keyboard-note"><span class="keys-hint">Press a lit key, or type one, to see what it does.</span> More apps are in <a href="{{ cheatsheet }}">the full cheatsheet</a>.</p>
-
-  <div class="with-aside">
-    <section>
-      <h2 class="section-title">Latest guides</h2>
-      {% for page in blog_section.pages | slice(end=6) %}
-        {% set position = loop.index %}
-        {% set title_level = 3 %}
-        {% include "partials/post_row.html" %}
+  <div class="bench-apps">
+    <h2 id="bench-apps">Apps</h2>
+    <div role="group" aria-labelledby="bench-apps">
+      {% for app in shortcuts.apps %}
+        <button type="button" class="side-row" data-app="{{ loop.index0 }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}">
+          <span>{{ app.name }}</span><span data-count>{{ app.shortcuts | length }}</span>
+        </button>
       {% endfor %}
-      <a class="more-link" href="/blog/">See all {{ blog_section.pages | length }} guides</a>
-    </section>
-
-    <aside class="site-aside">
-      <section>
-        <h2>{{ section.extra.about.title }}</h2>
-        <p>{{ section.extra.about.content }}</p>
-      </section>
-      {% include "partials/topics.html" %}
-    </aside>
+    </div>
   </div>
+
+  <div class="bench-main">
+    <div class="bench-intro">
+      <div class="bench-title">
+        <h2 tabindex="-1" data-title>{{ first_app.name }}</h2>
+        <p aria-live="polite" data-hint></p>
+        <a href="{{ cheatsheet }}#{{ first_app.anchor }}" data-more="{{ cheatsheet }}">{{ first_app.name }} in the cheatsheet</a>
+      </div>
+      <div class="bench-layers" role="group" aria-label="Keys you press first" data-layers></div>
+      <noscript><p>The keyboard needs JavaScript. Every shortcut is also in <a href="{{ cheatsheet }}">the cheatsheet</a>.</p></noscript>
+    </div>
+
+    <div class="bench-keys" role="group" aria-label="Keyboard. Type a lit key or use the arrow keys to look it up." data-keys>
+      {% for row in layout.rows %}
+        <div class="key-row">
+          {% for key in row.keys %}
+            <button
+              type="button"
+              class="key{% if key.mod %} key--mod{% endif %}"
+              style="--units: {{ key.units | default(value=1) }}"
+              data-key="{{ key.id }}"
+              {% if key.shift %}data-shift="{{ key.shift }}"{% endif %}
+              aria-hidden="true"
+              disabled
+              tabindex="-1">
+              <span class="key-top"><span>{{ key.label }}</span><span class="key-more"></span></span>
+              <span class="key-does"></span>
+            </button>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="bench-panels">
+      <section class="bench-results" data-panel="results" hidden></section>
+      <section class="bench-list" aria-label="Shortcuts" data-panel="list"></section>
+      <section class="bench-key" data-panel="key"></section>
+      <section class="bench-key" data-panel="others"></section>
+      <section data-panel="sheet"></section>
+    </div>
+  </div>
+
+  <nav class="bench-guides" aria-labelledby="bench-guides">
+    <h2 id="bench-guides">Guides</h2>
+    {% for page in blog_section.pages | slice(end=8) %}
+      <a class="side-row" href="{{ page.permalink | replace(from=config.base_url, to='') }}">{{ page.title }}</a>
+    {% endfor %}
+    <a class="side-row bench-all" href="/blog/">See all {{ blog_section.pages | length }} guides</a>
+  </nav>
 {% endblock content %}

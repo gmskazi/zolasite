@@ -4,36 +4,36 @@
 {% block description %}{{ section.description | default(value=config.description) }}{% endblock description %}
 
 {% block content %}
-  <div class="page-head">
-    <h1>{{ section.title }}</h1>
-    {% if section.description %}<p>{{ section.description }}</p>{% endif %}
-  </div>
+  <div class="shell-main">
+    <div class="page-head">
+      <h1>{{ section.title }}</h1>
+      {% if section.description %}<p>{{ section.description }}</p>{% endif %}
+    </div>
 
-  <div class="with-aside">
-    <section aria-label="{{ section.title }}">
-      {% if paginator is defined %}
-        {% set pages = paginator.pages %}
-      {% else %}
-        {% set pages = section.pages %}
-      {% endif %}
+    {% if paginator is defined %}
+      {% set pages = paginator.pages %}
+    {% else %}
+      {% set pages = section.pages %}
+    {% endif %}
 
+    <section class="post-list" aria-label="{{ section.title }}">
       {% for page in pages %}
         {% set position = loop.index %}
         {% include "partials/post_row.html" %}
       {% endfor %}
-
-      {% if paginator is defined and paginator.number_pagers > 1 %}
-        <nav class="pager" aria-label="Pages">
-          {% if paginator.previous %}<a class="btn" href="{{ paginator.previous }}">Newer</a>{% endif %}
-          <span>Page {{ paginator.current_index }} of {{ paginator.number_pagers }}</span>
-          {% if paginator.next %}<a class="btn" href="{{ paginator.next }}">Older</a>{% endif %}
-        </nav>
-      {% endif %}
     </section>
 
-    <aside class="site-aside">
-      {% include "partials/topics.html" %}
-      {% include "partials/tags.html" %}
-    </aside>
+    {% if paginator is defined and paginator.number_pagers > 1 %}
+      <nav class="pager" aria-label="Pages">
+        {% if paginator.previous %}<a class="btn" href="{{ paginator.previous }}">Newer</a>{% endif %}
+        <span>Page {{ paginator.current_index }} of {{ paginator.number_pagers }}</span>
+        {% if paginator.next %}<a class="btn" href="{{ paginator.next }}">Older</a>{% endif %}
+      </nav>
+    {% endif %}
   </div>
+
+  <aside class="side">
+    {% include "partials/topics.html" %}
+    {% include "partials/tags.html" %}
+  </aside>
 {% endblock content %}

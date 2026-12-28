@@ -3,22 +3,22 @@
 {% block title %}{{ term.name }} | {{ config.title }}{% endblock title %}
 
 {% block content %}
-  <div class="page-head">
-    <h1>{{ term.name }}</h1>
-    <p>{{ term.page_count }} guide{{ term.page_count | pluralize }}</p>
-  </div>
+  <div class="shell-main">
+    <div class="page-head">
+      <h1>{{ term.name }}</h1>
+      <p>{{ term.page_count }} guide{{ term.page_count | pluralize }}</p>
+    </div>
 
-  <div class="with-aside">
-    <section aria-label="{{ term.name }}">
+    <section class="post-list" aria-label="{{ term.name }}">
       {% for page in term.pages %}
         {% set position = loop.index %}
         {% include "partials/post_row.html" %}
       {% endfor %}
     </section>
-
-    <aside class="site-aside">
-      {% include "partials/topics.html" %}
-      {% include "partials/tags.html" %}
-    </aside>
   </div>
+
+  <aside class="side">
+    {% include "partials/topics.html" %}
+    {% include "partials/tags.html" %}
+  </aside>
 {% endblock content %}

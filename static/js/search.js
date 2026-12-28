@@ -1,4 +1,23 @@
 (function () {
+  const index =
+    window.searchIndex && window.elasticlunr ? elasticlunr.Index.load(window.searchIndex) : null;
+  if (!index) {
+    return;
+  }
+
+  // Also used by the home page search in workbench.js.
+  window.searchGuides = function (query) {
+    const docs = index.documentStore.docs;
+    return index
+      .search(query, { fields: { title: { boost: 4 }, body: { boost: 1 } }, expand: true })
+      .filter((match) => docs[match.ref])
+      .map((match) => {
+        const url = new URL(match.ref, window.location.origin);
+        const page = docs[match.ref];
+        return { href: url.pathname + url.search + url.hash, title: page.title, body: page.body || "" };
+      });
+  };
+
   const modal = document.getElementById("search-modal");
   const openBtn = document.getElementById("open-search");
   const input = document.getElementById("search-input");
@@ -9,16 +28,7 @@
   }
 
   const closeButtons = modal.querySelectorAll("[data-close-search]");
-  const rawIndex = window.searchIndex;
-  const loadedIndex =
-    rawIndex && window.elasticlunr ? elasticlunr.Index.load(rawIndex) : null;
   let previousActiveElement = null;
-
-  if (!loadedIndex) {
-    return;
-  }
-
-  const docs = (loadedIndex.documentStore && loadedIndex.documentStore.docs) || {};
 
   function openSearch() {
     previousActiveElement = document.activeElement;
@@ -52,24 +62,11 @@
       return;
     }
 
-    matches.slice(0, 12).forEach((match) => {
-      const page = docs[match.ref];
-      if (!page) {
-        return;
-      }
-
-      let resultHref = match.ref;
-      try {
-        const parsed = new URL(match.ref, window.location.origin);
-        resultHref = parsed.pathname + parsed.search + parsed.hash;
-      } catch (error) {
-        resultHref = match.ref;
-      }
-
+    matches.slice(0, 12).forEach((page) => {
       const item = document.createElement("li");
       const link = document.createElement("a");
       const text = document.createElement("p");
-      link.href = resultHref;
+      link.href = page.href;
       link.textContent = page.title;
 
       if (page.body) {
@@ -104,15 +101,7 @@
       return;
     }
 
-    const matches = loadedIndex.search(query, {
-      fields: {
-        title: { boost: 4 },
-        body: { boost: 1 },
-      },
-      expand: true,
-    });
-
-    renderResults(matches);
+    renderResults(window.searchGuides(query));
   });
 
   document.addEventListener("keydown", function (event) {
