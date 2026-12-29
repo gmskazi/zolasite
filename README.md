@@ -26,7 +26,8 @@ I need without as much overhead.
 - `static/` - static assets served as-is (images, favicon, etc.)
 - `static/python/` - the Python that runs in the CCNA Automation labs, with its licences
 - `tests/` - tests that read the built site
-- `tools/` - `captures.py`, which makes the packet captures for the CCNA Cybersecurity labs
+- `tools/` - `captures.py`, which makes the packet captures for the CCNA Cybersecurity labs, and `share-pictures.js`,
+  which draws the pictures for shared links
 - `docs/agents/` - how the agent skills use this repo's issues, labels and glossary
 
 ## Run Locally
@@ -79,7 +80,7 @@ These optional fields go under `[extra]`:
 | Field | What it does |
 | --- | --- |
 | `search_title` | The title search engines show, up to about 54 characters. Falls back to `title`, which is always what the page shows. |
-| `share_image` | Picture for shared links, 1200 by 630 pixels. Falls back to `share_image` in `zola.toml`. |
+| `share_image` | Picture for shared links, 1200 by 630 pixels. Falls back to the one that `mise run share` draws. |
 | `keycap` | Short label on the post's keycap in lists, such as `tmux`. Falls back to the first tag. |
 | `image` | Demo image or GIF shown beside the title. Use it only for something the post is about. |
 | `toc_depth` | Set to `1` to list only top-level headings under "On this page". |
@@ -109,6 +110,16 @@ page. It builds them from the front matter, so a new post needs:
 - `search_title` under `[extra]`, if people would search for different words than the title uses.
 - `updated = 'YYYY-MM-DD'` when you make a real change to an old post. The page shows it next to the date.
 - a link to or from a related guide, written as `[text](@/blog/2026/rex.md)`.
+
+Every page has its own picture for shared links, in `static/images/share/`, with its title and keycap on it. After adding
+a guide or changing a title or keycap, run:
+
+```bash
+mise run share
+```
+
+It only draws what's missing or out of date, and it needs Google Chrome. The tests fail if you forget. Tags take the
+colour of their newest guide, so a new guide can redraw a few of those too. The home page keeps `static/images/share.png`.
 
 The lists for each year have `noindex = true`, which keeps them out of search results and `sitemap.xml`, because they
 only repeat the guides list. Tags with fewer than three guides are kept out of search results and `sitemap.xml`. They
@@ -273,6 +284,7 @@ mise run lint:md
 mise run lint:scss
 mise run build
 mise run test
+mise run share
 ```
 
 `mise run test` builds the site, then runs the files in `tests/` against it. They do every lab, check and draw the

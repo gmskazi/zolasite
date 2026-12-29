@@ -37,9 +37,21 @@
   {% set noindex = true %}
 {% endif %}
 {% if is_home %}{% set title = heading %}{% else %}{% set title = heading ~ " | " ~ config.title %}{% endif %}
+{# A page's own picture is static/images/share/ and its address. tools/share-pictures.js draws them. #}
 {% set share_image = config.extra.share_image %}
-{% if page is defined and page.extra.share_image %}{% set share_image = page.extra.share_image %}{% endif %}
-{% set share_image = config.base_url ~ share_image %}
+{% set share_image_alt = config.extra.share_image_alt %}
+{% set own_image = current_path | default(value="/") | trim_end(pat="/") %}
+{% set own_image = "/images/share" ~ own_image ~ ".png" %}
+{% if page is defined and page.extra.share_image %}
+  {% set share_image = page.extra.share_image %}
+  {% set share_image_alt = page.title %}
+{% elif not is_home and not noindex and get_image_metadata(path="static" ~ own_image, allow_missing=true) %}
+  {% set share_image = own_image %}
+  {% set drawn = heading %}
+  {% if page is defined %}{% set drawn = page.title %}{% elif term is defined %}{% set drawn = term.name %}{% elif section is defined %}{% set drawn = section.title %}{% endif %}
+  {% set share_image_alt = drawn ~ ", with the " ~ config.title ~ " logo" %}
+{% endif %}
+{% set share_image = get_url(path=share_image, cachebust=true) %}
 {% set home = config.base_url ~ "/" %}
 {% set author_id = home ~ "#author" %}
 <title>{{ title }}</title>
@@ -55,14 +67,48 @@
 <meta property="og:image" content="{{ share_image | safe }}" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="{{ config.extra.share_image_alt }}" />
+<meta property="og:image:alt" content="{{ share_image_alt }}" />
 <meta name="twitter:card" content="summary_large_image" />
 {% if page is defined %}
 <meta property="article:published_time" content="{{ page.date | date(format='%Y-%m-%d') }}" />
 {% if page.updated %}<meta property="article:modified_time" content="{{ page.updated | date(format='%Y-%m-%d') }}" />{% endif %}
 {% endif %}
 <link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="/atom.xml" />
-{% if page is defined or is_home %}
+{# What a list page links to, and the list that a page is in. #}
+{% set items = [] %}
+{% set above = {} %}
+{% set is_game = false %}
+{% if page is defined or is_home or noindex %}
+{% elif term is defined %}
+  {% for guide in term.pages %}{% set_global items = [...items, { "name": guide.title, "url": guide.permalink }] %}{% endfor %}
+  {% if taxonomy.name == "categories" %}{% set above = { "name": "Topics", "url": home ~ "categories/" } %}{% else %}{% set above = { "name": "Tags", "url": home ~ "tags/" } %}{% endif %}
+{% elif taxonomy is defined %}
+  {% for one in terms | sort(attribute="page_count") | reverse %}{% set_global items = [...items, { "name": one.name, "url": one.permalink }] %}{% endfor %}
+{% elif section.extra.tracks %}
+  {% for track in section.extra.tracks %}
+    {% set exam = get_page(path=track.exam) %}
+    {% set_global items = [...items, { "name": exam.title, "url": exam.permalink }] %}
+    {% if track.game is defined %}
+      {% set game = get_section(path=track.game) %}
+      {% set_global items = [...items, { "name": game.title, "url": game.permalink }] %}
+    {% endif %}
+  {% endfor %}
+{% elif section.extra.data %}
+  {% set is_game = true %}
+  {% set above = { "name": "Labs", "url": home ~ "labs/" } %}
+{% else %}
+  {# As in guide_list.html, a series is one link to its own list. #}
+  {% for together in config.extra.series %}
+    {% for name in together %}
+      {% set posts = [one for one in section.pages if one.extra.series is defined and one.extra.series == name] %}
+      {% if posts %}{% set_global items = [...items, { "name": name ~ " study guides", "url": get_taxonomy_url(kind="tags", term=name) }] %}{% endif %}
+    {% endfor %}
+  {% endfor %}
+  {% for guide in section.pages %}
+    {% if not guide.extra.series %}{% set_global items = [...items, { "name": guide.title, "url": guide.permalink }] %}{% endif %}
+  {% endfor %}
+{% endif %}
+{% if not noindex %}
 <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -104,14 +150,50 @@
           {% endif %}
         ]
       }
-      {% else %}
+      {% elif is_home %}
       {
         "@type": "WebSite",
+        "@id": {{ (home ~ "#website") | json_encode() | safe }},
         "name": {{ config.title | json_encode() | safe }},
         "url": {{ home | json_encode() | safe }},
         "description": {{ description | json_encode() | safe }},
         "publisher": { "@id": {{ author_id | json_encode() | safe }} }
       }
+      {% else %}
+      {
+        "@type": "{% if is_game %}LearningResource{% else %}CollectionPage{% endif %}",
+        "name": {{ heading | json_encode() | safe }},
+        "description": {{ description | json_encode() | safe }},
+        "url": {{ url | json_encode() | safe }},
+        "image": {{ share_image | json_encode() | safe }},
+        "inLanguage": "en",
+        {% if is_game %}
+        "learningResourceType": "Practice game",
+        "interactivityType": "active",
+        "isAccessibleForFree": true,
+        {% else %}
+        "mainEntity": {
+          "@type": "ItemList",
+          "numberOfItems": {{ items | length }},
+          "itemListElement": [
+            {% for item in items %}
+            { "@type": "ListItem", "position": {{ loop.index }}, "name": {{ item.name | json_encode() | safe }}, "url": {{ item.url | json_encode() | safe }} }{% if not loop.last %},{% endif %}
+            {% endfor %}
+          ]
+        },
+        {% endif %}
+        "isPartOf": { "@type": "WebSite", "@id": {{ (home ~ "#website") | json_encode() | safe }}, "name": {{ config.title | json_encode() | safe }}, "url": {{ home | json_encode() | safe }} },
+        "author": { "@id": {{ author_id | json_encode() | safe }} }
+      }
+      {% if above.name %},
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": {{ above.name | json_encode() | safe }}, "item": {{ above.url | json_encode() | safe }} },
+          { "@type": "ListItem", "position": 2, "name": {% if term is defined %}{{ term.name | json_encode() | safe }}{% else %}{{ section.title | json_encode() | safe }}{% endif %} }
+        ]
+      }
+      {% endif %}
       {% endif %}
     ]
   }

@@ -190,6 +190,15 @@ Sits beside a post title. `templates/components/keyboard.html` draws it and `sta
 - Pressing a key shows every shortcut on it in the display and holds down the modifiers that the first one needs.
 - It handles typing and arrow keys the same way as the workbench.
 
+### Share picture
+
+What shows when someone shares a link, 1200 by 630 pixels. `tools/share-pictures.js` draws one for each page.
+
+- The page's title in Instrument Sans, as big as fits in three lines, on the page's own band colour.
+- Its keycap from the lists of guides sits above, in its `--tone`. Lists and labs say what they are instead.
+- The logo and address sit below on `--case`. The colours are always the Carbon set.
+- After changing the design, run `mise run share -- --all`.
+
 ### Network diagram
 
 A drawing of the network a guide is about, in the same place as the small keyboard. It's an SVG built from the post's
