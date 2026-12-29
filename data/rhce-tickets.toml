@@ -1,0 +1,615 @@
+# The RHCE fault tickets, at /labs/rhce-fault-tickets/. A ticket is an Ansible project that works, with one thing in it
+# broken. data/rhcsa-tickets.toml says what each part of this file is for.
+#
+# To check a ticket, node1 and node2 are built again and `grade.run` is run on them, so fixing a node by hand doesn't
+# count. Every check runs after that.
+#
+# Every command here was run with ansible-core 2.16 on three CentOS Stream 10 systems.
+
+[[levels]]
+name = "Easy"
+points = 100
+minutes = 6
+
+[[levels]]
+name = "Medium"
+points = 150
+minutes = 10
+
+[[levels]]
+name = "Hard"
+points = 200
+minutes = 14
+
+[page]
+tone = "RHCE"
+things = "project"
+lead = "Each ticket starts with the Ansible project below, and one thing in it is broken. You get what somebody noticed, not what's wrong. Find the fault, fix the project, run it, then close the ticket."
+rules = [
+    "Closing a ticket that isn't fixed takes off a tenth, so run `site.yml` first.",
+    "To check your fix, node1 and node2 are built again and `site.yml` is run on them. Changing a node by hand doesn't count.",
+    "Any fix counts, as long as everything in the list below works.",
+    "You're admin on control, and the project is in `/home/admin/site`.",
+]
+note = "These servers and their Ansible are simulated in your browser. They don't run Red Hat Enterprise Linux, and they only know the commands and modules in the RHCE guides."
+heading = "The project, when it works"
+
+# ---------------------------------------------------------------- The project
+
+[network]
+id = "rhce-tickets"
+title = "RHCE fault tickets"
+user = "admin"
+consoles = ["control"]
+needs = ["ansible", "git"]
+grade = { fresh = ["node1", "node2"], run = "cd site && ansible-playbook site.yml" }
+
+[setups]
+ready = '''
+useradd -G wheel admin
+echo 'admin:redhat' | chpasswd
+echo 'admin ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/admin
+chmod 440 /etc/sudoers.d/admin
+'''
+
+[network.servers.node1]
+packages = ["firewalld"]
+setup = ["ready", '''
+firewall-cmd -q --permanent --add-service=http
+firewall-cmd -q --reload
+''']
+
+[network.servers.node2]
+setup = ["ready"]
+
+[network.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", '''
+mkdir -p /home/admin/site/group_vars/db /home/admin/site/roles/web/tasks /home/admin/site/roles/web/handlers /home/admin/site/roles/web/templates
+cd /home/admin/site
+cat > ansible.cfg <<'END'
+[defaults]
+inventory = ./inventory
+remote_user = admin
+roles_path = ./roles
+vault_password_file = ./vault.pass
+
+[privilege_escalation]
+become = true
+END
+cat > inventory <<'END'
+[web]
+node1
+
+[db]
+node2
+END
+cat > site.yml <<'END'
+---
+- name: Set up every server
+  hosts: all
+  tasks:
+    - name: Say who looks after the server
+      ansible.builtin.copy:
+        content: "Looked after by {{ team }}\n"
+        dest: /etc/motd
+        mode: '0644'
+
+    - name: Add the people who can log in
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: wheel
+        append: true
+      loop: "{{ people }}"
+
+- name: Set up the website
+  hosts: web
+  roles:
+    - web
+
+- name: Set up the database settings
+  hosts: db
+  tasks:
+    - name: Make the folder
+      ansible.builtin.file:
+        path: /etc/orders
+        state: directory
+        mode: '0755'
+
+    - name: Write the settings
+      ansible.builtin.copy:
+        content: "user=orders\npassword={{ db_password }}\n"
+        dest: /etc/orders/db.conf
+        mode: '0600'
+
+    - name: Clear old reports every night
+      ansible.builtin.cron:
+        name: clear old reports
+        hour: '1'
+        minute: '30'
+        job: /usr/bin/find /var/tmp -name 'report-*' -mtime +7 -delete
+END
+cat > group_vars/all.yml <<'END'
+---
+team: the platform team
+people:
+  - robin
+  - ash
+END
+cat > group_vars/web.yml <<'END'
+---
+site_title: The corner cafe
+END
+echo 'Lantern-58' > vault.pass
+chmod 600 vault.pass
+cat > group_vars/db/vault.yml <<'END'
+---
+db_password: Harbour-61
+END
+ansible-vault encrypt group_vars/db/vault.yml
+cat > roles/web/tasks/main.yml <<'END'
+---
+- name: Install the web server
+  ansible.builtin.dnf:
+    name: httpd
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Write the front page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    mode: '0644'
+
+- name: Set the server's name
+  ansible.builtin.copy:
+    content: "ServerName {{ ansible_facts['fqdn'] }}\n"
+    dest: /etc/httpd/conf.d/name.conf
+    mode: '0644'
+  notify: Restart httpd
+
+- name: Start the web server
+  ansible.builtin.service:
+    name: httpd
+    state: started
+    enabled: true
+END
+cat > roles/web/handlers/main.yml <<'END'
+---
+- name: Restart httpd
+  ansible.builtin.service:
+    name: httpd
+    state: restarted
+END
+cat > roles/web/templates/index.html.j2 <<'END'
+<h1>{{ site_title }}</h1>
+<p>This page comes from {{ ansible_facts['hostname'] }}.</p>
+END
+chown -R admin:admin /home/admin/site
+''']
+
+[diagram]
+alt = "control runs Ansible, and connects to node1, which is in the group web, and to node2, which is in the group db."
+cols = 3
+rows = 2
+nodes = [
+    { id = "control", x = 1, y = 1, kind = "host", note = "Ansible" },
+    { id = "node1", x = 3, y = 1, kind = "host", note = "web" },
+    { id = "node2", x = 3, y = 2, kind = "host", note = "db" },
+]
+links = [
+    { from = "control", to = "node1", label = "SSH" },
+    { from = "control", to = "node2", label = "SSH" },
+]
+
+# ---------------------------------------------------------------- What works when nothing is broken
+
+[[services]]
+id = "run"
+works = "ansible-playbook site.yml runs to the end, and changes nothing when it runs a second time."
+broken = "site.yml doesn't run to the end, or it changes something every time it runs."
+check = '''
+su - admin -c 'cd site && ansible-playbook site.yml' > /tmp/again
+grep -c 'changed=0 .*failed=0' /tmp/again | grep -qx 2
+'''
+
+[[services]]
+id = "web"
+works = "http://node1 says The corner cafe and the name of the server, and httpd starts with it."
+broken = "http://node1 doesn't show the cafe's page with the server's name, or httpd won't start with the server."
+check = '''
+curl -s -m 5 http://node1 | grep -q 'The corner cafe'
+curl -s -m 5 http://node1 | grep -q 'comes from node1'
+@node1 systemctl is-enabled -q httpd
+'''
+
+[[services]]
+id = "motd"
+works = "Both nodes say that they're looked after by the platform team, once, in /etc/motd."
+broken = "/etc/motd isn't right on both nodes."
+check = '''
+@node1 grep -c 'Looked after by the platform team' /etc/motd | grep -qx 1
+@node2 grep -c 'Looked after by the platform team' /etc/motd | grep -qx 1
+'''
+
+[[services]]
+id = "people"
+works = "robin and ash have accounts on both nodes, in the group wheel."
+broken = "robin or ash is missing from a node, or isn't in the group wheel."
+check = '''
+@node1 id -nG robin | grep -qw wheel
+@node1 id -nG ash | grep -qw wheel
+@node2 id -nG robin | grep -qw wheel
+@node2 id -nG ash | grep -qw wheel
+'''
+
+[[services]]
+id = "secret"
+works = "node2 has the database password in /etc/orders/db.conf, which only root can read. In the project, the password is encrypted."
+broken = "/etc/orders/db.conf on node2 is missing, wrong or open to other people, or the password isn't encrypted in the project."
+check = '''
+@node2 grep -qx password=Harbour-61 /etc/orders/db.conf
+@node2 test $(stat -c %a /etc/orders/db.conf) = 600
+head -1 /home/admin/site/group_vars/db/vault.yml | grep -q '^.ANSIBLE_VAULT'
+! grep -rq Harbour-61 /home/admin/site
+'''
+
+[[services]]
+id = "job"
+works = "node2 clears old reports every night at 1:30."
+broken = "node2 has no job to clear old reports at 1:30."
+check = "@node2 crontab -l | grep -q '^30 1 [*] [*] [*] /usr/bin/find /var/tmp'"
+
+# ---------------------------------------------------------------- Easy
+
+[[faults]]
+id = "group-name"
+level = 1
+title = "The inventory had another name for the web group"
+from = "Robin, who looks after the website"
+text = "I ran site.yml on the new servers and nothing failed. But node1 has no website at all."
+breaks = ["web"]
+break = { control = "sed -i 's/^.web.$/[webs]/' /home/admin/site/inventory" }
+hints = [
+    "Nothing failed, so look for something that was never tried. Read the output from the top.",
+    "Type `cd site`, then `ansible-inventory --graph`. Compare it with `grep hosts site.yml`.",
+    "The play is for the group web, and the inventory calls it webs.",
+]
+about = "A play for a group that doesn't exist isn't an error. Ansible warns that it couldn't match the pattern, says no hosts matched, and moves on. The settings in group_vars/web.yml need the same name too."
+guide = "blog/2026/rhce_setup.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/webs/web/' inventory
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "service-state"
+level = 1
+title = "The service task had a state that doesn't exist"
+from = "Ash, on the platform team"
+text = "site.yml stops at the web server on node1. It got as far as writing the page."
+breaks = ["run", "web", "secret", "job"]
+break = { control = "sed -i 's/state: started/state: running/' /home/admin/site/roles/web/tasks/main.yml" }
+hints = [
+    "Run it, and read the message under the task that failed.",
+    "Type `cd site`, then `ansible-playbook site.yml`. The message lists the values that you can use.",
+    "The task says state: running, and the module calls it started.",
+]
+about = "When a value has to come from a list, Ansible prints the list. `ansible-doc ansible.builtin.service` has it too, and that works in the exam."
+guide = "blog/2026/rhce_playbooks.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/state: running/state: started/' roles/web/tasks/main.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "loop-item"
+level = 1
+title = "The loop used items, not item"
+from = "Ash, on the platform team"
+text = "I can't log in to either of the new servers. site.yml fails on both of them when it adds the accounts."
+breaks = ["run", "web", "people", "secret", "job"]
+break = { control = "sed -i 's/{{ item }}/{{ items }}/' /home/admin/site/site.yml" }
+hints = [
+    "Something in that task has no value. The message says what it's called.",
+    "Type `cd site`, then `ansible-playbook site.yml`. Then look at the task with `grep -B4 -A2 loop site.yml`.",
+    "The task uses items. In a loop, the one you're on is called item.",
+]
+about = "In a loop, item is each value in turn. A host that fails a task drops out of the rest of the run, which is why one letter also cost node1 its website and node2 its database settings."
+guide = "blog/2026/rhce_control.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/{{ items }}/{{ item }}/' site.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "yaml-indent"
+level = 1
+title = "A line in site.yml had the wrong indent"
+from = "Robin, who looks after the website"
+text = "site.yml won't start since somebody edited it. It doesn't even get to the first server."
+breaks = ["run", "web", "motd", "people", "secret", "job"]
+break = { control = "sed -i 's/^  hosts: web$/ hosts: web/' /home/admin/site/site.yml" }
+hints = [
+    "Ansible can check a playbook without running it, and it says where it got lost.",
+    "Type `cd site`, then `ansible-playbook --syntax-check site.yml`. Look at the line it names, and the one before.",
+    "In the play called Set up the website, hosts has one space before it and needs two.",
+]
+about = "In YAML, the keys of one play have to line up exactly. The error points at the place where Ansible gave up, so the mistake is on that line or just above it."
+guide = "blog/2026/rhce_playbooks.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/^ hosts: web$/  hosts: web/' site.yml
+ansible-playbook --syntax-check site.yml
+ansible-playbook site.yml
+'''
+
+# ---------------------------------------------------------------- Medium
+
+[[faults]]
+id = "become-off"
+level = 2
+title = "ansible.cfg didn't become root"
+from = "Ash, on the platform team"
+text = "site.yml fails on the very first task, on both servers. I can log in to them as admin without any trouble."
+breaks = ["run", "web", "motd", "people", "secret", "job"]
+break = { control = "sed -i 's/^become = true$/become = false/' /home/admin/site/ansible.cfg" }
+hints = [
+    "admin can log in and can't change /etc/motd. Think about who's allowed to.",
+    "Type `cd site`, then `ansible all -m command -a whoami`. Then type `cat ansible.cfg`.",
+    "become is false in ansible.cfg, so everything runs as admin and not as root.",
+]
+about = "Logging in and being allowed to change things are separate. Ansible logs in as remote_user, then become makes it root through sudo. `whoami` as an ad hoc command shows which one you are."
+guide = "blog/2026/rhce_setup.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/^become = false$/become = true/' ansible.cfg
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "variable-name"
+level = 2
+title = "The template used a variable that had been renamed"
+from = "Robin, who looks after the website"
+text = "I only tidied up the settings for the website, and now site.yml fails when it writes the front page."
+breaks = ["run", "web", "secret", "job"]
+break = { control = "sed -i 's/^site_title:/title:/' /home/admin/site/group_vars/web.yml" }
+hints = [
+    "The template asks for something that isn't there any more.",
+    "Type `cd site`, then `ansible-inventory --host node1`, and compare it with `cat roles/web/templates/index.html.j2`.",
+    "The template wants site_title, and group_vars/web.yml calls it title.",
+]
+about = "A name has to match everywhere it's used. `ansible-inventory --host` shows every variable a server gets from the inventory and group_vars, which is quicker than opening each file."
+guide = "blog/2026/rhce_variables.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/^title:/site_title:/' group_vars/web.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "when-case"
+level = 2
+title = "The condition was never true"
+from = "Ash, on the platform team"
+text = "site.yml fails on node1 when it writes the front page. It says that the folder isn't there. Nobody has touched that task."
+breaks = ["run", "web", "secret", "job"]
+break = { control = "sed -i \"s/== 'RedHat'/== 'Redhat'/\" /home/admin/site/roles/web/tasks/main.yml" }
+hints = [
+    "The folder comes with the web server. Read what happened to the task before the one that failed.",
+    "Type `cd site`, then `ansible-playbook site.yml`. Then type `ansible node1 -m setup -a filter=ansible_os_family` and `grep when roles/web/tasks/main.yml`.",
+    "The task that installs httpd was skipped. It waits for Redhat, and the fact is RedHat.",
+]
+about = "A task that's skipped isn't a failure, so the error comes later and points at something else. Text in a condition has to match exactly, capitals too. When a folder or a service is missing, look for skipping further up."
+guide = "blog/2026/rhce_control.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i "s/== 'Redhat'/== 'RedHat'/" roles/web/tasks/main.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "vault-password"
+level = 2
+title = "The vault password file had the wrong password"
+from = "Robin, who looks after the website"
+text = "Nobody can run site.yml today. Somebody changed a password yesterday, and the only note I have says Lantern-58."
+breaks = ["run", "web", "motd", "people", "secret", "job"]
+break = { control = "echo 'Lantern-85' > /home/admin/site/vault.pass" }
+hints = [
+    "Something in the project is encrypted, and Ansible can't open it.",
+    "Type `cd site`, then `ansible-vault view group_vars/db/vault.yml`. Then compare `cat vault.pass` with Robin's note.",
+    "vault.pass says Lantern-85, and the file was encrypted with Lantern-58.",
+]
+about = "Ansible reads the vault password from the file that ansible.cfg names. If it's wrong, nothing that needs the encrypted file can run. `ansible-vault view` tests a password without running anything."
+guide = "blog/2026/rhce_vault.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+echo 'Lantern-58' > vault.pass
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "vault-plain"
+level = 2
+title = "The password was saved without encryption"
+from = "Lee, in security"
+text = "Our scanner found the orders database password in your project, in plain text. site.yml works, but this can't stay like that."
+breaks = ["secret"]
+break = { control = "cd /home/admin/site && su admin -c 'ansible-vault decrypt group_vars/db/vault.yml'" }
+hints = [
+    "Find the file with the password in it.",
+    "Type `cd site`, then `grep -r password group_vars`.",
+    "group_vars/db/vault.yml isn't encrypted any more.",
+]
+about = "`ansible-vault decrypt` leaves the file open until somebody encrypts it again. Use `ansible-vault edit` to change one, because it's never saved in plain text. A password that has been in the open should be changed as well."
+guide = "blog/2026/rhce_vault.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+ansible-vault encrypt group_vars/db/vault.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "not-enabled"
+level = 2
+title = "The web server wasn't enabled"
+from = "Robin, who looks after the website"
+text = "The website on node1 goes away every time the server restarts. Then somebody runs site.yml and it comes back."
+breaks = ["web"]
+break = { control = "sed -i 's/enabled: true/enabled: false/' /home/admin/site/roles/web/tasks/main.yml" }
+hints = [
+    "site.yml starts the web server. See what it says about the next restart.",
+    "Type `cd site`, then `grep -A4 'Start the web' roles/web/tasks/main.yml`.",
+    "The task has enabled: false, so httpd is started now and never by itself.",
+]
+about = "state and enabled are separate, just as `systemctl start` and `systemctl enable` are. A playbook that leaves out one of them can look right until the first restart, so test with one."
+guide = "blog/2026/rhce_playbooks.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's/enabled: false/enabled: true/' roles/web/tasks/main.yml
+ansible-playbook site.yml
+'''
+
+# ---------------------------------------------------------------- Hard
+
+[[faults]]
+id = "file-mode"
+level = 3
+title = "The file's mode was a number, not text"
+from = "Lee, in security"
+text = "The permissions on /etc/orders/db.conf on node2 make no sense. The playbook says 600, and that isn't what I see on the server."
+breaks = ["secret"]
+break = { control = '''sed -i "s/mode: '0600'/mode: 600/" /home/admin/site/site.yml''' }
+hints = [
+    "Look at what the file really got, then at how the playbook writes it.",
+    "Type `cd site` and `ansible-playbook site.yml`, then `ansible node2 -m command -a 'ls -l /etc/orders'` and `grep mode site.yml`.",
+    "mode: 600 is read as an ordinary number and not as permissions. It needs quotes and a 0 in front.",
+]
+about = "Permissions are counted in eights. Without quotes, YAML hands Ansible the ordinary number 600, and that comes out as 1130. Always write it as text, with a 0 in front: '0600'."
+guide = "blog/2026/rhce_everyday.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i "s/mode: 600$/mode: '0600'/" site.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "host-vars"
+level = 3
+title = "Old settings for node1 won over the group's"
+from = "Robin, who looks after the website"
+text = "The front page on node1 says Test page. I've looked in group_vars and the title is right. I ran site.yml twice, to be sure."
+breaks = ["web"]
+break = { control = '''
+mkdir -p /home/admin/site/host_vars
+printf -- '---\nsite_title: Test page\n' > /home/admin/site/host_vars/node1.yml
+chown -R admin:admin /home/admin/site/host_vars
+''' }
+hints = [
+    "The title is set in more than one place, and the other one wins.",
+    "Type `cd site`, then `ansible-inventory --host node1` and `grep -r site_title .`.",
+    "host_vars/node1.yml sets site_title too, left over from a test.",
+]
+about = "When a variable is set twice, the more exact place wins: one host beats its group, and a group beats all. That's useful until somebody forgets about it. Searching the whole project finds every place."
+guide = "blog/2026/rhce_variables.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+rm host_vars/node1.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "no-facts"
+level = 3
+title = "The play didn't gather facts"
+from = "Ash, on the platform team"
+text = "Somebody made site.yml faster, and now the website part fails on node1. It says that something has no attribute."
+breaks = ["run", "web", "secret", "job"]
+break = { control = '''
+sed -i 's/^  hosts: web$/  hosts: web\n  gather_facts: false/; s/^  hosts: all$/  hosts: all\n  gather_facts: false/' /home/admin/site/site.yml
+''' }
+hints = [
+    "The role needs to know something about the server before it can start.",
+    "Type `cd site`, then `ansible-playbook site.yml`. Then type `grep gather site.yml` and `grep -r ansible_facts roles`.",
+    "Both of the first two plays have gather_facts: false, and the role web uses ansible_facts.",
+]
+about = "Gathering facts takes a few seconds for each server, so leaving it out is a real way to save time. It only works if nothing in the play uses them. Here the role needs the server's family and its name."
+guide = "blog/2026/rhce_templates.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i '/gather_facts: false/d' site.yml
+ansible-playbook site.yml
+'''
+
+[[faults]]
+id = "not-repeatable"
+level = 3
+title = "A shell command added the same line every time"
+from = "Ash, on the platform team"
+text = "When I log in to a node, it tells me who looks after it four times. Yesterday it was three."
+breaks = ["run", "motd"]
+break = { control = '''
+cd /home/admin/site
+sed -i '7,9d; 6s|.*|      ansible.builtin.shell: echo "Looked after by {{ team }}" >> /etc/motd|' site.yml
+su - admin -c 'cd site; for i in 1 2 3; do ansible-playbook site.yml; done' > /dev/null
+''' }
+hints = [
+    "Run site.yml twice, and see what it still changes the second time.",
+    "Type `cd site`, then run `ansible-playbook site.yml` twice. Then type `head -12 site.yml`.",
+    "The first task uses shell with >>, which adds another line every time it runs.",
+]
+about = "Most modules look first and only change what's different. shell can't know what your command does, so it always runs it. Use a module that describes the result, such as copy or lineinfile."
+guide = "blog/2026/rhce_playbooks.md"
+
+[[faults.fix]]
+on = "control"
+commands = '''
+cd /home/admin/site
+sed -i 's|ansible.builtin.shell: .*|ansible.builtin.copy:\n        content: "Looked after by {{ team }}\\n"\n        dest: /etc/motd|' site.yml
+ansible-playbook site.yml
+'''

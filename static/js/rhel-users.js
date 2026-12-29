@@ -206,7 +206,11 @@
     const user = m.users.find((one) => one.name === name);
     if (!user) throw new Fail("user '" + name + "' does not exist", 6);
     const running = m.procs.find((job) => job.uid === user.uid);
-    if (running && !opts.has("-f", "--force")) throw new Fail("user " + name + " is currently used by process " + running.pid, 8);
+    if (running) {
+      const said = "user " + name + " is currently used by process " + running.pid;
+      if (!opts.has("-f", "--force")) throw new Fail(said, 8);
+      io.err("userdel: " + said + "\n");
+    }
     drop(m, "/etc/passwd", name);
     drop(m, "/etc/shadow", name);
     leave(m, name);

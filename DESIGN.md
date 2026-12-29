@@ -232,6 +232,23 @@ start panel, `static/js/exam.js` draws the test, and `static/js/exam-sitting.js`
 - The results give the score, a table for the exam's sections (practice exam only), a table for the guides, then every
   question with your answer, the right one and why. The ones you missed start open.
 
+### Practice round
+
+The same questions as a timed test, ten at a time, with the answer after each one. It's in the test's start panel, below
+a line. `static/js/rounds.js` draws it, and `static/js/question-round.js` has its rules.
+
+- The panel says how many of the questions you know, with a bar in `--lit`, and your best round. "Practice round" is an
+  ordinary button, because "Start the test" is the one in `--lit`. A practice exam also has a table of what you know in
+  each guide, closed until you open it.
+- A round fills the screen, like the test. The bar at the top has your points, how many you've had right in a row, and a
+  mark for each question. A mark is `--lit` with a tick for right first time, a plain tick for the second try, and a
+  cross for missed. On phones the marks get a row to themselves. With the phone on its side, a question and its answers
+  are side by side, in the timed test too.
+- A first wrong answer is crossed out, and you try again for half the points. After that the right one turns `--lit`,
+  with the reason under the question. The words at the bottom always say it too, so nothing depends on colour.
+- There's no clock, and stopping costs nothing. What you know is kept in the visitor's browser.
+- The results give the points, then the questions you didn't get first time with their answers.
+
 ### Practice lab
 
 Tasks beside a working terminal, in the study guides. `templates/components/lab.html` draws the tasks and
@@ -290,7 +307,7 @@ start panel, `static/js/paper.js` draws the exam, and `static/js/paper-sitting.j
 
 ### Fault tickets
 
-A broken network to fix for points. `templates/tickets.html` draws the page, `static/js/tickets.js` draws a ticket, and
+A broken network, server or project to fix for points, one game for each series. `templates/tickets.html` draws the page, `static/js/tickets.js` draws a ticket, and
 `static/js/ticket-desk.js` has the rules.
 
 - The page starts with a panel on `--case`: a button for each level, with `--lit` on the first one that has a fault left,
@@ -301,6 +318,8 @@ A broken network to fix for points. `templates/tickets.html` draws the page, `st
 - Closing a ticket that isn't fixed says what still doesn't work, and what has stopped working since. It never says why.
 - The results give the points and how they add up, then what was wrong, one way to find it and one way to fix it. Giving
   up shows the same without the points.
+- A game takes its series' tone, on its page and on the Labs page. Its own words come from `page` in its data file.
+- A game that runs Python says how big the download is, and fetches it when you take a ticket.
 - The page never names a fault that hasn't been fixed. It says how many are left at each level.
 - There's no streak, no leaderboard and nothing that moves by itself.
 

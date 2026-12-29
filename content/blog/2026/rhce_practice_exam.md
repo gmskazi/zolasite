@@ -22,6 +22,8 @@ You get a control node and two servers to manage, and the tasks can be done in n
 
 If you haven't done the guides yet, start with [guide 1](@/blog/2026/rhce_setup.md). Each one ends with a lab that tells you when a task is done.
 
+For something shorter, fix a [fault ticket](@/labs/rhce-fault-tickets/_index.md). Each one gives you an Ansible project with one thing broken, and doesn't say what.
+
 ## Exam 1
 
 {{ <paper id="rhce-paper-1" /> }}

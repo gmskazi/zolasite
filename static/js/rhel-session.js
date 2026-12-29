@@ -454,7 +454,8 @@
           const here = /<<-?\s*['"]?(\w+)/.exec(line);
           if (here) end = new RegExp("^\\s*" + here[1] + "$");
           else if (/^\s*(?:sudo )?(?:crontab -e|visudo|vim|vi|nano|systemctl edit|ansible-vault (?:create|edit))\b/.test(line)) end = /^\s*(?::wq|:x)$/;
-          for (const piece of line.split(/\s*(?:\||&&|;)\s*/)) {
+          // A | or a ; inside quotes doesn't start another command.
+          for (const piece of line.match(/(?:'[^']*'|"[^"]*"|&(?!&)|[^|;&])+/g) || []) {
             const [first, ...rest] = piece.trim().split(/\s+/).filter((word) => word && word !== "sudo");
             if (!first || !/^[\w./-]+$/.test(first)) continue;
             words.set(first, new Set([...(words.get(first) || []), ...rest.filter((word) => !/['"]/.test(word))]));

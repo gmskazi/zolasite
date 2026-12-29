@@ -358,6 +358,8 @@ def talk_line(line, seconds):
   function give(sh) {
     const { FS } = py;
     const given = new Map();
+    // The last script may have run in one of these, and a directory can't be removed from inside it.
+    FS.chdir("/");
     for (const dir of shared(sh)) {
       FS.mkdirTree(dir);
       if (dir !== "/tmp") clear(dir);

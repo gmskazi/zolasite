@@ -3,6 +3,8 @@
 # fault here.
 #
 # levels:   what a ticket is worth, and how many minutes the bonus for a quick fix lasts.
+# page:     the words on the page that are only about this game. `things` is what gets put back by Start again, and
+#           `tone` is a tag's name, for its colour.
 # network:  the same fields as a lab in data/labs.toml. `setup` is each device's configuration when everything works.
 #           `names` are what someone can type on a PC, for tapping on phones.
 # services: what has to work before a ticket can be closed. `check` is "device | command | pattern", and matches what the
@@ -29,6 +31,18 @@ minutes = 8
 name = "Hard"
 points = 200
 minutes = 12
+
+[page]
+tone = "Network"
+things = "network"
+lead = "Each ticket starts with the network below, and one thing in it is broken. You get what somebody noticed, not what's wrong. Find the fault, fix it, test it, then close the ticket."
+rules = [
+    "Closing a ticket that isn't fixed takes off a tenth, so test it from the PC first.",
+    "Any fix counts, as long as everything in the list below works. That includes keeping guests out of the staff network.",
+    "A PC keeps its old address until you type `ipconfig /renew` on it.",
+]
+note = "These devices are simulated in your browser. They don't run Cisco software, and they only know the commands in the CCNA guides."
+heading = "The network, when it works"
 
 # ---------------------------------------------------------------- The network
 

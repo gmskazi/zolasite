@@ -1029,6 +1029,10 @@
       const repo = open(sh);
       const opts = options(args, "-u --set-upstream-to");
       const [name, other] = opts.rest;
+      if (opts.has("--show-current")) {
+        if (!/^[0-9a-f]{40}$/.test(repo.head)) io.out(repo.head + "\n");
+        return 0;
+      }
       if (opts.has("-u", "--set-upstream-to")) {
         const [far, ...rest] = opts.get("-u", "--set-upstream-to").split("/");
         if (!repo.ref("remotes/" + far + "/" + rest.join("/"))) throw fatal("the requested upstream branch '" + far + "/" + rest.join("/") + "' does not exist");

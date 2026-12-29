@@ -12,6 +12,7 @@
   <p><strong>{{ count }} questions in {{ minutes }} minutes.</strong> {{ data.quiz_note }} You can't go back to a question, and you don't see your score or the answers until the end.</p>
   <div data-exam-start><p>Turn on JavaScript to take the test.</p></div>
   <p class="exam-more">{{ data.exam_link }} <a href="{{ get_url(path=data.exam_page) | replace(from=config.base_url, to="") }}">{{ data.exam_name }}</a>.</p>
+  <div class="round" data-round-start hidden></div>
   <script type="application/json">
     {
       "id": {{ id | json_encode | safe }},

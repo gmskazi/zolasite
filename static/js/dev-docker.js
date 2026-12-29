@@ -70,13 +70,16 @@
 
   const words = (list) => list.map((one) => (/^[\w./:=@%+,-]+$/.test(one) ? one : "'" + one.replace(/'/g, "'\\''") + "'")).join(" ");
 
-  // The web server a command starts: { port, dir }, or null if it's an ordinary command that ends.
+  // The web server a command starts: { port, dir, local }, or null if it's an ordinary command that ends. A `local` one
+  // only listens on 127.0.0.1 in its container.
   function serves(command, dir) {
     const list = command[0] === "sh" || command[0] === "/bin/sh" ? command[2].trim().split(/\s+/) : command;
     if (!/^python3?$/.test(list[0]) || list[1] === undefined || !list.includes("http.server")) return null;
     const rest = list.slice(list.indexOf("http.server") + 1);
     const at = rest.findIndex((one) => /^(?:-d|--directory)$/.test(one));
-    return { port: Number(rest.find((one) => /^\d+$/.test(one)) || 8000), dir: at >= 0 ? rest[at + 1] : dir };
+    const bind = rest.findIndex((one) => /^(?:-b|--bind)$/.test(one));
+    const local = bind >= 0 && /^(?:127\.|localhost$)/.test(rest[bind + 1] || "");
+    return { port: Number(rest.find((one) => /^\d+$/.test(one)) || 8000), dir: at >= 0 ? rest[at + 1] : dir, local };
   }
 
   // ---------------------------------------------------------------- Dockerfile
@@ -184,7 +187,7 @@
         for (const one of parts) {
           const from = sh.files.absolute({ cwd: context }, one);
           const node = (from === context || from.startsWith(context + "/")) && sh.files.has(from) && kept(from.slice(context.length + 1) || ".") ? sh.files.get(sh, from) : null;
-          if (!node) throw fails(step, "failed to compute cache key: failed to calculate checksum of ref " + world.hex(8) + "::" + world.hex(12) + ": \"/" + one.replace(/^\.?\//, "") + "\": not found");
+          if (!node) throw fails(step, "failed to compute cache key: failed to calculate checksum of ref " + world.hex(8) + "::" + world.hex(12) + ": \"/" + one.replace(/^\.?\//, "").replace(/\/$/, "") + "\": not found");
           if (node.type === "d") {
             sh.files.walk(sh, from, (path, each) => {
               const name = path.slice(from.length + 1);
@@ -570,7 +573,7 @@
     const box = state(m).containers.find((one) => one.up && one.publish.some(({ host }) => host === port));
     if (!box) return null;
     const { inner } = box.publish.find(({ host }) => host === port);
-    if (!box.site || box.site.port !== inner) return { reset: true };
+    if (!box.site || box.site.port !== inner || box.site.local) return { reset: true };
     const [route] = path.split("?");
     let at = (box.site.dir === "/" ? "" : box.site.dir) + decodeURIComponent(route);
     if (box.files.has(at, "d")) at = at.replace(/\/$/, "") + "/index.html";

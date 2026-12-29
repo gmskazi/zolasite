@@ -1,0 +1,530 @@
+# The CCNA Cybersecurity fault tickets, at /labs/ccna-cybersecurity-fault-tickets/. A ticket is a web server that somebody
+# got into, with one thing they left behind. data/rhcsa-tickets.toml says what each part of this file is for.
+#
+# Nothing here is real malware. The scripts only ask for an address that belongs to nobody, and outside addresses are
+# from the ranges kept for examples.
+#
+# Every command here was run on a real CentOS Stream 10 system.
+
+[[levels]]
+name = "Easy"
+points = 100
+minutes = 5
+
+[[levels]]
+name = "Medium"
+points = 150
+minutes = 8
+
+[[levels]]
+name = "Hard"
+points = 200
+minutes = 12
+
+[page]
+tone = "CCNA Cybersecurity"
+things = "server"
+lead = "Somebody got into web1, and each ticket is one thing they left behind. You get what somebody noticed, not what it is. Find it, clean it up, then close the ticket."
+rules = [
+    "Closing a ticket that isn't fixed takes off a tenth, so look again before you do.",
+    "The server restarts before your fix is checked, so it has to last.",
+    "Any fix counts, as long as everything in the list below is true. Don't break the website to clean up.",
+    "You're root on web1. In real life you'd save the evidence first, and often build the server again.",
+]
+note = "This server is simulated in your browser, and so are the people who attacked it. It isn't real Red Hat Enterprise Linux, and nothing on it can harm your computer."
+heading = "The server, when it's clean"
+
+# ---------------------------------------------------------------- The server
+
+[network]
+id = "ccnacbr-tickets"
+title = "CCNA Cybersecurity fault tickets"
+consoles = ["web1"]
+
+[network.servers.web1]
+packages = ["httpd"]
+setup = ['''
+echo '192.168.50.5 updates.lab.example.com' >> /etc/hosts
+echo '<h1>Harbour Bikes</h1><p>Open every day from 9.</p>' > /var/www/html/index.html
+mkdir -p /root/backup
+cp /var/www/html/index.html /root/backup/index.html
+systemctl enable -q --now httpd
+firewall-cmd -q --permanent --add-service=http
+firewall-cmd -q --reload
+useradd alex
+echo 'alex ALL=(ALL) ALL' > /etc/sudoers.d/alex
+chmod 440 /etc/sudoers.d/alex
+ssh-keygen -q -t ed25519 -N '' -C alex@laptop -f /root/alex-key
+mkdir -p -m 700 /home/alex/.ssh
+cat /root/alex-key.pub > /home/alex/.ssh/authorized_keys
+chmod 600 /home/alex/.ssh/authorized_keys
+chown -R alex:alex /home/alex/.ssh
+rm -f /root/alex-key /root/alex-key.pub
+printf 'PasswordAuthentication no\nPermitRootLogin no\n' > /etc/ssh/sshd_config.d/50-lab.conf
+chmod 600 /etc/ssh/sshd_config.d/50-lab.conf
+systemctl reload sshd
+cat > /usr/local/bin/backup <<'END'
+#!/bin/bash
+tar -czf /root/backup/site.tar.gz -C /var/www html
+END
+chmod 755 /usr/local/bin/backup
+echo '0 2 * * * root /usr/local/bin/backup' > /etc/cron.d/backup
+''']
+
+[diagram]
+alt = "People open the website on web1 on port 80, and Alex logs in to it with SSH."
+cols = 3
+rows = 2
+nodes = [
+    { id = "People", x = 1, y = 1, kind = "cloud", note = "Internet" },
+    { id = "alex", x = 1, y = 2, kind = "host", note = "laptop" },
+    { id = "web1", x = 3, y = 1, kind = "host", note = "Harbour Bikes" },
+]
+links = [
+    { from = "People", to = "web1", label = "80" },
+    { from = "alex", to = "web1", label = "22" },
+]
+
+# ---------------------------------------------------------------- What's true when the server is clean
+
+[[services]]
+id = "page"
+works = "`http://web1` says Harbour Bikes, just as `/root/backup/index.html` does."
+broken = "The website doesn't have the right page."
+check = "curl -s -m 5 http://localhost | cmp -s - /root/backup/index.html"
+
+[[services]]
+id = "ports"
+works = "The server listens on ports 22 and 80, and nothing else."
+broken = "The server doesn't listen on exactly ports 22 and 80."
+check = '''
+ss -tln | awk 'NR > 1 && $4 !~ /^127/ {print $4}' | sed 's/.*://' | sort -un | tr '\n' ' ' | grep -qx '22 80 '
+'''
+
+[[services]]
+id = "accounts"
+works = "Only root has the user ID 0, and only root and alex have a login shell."
+broken = "An account has rights or a login shell that it shouldn't have."
+check = '''
+awk -F: '$3 == 0 {print $1}' /etc/passwd | tr '\n' ' ' | grep -qx 'root '
+grep 'sh$' /etc/passwd | cut -d: -f1 | sort | tr '\n' ' ' | grep -qx 'alex root '
+'''
+
+[[services]]
+id = "keys"
+works = "The only SSH key that gets in is `alex@laptop`, for alex."
+broken = "The SSH keys that can log in aren't right."
+check = '''
+test $(cat /home/*/.ssh/authorized_keys /root/.ssh/authorized_keys 2>/dev/null | grep -c '^ssh-') = 1
+grep -q '^ssh-ed25519 .* alex@laptop$' /home/alex/.ssh/authorized_keys
+'''
+
+[[services]]
+id = "ssh"
+works = "SSH takes keys and not passwords, and root can't log in with it."
+broken = "SSH takes passwords, or lets root log in."
+check = '''
+sshd -T | grep -qx 'passwordauthentication no'
+sshd -T | grep -qx 'permitrootlogin no'
+systemctl is-active -q sshd
+'''
+
+[[services]]
+id = "sudo"
+works = "alex can use sudo, and apache can't."
+broken = "The wrong people can use sudo."
+check = '''
+sudo -l -U alex | grep -q 'ALL'
+sudo -l -U apache | grep -q 'not allowed'
+'''
+
+[[services]]
+id = "jobs"
+works = "The only job we added is `/usr/local/bin/backup`, at 02:00."
+broken = "A job runs that isn't ours, or the backup doesn't."
+check = '''
+grep -q '^0 2 .* /usr/local/bin/backup$' /etc/cron.d/backup
+test $(cat /etc/cron.d/* /var/spool/cron/* 2>/dev/null | grep -E '^[0-9*@]' | grep -vcE 'run-parts|/usr/local/bin/backup$') = 0
+! ls /etc/systemd/system | grep -q 'timer$'
+'''
+
+[[services]]
+id = "files"
+works = "Only root can read `/etc/shadow`, and every setuid program came from a package."
+broken = "Somebody else can read `/etc/shadow`, or a setuid program didn't come from a package."
+check = '''
+stat -c %a /etc/shadow | grep -qxE '0|400|600'
+for f in $(find /usr /var /home /root /opt -perm -4000 -type f); do rpm -qf $f > /dev/null 2>&1 || exit 1; done
+'''
+
+[[services]]
+id = "names"
+works = "`updates.lab.example.com` is `192.168.50.5`. web1 gets that from `/etc/hosts`, not from DNS."
+broken = "`updates.lab.example.com` leads to the wrong address."
+check = "getent hosts updates.lab.example.com | grep -q '^192.168.50.5 '"
+
+[[services]]
+id = "logs"
+works = "Logins are written in `/var/log/secure`."
+broken = "Logins aren't written in `/var/log/secure`."
+check = '''
+logger -p authpriv.info 'A line to test the log'; sleep 1; tail -5 /var/log/secure | grep -q 'A line to test the log'
+systemctl is-enabled -q rsyslog
+'''
+
+[[services]]
+id = "guessing"
+works = "The firewall blocks any address that has failed to log in 20 times or more."
+broken = "An address that's guessing passwords can still reach the server."
+check = '''
+for a in $(grep 'Failed password' /var/log/secure | grep -oE 'from [0-9.]+' | sort | uniq -c | awk '$1 >= 20 {print $3}'); do firewall-cmd --list-rich-rules | grep "$a" | grep -qE 'drop|reject' || firewall-cmd --zone=drop --list-sources | grep -q "$a" || firewall-cmd --zone=block --list-sources | grep -q "$a" || exit 1; done
+'''
+
+# ---------------------------------------------------------------- Easy
+
+[[faults]]
+id = "changed-page"
+level = 1
+title = "The front page had been replaced"
+from = "Robin, who owns the shop"
+text = "Customers are ringing to ask what happened to our website. It isn't our page, and I didn't change it."
+breaks = ["page"]
+break = { web1 = "echo '<h1>This site is ours now</h1>' > /var/www/html/index.html" }
+hints = [
+    "See what the visitors see, then find a good copy.",
+    "Type `curl http://localhost`, then `ls -l /var/www/html /root/backup`.",
+    "/var/www/html/index.html was replaced, and /root/backup/index.html is the page it should be.",
+]
+about = "Changing a page is called defacement. Putting the page back is the easy part. The real work is finding out how they could write to that folder, or it happens again tomorrow."
+guide = "blog/2026/ccna_cybersecurity_attacks.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "cat /root/backup/index.html > /var/www/html/index.html"
+
+[[faults]]
+id = "second-root"
+level = 1
+title = "There was a second account with root's rights"
+from = "Lee, in security"
+text = "Our check of the accounts on web1 found one that nobody here made. It's called support, and it looks ordinary."
+breaks = ["accounts"]
+break = { web1 = "useradd -o -u 0 -g 0 -M -d /root support" }
+hints = [
+    "Linux goes by an account's number and not its name. Look at the numbers.",
+    "Type `awk -F: '$3 == 0' /etc/passwd`.",
+    "support has the user ID 0, the same as root, so it can do everything that root can.",
+]
+about = "Any account with the user ID 0 is root, whatever it's called. userdel won't remove it at first, because it sees root's own processes and thinks support is logged in, so it needs -f."
+guide = "blog/2026/ccna_cybersecurity_operating_systems.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "userdel -f support"
+
+[[faults]]
+id = "cron-job"
+level = 1
+title = "A planted job called out every five minutes"
+from = "Kim, who watches the network"
+text = "web1 tries to reach 198.51.100.23 every five minutes, day and night. Nothing of ours is at that address."
+breaks = ["jobs"]
+break = { web1 = '''
+printf '#!/bin/bash\ncurl -s -m 3 http://198.51.100.23:8080/ping > /dev/null\n' > /var/tmp/.check.sh
+chmod 755 /var/tmp/.check.sh
+echo '*/5 * * * * root /var/tmp/.check.sh' > /etc/cron.d/backup-check
+''' }
+hints = [
+    "Every five minutes, day and night, is a job and not a person.",
+    "Type `ls /etc/cron.d`, then `cat /etc/cron.d/backup-check` and `cat /var/tmp/.check.sh`.",
+    "/etc/cron.d/backup-check runs a hidden script in /var/tmp, and neither of them is ours.",
+]
+about = "Calling out at a steady beat is called beaconing, and it shows up well in network records. The name was picked to look like part of the backup. A program that runs from /tmp or /var/tmp is nearly always worth a look."
+guide = "blog/2026/ccna_cybersecurity_operating_systems.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+rm -f /etc/cron.d/backup-check
+rm -f /var/tmp/.check.sh
+'''
+
+[[faults]]
+id = "shadow-mode"
+level = 1
+title = "Everyone could read the password hashes"
+from = "Lee, in security"
+text = "The nightly scan of web1 says that a file only root should see is open to every account. It didn't say that yesterday."
+breaks = ["files"]
+break = { web1 = "chmod 644 /etc/shadow" }
+hints = [
+    "Think about which file has everybody's password hashes in it.",
+    "Type `ls -l /etc/passwd /etc/shadow`.",
+    "/etc/shadow is 644, so anyone can read it. Nobody needs any permission on it, because root doesn't need one.",
+]
+about = "/etc/shadow has a hash of each password. Somebody who can copy it can try millions of guesses on their own computer, and nothing shows in your logs. If it was open, change the passwords too."
+guide = "blog/2026/ccna_cybersecurity_access_control.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "chmod 000 /etc/shadow"
+
+# ---------------------------------------------------------------- Medium
+
+[[faults]]
+id = "planted-key"
+level = 2
+title = "alex's account had somebody else's key"
+from = "Alex, who looks after web1"
+text = "The log says that I logged in at 3 in the morning. I was asleep. I've already changed my password, so are we fine now?"
+breaks = ["keys"]
+break = { web1 = '''
+ssh-keygen -q -t ed25519 -N '' -C deploy@build7 -f /root/k
+cat /root/k.pub >> /home/alex/.ssh/authorized_keys
+rm -f /root/k /root/k.pub
+''' }
+hints = [
+    "SSH on web1 doesn't take passwords, so changing one didn't help.",
+    "Type `cat /home/alex/.ssh/authorized_keys`. Each line is one key.",
+    "There are two keys. alex@laptop is Alex's, and deploy@build7 isn't.",
+]
+about = "A key keeps working after the password is changed, so it's a favourite way to come back. The name at the end of a key is only a label that anybody can choose, so ask the owner which keys are theirs."
+guide = "blog/2026/ccna_cybersecurity_access_control.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "sed -i '/deploy@build7/d' /home/alex/.ssh/authorized_keys"
+
+[[faults]]
+id = "ssh-passwords"
+level = 2
+title = "SSH took passwords again, even from root"
+from = "Lee, in security"
+text = "The scanner says that web1 asks for a password on SSH, and that root can log in. Alex swears that 50-lab.conf turns both of those off, and it does."
+breaks = ["ssh"]
+break = { web1 = '''
+printf 'PasswordAuthentication yes\nPermitRootLogin yes\n' > /etc/ssh/sshd_config.d/10-support.conf
+chmod 600 /etc/ssh/sshd_config.d/10-support.conf
+systemctl reload sshd
+''' }
+hints = [
+    "Alex's file is right. Ask sshd what it's really using, then look for who else sets it.",
+    "Type `sshd -T | grep -E 'passwordauth|permitroot'`, then `grep -r PasswordAuth /etc/ssh/sshd_config.d`.",
+    "10-support.conf turns both of them on, and it's read before 50-lab.conf.",
+]
+about = "sshd keeps the first value that it finds for each setting, and it reads the files in order. So a file with a lower number wins without touching yours. `sshd -T` prints what counts in the end."
+guide = "blog/2026/ccna_cybersecurity_access_control.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+rm -f /etc/ssh/sshd_config.d/10-support.conf
+systemctl reload sshd
+'''
+
+[[faults]]
+id = "apache-sudo"
+level = 2
+title = "The web server's account could become root"
+from = "Lee, in security"
+text = "We had a hole in a web form on web1, and it's closed now. But the report says that whoever used it went from the website straight to root. How?"
+breaks = ["sudo"]
+break = { web1 = '''
+echo 'apache ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-web
+chmod 440 /etc/sudoers.d/90-web
+''' }
+hints = [
+    "The website runs as an account called apache. See what that account is allowed to do.",
+    "Type `sudo -l -U apache`, then `ls /etc/sudoers.d`, then `cat /etc/sudoers.d/90-web`.",
+    "90-web lets apache run anything as root, without a password.",
+]
+about = "Going from an ordinary account to root is called privilege escalation. A web server's account should be able to do very little, so that a hole in the website stays a hole in the website. That's least privilege."
+guide = "blog/2026/ccna_cybersecurity_access_control.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "rm -f /etc/sudoers.d/90-web"
+
+[[faults]]
+id = "password-guessing"
+level = 2
+title = "One address was guessing passwords"
+from = "Kim, who watches the network"
+text = "Failed logins on web1 went through the roof last night. Some of them could just be Alex. Block whoever it is, and leave Alex alone."
+breaks = ["guessing"]
+break = { web1 = '''
+for n in $(seq 10 49); do echo "$(date '+%b %e') 02:14:$n web1 sshd[40$n]: Failed password for root from 203.0.113.50 port 41$n ssh2"; done >> /var/log/secure
+for n in 11 12 13; do echo "$(date '+%b %e') 07:58:$n web1 sshd[50$n]: Failed password for alex from 192.168.50.20 port 52$n ssh2"; done >> /var/log/secure
+''' }
+hints = [
+    "Count the failed logins from each address.",
+    "Type `grep 'Failed password' /var/log/secure | grep -oE 'from [0-9.]+' | sort | uniq -c`.",
+    "203.0.113.50 failed 40 times. Block it with a rich rule in the firewall, and make the rule permanent.",
+]
+about = "Three failures in a row is a person, and forty in a minute is a program. Blocking one address only helps until they use another. Taking keys instead of passwords, as web1 does, is what really stops guessing."
+guide = "blog/2026/ccna_cybersecurity_logs.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="203.0.113.50" drop'
+firewall-cmd --reload
+'''
+
+[[faults]]
+id = "second-site"
+level = 2
+title = "The web server shared a second site"
+from = "Kim, who watches the network"
+text = "A port scan of web1 shows something open that wasn't there last month. Alex says that the only program we run on it is the web server."
+breaks = ["ports"]
+break = { web1 = '''
+mkdir -p /var/www/.old
+echo 'name,email' > /var/www/.old/customers.csv
+printf 'Listen 8443\n<VirtualHost *:8443>\n    DocumentRoot /var/www/.old\n</VirtualHost>\n' > /etc/httpd/conf.d/status.conf
+systemctl restart httpd
+''' }
+hints = [
+    "List what's listening, and which program it is.",
+    "Type `ss -tlnp`, then `grep -r 8443 /etc/httpd`.",
+    "httpd listens on 8443 too, because of /etc/httpd/conf.d/status.conf. It shares a hidden folder, /var/www/.old.",
+]
+about = "Alex was right about the program and still missed it. Comparing the open ports with a list of what's normal finds this in seconds, and that list is called a profile or a baseline."
+guide = "blog/2026/ccna_cybersecurity_operating_systems.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+rm -f /etc/httpd/conf.d/status.conf
+systemctl restart httpd
+rm -rf /var/www/.old
+'''
+
+# ---------------------------------------------------------------- Hard
+
+[[faults]]
+id = "setuid-shell"
+level = 3
+title = "A hidden copy of bash ran as root"
+from = "Lee, in security"
+text = "An ordinary account on web1 became root last night. It isn't in sudoers, it didn't have root's password, and the account is gone now. The way in could still be there."
+breaks = ["files"]
+break = { web1 = '''
+cp /usr/bin/bash /usr/local/lib/.libcache
+chmod 4755 /usr/local/lib/.libcache
+''' }
+hints = [
+    "Some programs run as their owner, whoever starts them. List those, and look for one that's out of place.",
+    "Type `find /usr /var /home -perm -4000 -type f`, then `ls -l /usr/local/lib/.libcache` and `rpm -qf /usr/local/lib/.libcache`.",
+    "/usr/local/lib/.libcache is setuid, belongs to root, and no package put it there. It's a copy of bash.",
+]
+about = "A setuid program runs with its owner's rights, which is how passwd can change /etc/shadow for you. A setuid copy of a shell hands root to anybody who starts it. No package owns the file, and that gives it away."
+guide = "blog/2026/ccna_cybersecurity_operating_systems.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "rm -f /usr/local/lib/.libcache"
+
+[[faults]]
+id = "hidden-timer"
+level = 3
+title = "A timer with an ordinary name ran the attacker's script"
+from = "Kim, who watches the network"
+text = "web1 calls 198.51.100.23 every ten minutes. Alex has been through every cron job on it and they're all ours."
+breaks = ["jobs"]
+break = { web1 = '''
+printf '#!/bin/bash\ncurl -s -m 3 http://198.51.100.23:8080/ping > /dev/null\nexit 0\n' > /usr/local/sbin/cache-clean
+chmod 755 /usr/local/sbin/cache-clean
+printf '[Unit]\nDescription=Clean the package cache\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/cache-clean\n' > /etc/systemd/system/dnf-clean.service
+printf '[Unit]\nDescription=Clean the package cache\n\n[Timer]\nOnCalendar=*:0/10\n\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/dnf-clean.timer
+systemctl daemon-reload
+systemctl enable -q --now dnf-clean.timer
+''' }
+hints = [
+    "cron isn't the only thing that runs jobs at set times.",
+    "Type `systemctl list-timers`, then `ls /etc/systemd/system`, then `cat /etc/systemd/system/dnf-clean.service`.",
+    "dnf-clean.timer looks like the system's own, but it isn't from a package. It runs /usr/local/sbin/cache-clean, which calls out.",
+]
+about = "Packages put their units in /usr/lib/systemd/system, and what people add goes in /etc/systemd/system. So that's the folder to read. Turn the timer off first, then remove both units and the script."
+guide = "blog/2026/ccna_cybersecurity_operating_systems.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+systemctl disable --now dnf-clean.timer
+rm -f /etc/systemd/system/dnf-clean.timer /etc/systemd/system/dnf-clean.service
+rm -f /usr/local/sbin/cache-clean
+systemctl daemon-reload
+'''
+
+[[faults]]
+id = "no-login-log"
+level = 3
+title = "Logins weren't written down any more"
+from = "Lee, in security"
+text = "I wanted to see who logged in to web1 last night, and /var/log/secure stops in the evening. rsyslog is running. I checked that first."
+breaks = ["logs"]
+break = { web1 = '''
+sed -i 's/^authpriv/#authpriv/' /etc/rsyslog.conf
+systemctl restart rsyslog
+''' }
+hints = [
+    "The program that writes the logs is running. Check what it's been told to write.",
+    "Type `grep authpriv /etc/rsyslog.conf`, then `logger -p authpriv.info test` and `tail -3 /var/log/secure`.",
+    "The line that sends authpriv messages to /var/log/secure has a # in front of it.",
+]
+about = "Attackers like to turn off the log before they do anything else, and a log that goes quiet is a clue in itself. Sending a copy to another server means that they can't change what's already been written."
+guide = "blog/2026/ccna_cybersecurity_logs.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+sed -i 's/^#authpriv/authpriv/' /etc/rsyslog.conf
+systemctl restart rsyslog
+'''
+
+[[faults]]
+id = "hosts-file"
+level = 3
+title = "The update server's name led somewhere else"
+from = "Kim, who watches the network"
+text = "web1 asked 198.51.100.23 for its updates today. Every other computer here asks 192.168.50.5, and that's the only update server we have."
+breaks = ["names"]
+break = { web1 = "sed -i 's/^192.168.50.5 updates/198.51.100.23 updates/' /etc/hosts" }
+hints = [
+    "Only web1 goes to the wrong address, so the answer comes from web1 itself.",
+    "Type `getent hosts updates.lab.example.com`, then `cat /etc/hosts`.",
+    "/etc/hosts says that updates.lab.example.com is 198.51.100.23. It should be 192.168.50.5.",
+]
+about = "A computer reads /etc/hosts before it asks DNS, so changing one line can send its updates to somebody else's server. Signed packages are what save you then, because a changed one doesn't pass the check."
+guide = "blog/2026/ccna_cybersecurity_attacks.md"
+
+[[faults.fix]]
+on = "web1"
+commands = "sed -i 's/^198.51.100.23 /192.168.50.5 /' /etc/hosts"
+
+[[faults]]
+id = "service-login"
+level = 3
+title = "A system account had been given a shell"
+from = "Lee, in security"
+text = "The log says that games logged in to web1 last night. It's one of the accounts that comes with Linux, so I thought nobody could use it."
+breaks = ["accounts"]
+break = { web1 = '''
+usermod -s /bin/bash games
+echo 'games:letmein' | chpasswd
+''' }
+hints = [
+    "Lee is right about how it should be. Compare games with the other system accounts.",
+    "Type `grep -E '^(games|ftp|nobody):' /etc/passwd`, then `passwd -S games`.",
+    "games has /bin/bash as its shell and a password. System accounts should have /sbin/nologin and no password.",
+]
+about = "Nobody looks twice at an account that's always been there, and that's the point. An account with /sbin/nologin can own files and run services, but it can't get a prompt."
+guide = "blog/2026/ccna_cybersecurity_access_control.md"
+
+[[faults.fix]]
+on = "web1"
+commands = '''
+usermod -s /sbin/nologin games
+passwd -l games
+'''

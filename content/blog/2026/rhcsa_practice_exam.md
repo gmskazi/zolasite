@@ -22,6 +22,8 @@ You get two servers, and the tasks can be done in any order. What you type is ke
 
 If you haven't done the guides yet, start with [guide 1](@/blog/2026/rhcsa_start.md). Each one ends with a lab that tells you when a task is done.
 
+For something shorter, fix a [fault ticket](@/labs/rhcsa-fault-tickets/_index.md). Each one gives you two servers with one thing broken, and doesn't say what.
+
 ## Exam 1
 
 {{ <paper id="rhcsa-paper-1" /> }}

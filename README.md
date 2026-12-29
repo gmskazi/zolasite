@@ -160,22 +160,37 @@ questions in proportion to that version's sections.
   visitor's browser, and nothing is sent anywhere.
 - After changing a question, run `mise run test`, which checks every question and draws hundreds of tests. Restart
   `zola serve` to see the change. Anyone partway through that test starts again.
+- Beside each timed test is a practice round: ten of the same questions, with the answer after each one, for points.
+  `static/js/question-round.js` has its rules, `static/js/rounds.js` draws it, and both kinds of test share
+  `static/js/exam-questions.js`. It's made from the same questions, so there's nothing extra to write.
 
 ### Fault tickets
 
-`/labs/ccna-fault-tickets/` breaks one thing in a simulated network, and the visitor finds and fixes it for points. The
-page is `content/labs/ccna-fault-tickets/_index.md`, drawn by `templates/tickets.html`.
+Each series has a game that breaks one thing in a simulated network, server or project, and the visitor finds and fixes
+it for points. A game is a page in `content/labs/`, such as `content/labs/ccna-fault-tickets/_index.md`. Its `data` names
+the file with the faults, and `templates/tickets.html` draws it.
 
-- `data/tickets.toml` holds the network, what has to work in it, and the faults. The comment at the top explains each
-  field. To add a fault, copy one and change it.
+| Page | Data | What's broken |
+| --- | --- | --- |
+| `/labs/ccna-fault-tickets/` | `data/tickets.toml` | A network of switches and routers |
+| `/labs/ccna-automation-fault-tickets/` | `data/ccnaauto-tickets.toml` | A project with Python, an API, Git and Docker |
+| `/labs/ccna-cybersecurity-fault-tickets/` | `data/ccnacbr-tickets.toml` | A web server that somebody got into |
+| `/labs/rhcsa-fault-tickets/` | `data/rhcsa-tickets.toml` | Two Linux servers |
+| `/labs/rhce-fault-tickets/` | `data/rhce-tickets.toml` | An Ansible project |
+
+- A data file holds the network or servers, what has to work, the faults and the words on the page. The comments at the
+  top of `data/tickets.toml` and `data/rhcsa-tickets.toml` explain each field. To add a fault, copy one and change it.
+- Run a new fault, its hints and its fix on a real system too, such as CentOS Stream 10. The simulator only knows what
+  it's been taught, so it can agree with a mistake.
 - `breaks` lists exactly which services a fault stops. A ticket is fixed when all of them work again, whichever way it
   was done.
 - `static/js/ticket-desk.js` has the rules: which fault comes up, the points and the check. `static/js/tickets.js` draws
   it, using the terminal from `static/js/lab.js`. The open ticket and the best tries are kept in the visitor's browser.
+- Linux servers restart before a fix is checked, so it has to last. With `grade`, the project is run again as well.
 - After changing a fault, run `mise run test`. It breaks the network with each one, checks that it stops what `breaks`
   says and nothing else, then fixes it. It also fails if a hint names a command the simulator doesn't know. Restart
   `zola serve` to see the change. Anyone partway through a ticket loses it, but keeps their points.
-- The Labs page links to it from `game` in `content/labs/_index.md`.
+- The Labs page links to each game from `game` in `content/labs/_index.md`.
 
 ### Red Hat labs and exams
 

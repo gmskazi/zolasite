@@ -1,4 +1,4 @@
-// Draws the fault tickets: the panel where you take one, the network to fix with a clock running, and how many points
+// Draws the fault tickets: the panel where you take one, what there is to fix with a clock running, and how many points
 // it earned. ticket-desk.js has the rules. The open ticket and your best tries are kept in this browser, and nothing
 // is sent anywhere.
 (function () {
@@ -8,7 +8,7 @@
   if (!root) return;
 
   const { Lab, TicketDesk } = window;
-  const { make } = Lab;
+  const { make, rich } = Lab;
   const { button, sureButton, clock, plural, remember, room, table, keepTyping } = window.ExamParts;
 
   const data = JSON.parse(root.querySelector("[data-tickets-data]").textContent);
@@ -21,6 +21,7 @@
   let ticking = null;
   const dialog = room("Fault ticket", () => Boolean(ticket && !ticket.ended));
 
+  const code = (tag, text) => rich(make(tag), text);
   const time = (ms) => clock(Math.floor(ms / 1000) * 1000);
   const points = (count) => plural(count, "point");
   const sum = (faults) => faults.reduce((total, { id }) => total + (kept.best[id] ? kept.best[id].points : 0), 0);
@@ -34,27 +35,50 @@
     begin(desk.start(desk.deal(level, kept)));
   }
 
+  // Some games run real Python, which is several megabytes, so it's only fetched when you take a ticket.
+  const python = (data.network.needs || []).includes("python") ? window.RHEL.python : null;
+  let loaded = !python;
+
+  function fetchFirst(say, then) {
+    if (loaded) {
+      then();
+      return;
+    }
+    area.querySelectorAll("button").forEach((node) => { node.disabled = true; });
+    say.textContent = "Loading Python. It’s about " + python.size + ", and it’s only needed once.";
+    python.load().then(function () {
+      loaded = true;
+      idle();
+      then();
+    }, function (error) {
+      console.error(error);
+      idle("Python didn’t load. Check your connection, then try again.");
+    });
+  }
+
   // ---- The start panel, and what's been fixed
 
-  function idle() {
+  function idle(problem) {
     const saved = desk.resume(kept.run);
     const row = make("div", "exam-start");
+    const say = make("p", "exam-how", problem || (loaded ? "" : "This game runs real Python on your device. Taking a ticket downloads it, about " + python.size + "."));
+    say.setAttribute("role", "status");
     if (saved) {
       row.append(
-        button("Carry on", "btn btn--main", function () { begin(saved); }),
+        button("Carry on", "btn btn--main", function () { fetchFirst(say, function () { begin(saved); }); }),
         sureButton("Give up", "Give up on it?", function () { begin(saved); finish(null); }),
         make("p", "", "You have a ticket open from " + saved.fault.from + ". The clock is at " + time(saved.took()) + "."),
       );
     } else {
       const next = desk.next(kept.best);
       desk.levels.forEach(function ({ name }, index) {
-        row.append(button(name, "btn" + (index + 1 === next ? " btn--main" : ""), function () { take(index + 1); }));
+        row.append(button(name, "btn" + (index + 1 === next ? " btn--main" : ""), function () { fetchFirst(say, function () { take(index + 1); }); }));
       });
     }
     area.replaceChildren(row, table(["Level", "Fixed", "Your points"], desk.levels.map(function ({ name }, index) {
       const all = desk.at(index + 1);
       return [name, all.length - desk.left(index + 1, kept.best).length + " of " + all.length, String(sum(all))];
-    })), make("p", "exam-how", "You get a random fault, and the ones you haven’t fixed come first. Your best try at each one counts."));
+    })), make("p", "exam-how", "You get a random fault, and the ones you haven’t fixed come first. Your best try at each one counts."), ...(say.textContent ? [say] : []));
 
     const fixed = data.faults.filter(({ id }) => kept.best[id]);
     done.hidden = !fixed.length;
@@ -96,7 +120,7 @@
     const ask = make("div", "exam-ask");
     const text = make("div", "paper-task");
     text.tabIndex = -1;
-    text.append(make("p", "", fault.text));
+    text.append(code("p", fault.text));
     const row = make("div", "paper-row");
     const hint = button("", "btn", function () {
       ticket.hint();
@@ -111,7 +135,7 @@
     hints.setAttribute("aria-label", "Hints");
 
     const plan = make("details", "ticket-plan");
-    plan.append(make("summary", "", "The network, when it works"), network.cloneNode(true));
+    plan.append(make("summary", "", data.page.heading), network.cloneNode(true));
     plan.open = !window.phone.query.matches;
     ask.append(make("p", "paper-where", "From " + fault.from), text, row, said, hints, plan);
 
@@ -131,7 +155,7 @@
       const left = fault.hints.length - ticket.hints;
       hint.hidden = !left;
       hint.textContent = "Hint, for " + points(cost.hint);
-      hints.replaceChildren(...ticket.shown.map((one) => make("li", "", one)));
+      hints.replaceChildren(...ticket.shown.map((one) => code("li", one)));
       hints.hidden = !ticket.hints;
       tick();
     }
@@ -145,7 +169,7 @@
       const list = (heading, services) => {
         if (!services.length) return [];
         const items = make("ul");
-        services.forEach(({ broken }) => items.append(make("li", "", broken)));
+        services.forEach(({ broken }) => items.append(code("li", broken)));
         return [make("p", "", heading), items];
       };
       said.replaceChildren(
@@ -159,7 +183,7 @@
     Lab.terminal(screen, ticket.session, {
       typed: save,
       changed: save,
-      about: "What you type is kept until you close the ticket. Start again puts the network back to how you found it.",
+      about: "What you type is kept until you close the ticket. Start again puts the " + data.page.things + " back to how you found " + (/s$/.test(data.page.things) ? "them" : "it") + ".",
     });
     keepTyping(body);
     clearInterval(ticking);
@@ -206,9 +230,9 @@
     }
 
     const answer = make("section", "exam-review ticket-answer");
-    answer.append(make("h2", "exam-heading", fault.title), make("p", "", fault.about), make("h3", "", "One way to find it"));
+    answer.append(make("h2", "exam-heading", fault.title), code("p", fault.about), make("h3", "", "One way to find it"));
     const steps = make("ol", "ticket-hints");
-    fault.hints.forEach((one) => steps.append(make("li", "", one)));
+    fault.hints.forEach((one) => steps.append(code("li", one)));
     answer.append(steps, make("h3", "", "One way to fix it"));
     fault.fix.forEach(function ({ on, commands }) {
       answer.append(make("p", "", "On " + on + ":"), make("pre", "", commands.trim()));

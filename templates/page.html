@@ -150,7 +150,7 @@
     {% set_global scripts = [...scripts, "js/exam-parts.js"] %}
   {% endif %}
   {% if page.content is containing(pat='class="exam"') %}
-    {% set_global scripts = [...scripts, "js/exam-sitting.js", "js/exam.js"] %}
+    {% set_global scripts = [...scripts, "js/exam-sitting.js", "js/exam-questions.js", "js/exam.js", "js/question-round.js", "js/rounds.js"] %}
   {% endif %}
   {% if page.content is containing(pat='class="exam paper"') %}
     {% set_global scripts = [...scripts, "js/paper-sitting.js", "js/paper.js"] %}

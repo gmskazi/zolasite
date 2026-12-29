@@ -2030,25 +2030,39 @@
   const PRESET = new Set("crond.service atd.service sshd.service firewalld.service chronyd.service tuned.service rsyslog.service auditd.service NetworkManager.service nfs-client.target logrotate.timer dnf-makecache.timer getty@tty1.service systemd-tmpfiles-clean.timer".split(" "));
   const TARGETS = { "multi-user.target": "Multi-User System", "graphical.target": "Graphical Interface", "rescue.target": "Rescue Mode", "emergency.target": "Emergency Mode", "basic.target": "Basic System", "timers.target": "Timer Units", "network.target": "Network", "network-online.target": "Network is Online", "sockets.target": "Socket Units", "getty.target": "Login Prompts", "remote-fs.target": "Remote File Systems", "local-fs.target": "Local File Systems", "reboot.target": "System Reboot", "poweroff.target": "System Power Off", "halt.target": "System Halt", "sysinit.target": "System Initialization" };
 
-  // The ports a web server's settings ask for, and where its pages are.
+  // The ports a web server's settings ask for, and where its pages are. `only` has the ports that listen on one
+  // address, and `sites` the ports whose pages are somewhere else, because of a <VirtualHost>.
   function httpdConf(m) {
     const texts = [m.files.text("/etc/httpd/conf/httpd.conf")];
     if (m.files.has("/etc/httpd/conf.d", "d")) for (const [name, node] of [...m.files.get(ROOT, "/etc/httpd/conf.d").kids].sort()) if (name.endsWith(".conf")) texts.push(node.data);
     const text = texts.join("\n").replace(/^\s*#.*$/gm, "");
-    const ports = [...text.matchAll(/^\s*Listen\s+(?:[\d.]+:|\[.*\]:)?(\d+)/gim)].map((hit) => Number(hit[1]));
-    const dir = ([...text.matchAll(/^\s*DocumentRoot\s+"?([^"\n]+?)"?\s*$/gim)].pop() || [])[1] || "/var/www/html";
+    const listens = [...text.matchAll(/^\s*Listen\s+(?:([\d.]+|\[.*\]):)?(\d+)/gim)];
+    const ports = [...new Set(listens.map((hit) => Number(hit[2])))];
+    const only = new Map(ports.flatMap((port) => {
+      const mine = listens.filter((hit) => Number(hit[2]) === port);
+      return mine.every((hit) => hit[1] && hit[1] !== "0.0.0.0") ? [[port, mine[0][1]]] : [];
+    }));
+    const root_ = (part) => ([...part.matchAll(/^\s*DocumentRoot\s+"?([^"\n]+?)"?\s*$/gim)].pop() || [])[1];
+    const HOST = /<VirtualHost\s+[^>]*?:(\d+)\s*>([\s\S]*?)<\/VirtualHost>/gi;
+    const sites = new Map([...text.matchAll(HOST)].reverse().map(([, port, part]) => [Number(port), root_(part)]).filter(([, where]) => where));
+    const dir = root_(text.replace(HOST, "")) || "/var/www/html";
     const granted = [...text.matchAll(/<Directory\s+"?([^">]+?)\/?"?>([\s\S]*?)<\/Directory>/gi)].filter((hit) => /Require\s+all\s+granted/i.test(hit[2])).map((hit) => hit[1]);
     const open = [...text.matchAll(/^\s*<(\/?)(\w+)[^>]*>\s*$/gm)].reduce((stack, [, close, name]) => { if (close) stack.pop(); else stack.push(name); return stack; }, []);
     const bad = lines(texts[0]).findIndex((line) => line.trim() && !/^\s*(?:#|<|(?:ServerRoot|Listen|Include\w*|User|Group|ServerAdmin|ServerName|AllowOverride|Require|DocumentRoot|Options|DirectoryIndex|ErrorLog|LogLevel|LogFormat|CustomLog|ScriptAlias|TypesConfig|Add\w+|MIMEMagicFile|EnableSendfile|EnableMMAP|Alias|LoadModule|Order|Allow|Deny|Redirect|KeepAlive|Timeout)\b)/i.test(line));
-    return { ports, dir, granted, bad, open };
+    return { ports, only, sites, dir, granted, bad, open };
   }
-  function listenOn(m, domain, ports, name) {
+  // `only` maps a port to the one address it listens on, if it doesn't listen on all of them.
+  function listenOn(m, domain, ports, name, only = new Map()) {
     for (const port of ports) {
       const other = [...(m.listening || new Map())].find(([one, who]) => one === port && who !== name);
       if (other) return { port, why: "(98)Address already in use" };
       if (!RHEL.mayBind(m, domain, port)) return { port, why: "(13)Permission denied" };
     }
-    for (const port of ports) m.listening.set(port, name);
+    for (const port of ports) {
+      m.listening.set(port, name);
+      if (only.has(port)) m.only.set(port, only.get(port));
+      else m.only.delete(port);
+    }
     return null;
   }
   const quietly = (m, name) => { for (const [port, who] of [...m.listening]) if (who === name) m.listening.delete(port); };
@@ -2057,16 +2071,17 @@
     helpers: [["/usr/sbin/httpd -DFOREGROUND", "apache"], ["/usr/sbin/httpd -DFOREGROUND", "apache"]],
     says: (m) => "Server configured, listening on: port " + httpdConf(m).ports.join(", port "),
     start(m) {
-      const { ports, dir, bad } = httpdConf(m);
+      const { ports, only, dir, bad } = httpdConf(m);
       if (bad >= 0) return ["AH00526: Syntax error on line " + (bad + 1) + " of /etc/httpd/conf/httpd.conf:", "Invalid command '" + lines(m.files.text("/etc/httpd/conf/httpd.conf"))[bad].trim().split(/\s+/)[0] + "', perhaps misspelled or defined by a module not included in the server configuration"];
       if (!m.files.has(dir, "d")) return ["AH00526: Syntax error on line " + (lines(m.files.text("/etc/httpd/conf/httpd.conf")).findIndex((line) => /^\s*DocumentRoot/.test(line)) + 1) + " of /etc/httpd/conf/httpd.conf:", "DocumentRoot '" + dir + "' is not a directory, or is not readable"];
-      const wrong = listenOn(m, "httpd_t", ports, "httpd");
+      const wrong = listenOn(m, "httpd_t", ports, "httpd", only);
       return wrong ? [wrong.why + ": AH00072: make_sock: could not bind to address [::]:" + wrong.port, wrong.why + ": AH00072: make_sock: could not bind to address 0.0.0.0:" + wrong.port, "no listening sockets available, shutting down", "AH00015: Unable to open logs"] : "";
     },
     stop: (m) => quietly(m, "httpd"),
     reload(m) {
       quietly(m, "httpd");
-      listenOn(m, "httpd_t", httpdConf(m).ports, "httpd");
+      const { ports, only } = httpdConf(m);
+      listenOn(m, "httpd_t", ports, "httpd", only);
     },
   });
   daemon("nginx", {
@@ -2163,7 +2178,7 @@ IncludeOptional conf.d/*.conf
   RHEL.part({
     late: true,
     setup(m) {
-      Object.assign(m, { journal: [], units: new Map(), loaded: new Map(), listening: new Map(), stamps: new Map(), atJobs: [], reloaded: 0, bootId: m.world.hex(32), checked: m.world.now });
+      Object.assign(m, { journal: [], units: new Map(), loaded: new Map(), listening: new Map(), only: new Map(), stamps: new Map(), atJobs: [], reloaded: 0, bootId: m.world.hex(32), checked: m.world.now });
       const { files } = m;
       for (const path of ["/etc/systemd/system", "/etc/systemd/system/multi-user.target.wants", "/etc/systemd/system/timers.target.wants", "/var/spool/cron", "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/etc/cron.weekly", "/etc/cron.monthly", "/etc/rsyslog.d"]) files.put(path, "", { type: "d", mode: path === "/var/spool/cron" ? 0o700 : 0o755 });
       for (const [name, text] of Object.entries(TARGETS)) files.put("/usr/lib/systemd/system/" + name, "[Unit]\nDescription=" + text + "\n" + (/^(?:multi|graph|resc|emerg)/.test(name) ? "AllowIsolate=yes\n" : ""));

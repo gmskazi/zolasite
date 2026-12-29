@@ -2797,12 +2797,73 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   outline: 0;
 }
 
+// Once a practice round has marked an answer: the right one, and the wrong ones that were chosen.
+.exam-option.is-right {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.exam-option.is-wrong {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--key);
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.exam-option:has(input:disabled) {
+  cursor: default;
+}
+
 .exam-tasks {
   display: grid;
   gap: 14px;
   max-width: 66ch;
   margin: 22px 0;
   padding-left: 1.3em;
+}
+
+// Practice rounds, beside a timed test: how much of it you know, then ten questions at a time with their answers.
+
+.round {
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ground);
+}
+
+.round[hidden] {
+  display: none;
+}
+
+.content .round > * {
+  margin: 0;
+}
+
+.round .board-meter {
+  max-width: 420px;
+  background: var(--ground);
+}
+
+.round-topics summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.round-score {
+  flex: 1;
+}
+
+.round-why {
+  max-width: 66ch;
+  margin-top: 24px;
+}
+
+.round-why > * + * {
+  margin-top: 12px;
 }
 
 // Matching: the items are keys, and the places are the gaps they fit in.
@@ -2880,6 +2941,15 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
 .match-back {
   margin-top: 24px;
+}
+
+.match.is-settled :is(.tile, .slot) {
+  cursor: default;
+}
+
+.match.is-settled .slot {
+  background: var(--lit);
+  color: var(--lit-text);
 }
 
 .tile[hidden],
@@ -3790,7 +3860,8 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     -webkit-tap-highlight-color: transparent;
   }
 
-  :is(a, button) {
+  // Tapping twice shouldn't zoom in, and without this each tap waits to see if there's a second one.
+  :is(a, button, label, summary) {
     touch-action: manipulation;
   }
 
@@ -4236,6 +4307,15 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   .board-mark {
     flex: 1;
     width: auto;
+  }
+
+  // The marks of a round get a row to themselves, under the score and "Stop".
+  .round-bar {
+    flex-wrap: wrap;
+  }
+
+  .round-bar .board-marks {
+    order: 1;
   }
 
   .board-display {
@@ -4773,6 +4853,18 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     flex: 1;
   }
 
+  .round-bar {
+    flex-wrap: nowrap;
+  }
+
+  .round-bar .board-marks {
+    order: 0;
+  }
+
+  .round-score {
+    flex: none;
+  }
+
   .board:empty {
     min-height: 234px;
   }
@@ -4800,6 +4892,16 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
   .exam-body {
     padding: 20px 18px 24px;
+  }
+
+  // The question on the left and its answers on the right, or the answers start below the screen.
+  .exam-body:not([class*="exam-body--"]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 28px;
+  }
+
+  .exam-answer .exam-options {
+    margin-top: 8px;
   }
 
   .exam-dialog .lab-terminal {

@@ -1,0 +1,677 @@
+# The RHCSA fault tickets, at /labs/rhcsa-fault-tickets/. A ticket is two servers that work, with one thing broken.
+# Restart zola serve after changing this file, then run mise run test. It breaks and fixes the servers once for every
+# fault here. Run a new fault, its hints and its fix on real servers too, because the simulator doesn't know everything.
+#
+# levels:   what a ticket is worth, and how many minutes the bonus for a quick fix lasts.
+# page:     the words around the game. `rules` are what's particular to this one.
+# network:  the same fields as a lab in data/rhcsa.toml. `setup` is what root runs on each server to make it work, and
+#           `join` is what's left to run once they can reach each other.
+# services: what has to work before a ticket can be closed. `check` is shell commands that root runs out of sight, on
+#           copies of the servers that have just restarted. A line that starts with "@serverb " runs on serverb.
+# faults:   level   1 is easy, 2 is medium and 3 is hard.
+#           from    who the ticket is from, and `text` is what they say. Only say what they'd notice, never the cause.
+#           breaks  the services that stop working. The tests check that it's exactly these.
+#           break   what root runs on a server to break it.
+#           hints   where to look, then what to type, then what's wrong. `Backquotes` mark commands.
+#           fix     one way to put it right. Any other way that makes every service work is fine too.
+#           title   what was wrong, said at the end with `about`. `guide` is the guide that teaches it.
+#
+# Every command here was run on two real CentOS Stream 10 servers with SELinux on. Each fault and each fix was checked
+# straight away, and again after a restart.
+
+[[levels]]
+name = "Easy"
+points = 100
+minutes = 5
+
+[[levels]]
+name = "Medium"
+points = 150
+minutes = 8
+
+[[levels]]
+name = "Hard"
+points = 200
+minutes = 12
+
+[page]
+tone = "RHCSA"
+things = "servers"
+lead = "Each ticket starts with the two servers below, and one thing on them is broken. You get what somebody noticed, not what's wrong. Find the fault, fix it, test it, then close the ticket."
+rules = [
+    "Closing a ticket that isn't fixed takes off a tenth, so test it first.",
+    "Both servers restart before your fix is checked, so it has to last.",
+    "Any fix counts, as long as everything in the list below works. That includes SELinux and the firewall staying on.",
+    "You're root on both servers, and serverb is where most people connect from.",
+]
+note = "These servers are simulated in your browser. They don't run Red Hat Enterprise Linux, and they only know the commands in the RHCSA guides."
+heading = "The servers, when they work"
+
+# ---------------------------------------------------------------- The servers
+
+[network]
+id = "rhcsa-tickets"
+title = "RHCSA fault tickets"
+consoles = ["servera", "serverb"]
+
+[network.servers.serverb]
+packages = ["nfs-utils"]
+trusts = ["servera"]
+setup = ['''
+echo '192.168.50.10 servera.lab.example.com servera' >> /etc/hosts
+echo '192.168.50.11 serverb.lab.example.com serverb' >> /etc/hosts
+mkdir -p /srv/docs
+echo 'How to book a desk: ask reception.' > /srv/docs/desks.txt
+echo '/srv/docs 192.168.50.0/24(ro,sync)' > /etc/exports
+systemctl enable -q --now nfs-server
+firewall-cmd --permanent --add-service=nfs
+firewall-cmd --reload
+useradd kim
+su - kim -c "ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519"
+''']
+
+[network.servers.servera]
+packages = ["httpd", "nfs-utils", "policycoreutils-python-utils"]
+setup = ['''
+nmcli con mod enp1s0 ipv4.addresses 192.168.50.10/24 ipv4.method manual
+nmcli con up enp1s0
+echo '192.168.50.10 servera.lab.example.com servera' >> /etc/hosts
+echo '192.168.50.11 serverb.lab.example.com serverb' >> /etc/hosts
+echo '192.168.50.5 classroom.lab.example.com classroom' >> /etc/hosts
+groupadd staff
+for u in kim lee sam; do useradd -G staff $u; done
+useradd guest
+mkdir -p /srv/staff
+chgrp staff /srv/staff
+chmod 2770 /srv/staff
+echo 'Desk plan' > /srv/staff/plan.txt
+echo 'Staff news' > /var/www/html/index.html
+mkdir -p /var/www/test
+echo 'Test site' > /var/www/test/index.html
+cat > /etc/httpd/conf.d/test.conf <<'END'
+Listen 82
+<VirtualHost *:82>
+    DocumentRoot /var/www/test
+</VirtualHost>
+END
+semanage port -a -t http_port_t -p tcp 82
+systemctl enable -q --now httpd
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-port=82/tcp
+firewall-cmd --reload
+echo 'kim ALL=(root) NOPASSWD: /usr/bin/systemctl restart httpd' > /etc/sudoers.d/web
+chmod 440 /etc/sudoers.d/web
+mkfs.xfs -q /dev/vdb
+mkdir -p /data /mnt/docs /backup
+echo "UUID=$(blkid -s UUID -o value /dev/vdb) /data xfs defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+mount /data
+echo 'Sales 2026' > /data/sales.txt
+cat > /usr/local/bin/backup <<'END'
+#!/usr/bin/bash
+tar -czf /backup/staff.tar.gz -C /srv staff
+END
+chmod 755 /usr/local/bin/backup
+cat > /etc/systemd/system/backup.service <<'END'
+[Unit]
+Description=Back up the staff folder
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup
+END
+cat > /etc/systemd/system/backup.timer <<'END'
+[Unit]
+Description=Back up the staff folder every night
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+END
+systemctl daemon-reload
+systemctl enable -q --now backup.timer
+sed -i 's/^pool .*/server classroom.lab.example.com iburst/' /etc/chrony.conf
+systemctl restart chronyd
+''']
+
+[network.join]
+serverb = '''
+ssh -o StrictHostKeyChecking=accept-new servera "install -d -m 700 -o kim -g kim /home/kim/.ssh; cat > /home/kim/.ssh/authorized_keys; chown kim:kim /home/kim/.ssh/authorized_keys; chmod 600 /home/kim/.ssh/authorized_keys; restorecon -R /home/kim/.ssh" < /home/kim/.ssh/id_ed25519.pub
+su - kim -c 'ssh -o StrictHostKeyChecking=accept-new servera true'
+'''
+servera = '''
+echo 'serverb.lab.example.com:/srv/docs /mnt/docs nfs defaults,_netdev 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount /mnt/docs
+'''
+
+[diagram]
+alt = "serverb connects to servera, for the websites, SSH and NFS. servera connects to classroom, for the time."
+cols = 3
+rows = 1
+nodes = [
+    { id = "serverb", x = 1, y = 1, kind = "host", note = "192.168.50.11" },
+    { id = "servera", x = 2, y = 1, kind = "host", note = "192.168.50.10" },
+    { id = "classroom", x = 3, y = 1, kind = "host", note = "192.168.50.5" },
+]
+links = [
+    { from = "serverb", to = "servera", label = "web, SSH, NFS" },
+    { from = "servera", to = "classroom", label = "time" },
+]
+
+# ---------------------------------------------------------------- What works when nothing is broken
+
+[[services]]
+id = "web"
+works = "serverb can open http://servera.lab.example.com, which says Staff news."
+broken = "serverb can't open http://servera.lab.example.com."
+check = "@serverb curl -s -m 5 http://servera.lab.example.com | grep -q 'Staff news'"
+
+[[services]]
+id = "test-web"
+works = "serverb can open http://servera.lab.example.com:82, which says Test site."
+broken = "serverb can't open http://servera.lab.example.com:82."
+check = "@serverb curl -s -m 5 http://servera.lab.example.com:82 | grep -q 'Test site'"
+
+[[services]]
+id = "ssh"
+works = "kim can log in to servera from serverb, with a key and no password."
+broken = "kim can't log in to servera from serverb."
+check = "@serverb su - kim -c 'ssh -o BatchMode=yes -o ConnectTimeout=5 servera true'"
+
+[[services]]
+id = "sudo"
+works = "kim can run sudo systemctl restart httpd on servera, without a password."
+broken = "kim can't run sudo systemctl restart httpd on servera."
+check = "su - kim -c 'sudo -n systemctl restart httpd'"
+
+[[services]]
+id = "staff-files"
+works = "kim, lee and sam can add files to /srv/staff on servera. New files belong to the group staff, and nobody else can look inside."
+broken = "/srv/staff on servera doesn't work for the staff group, or lets other people in."
+check = '''
+su - lee -c 'rm -f /srv/staff/.new; touch /srv/staff/.new'
+stat -c %G /srv/staff/.new | grep -qx staff
+rm -f /srv/staff/.new
+! su - guest -c 'ls /srv/staff' > /dev/null 2>&1
+'''
+
+[[services]]
+id = "data"
+works = "/data on servera is the disk vdb."
+broken = "/data on servera isn't the disk vdb."
+check = "findmnt -n -o SOURCE /data | grep -qx /dev/vdb"
+
+[[services]]
+id = "docs"
+works = "/mnt/docs on servera shows the documents in /srv/docs on serverb."
+broken = "/mnt/docs on servera doesn't show the documents on serverb."
+check = "grep -q 'book a desk' /mnt/docs/desks.txt"
+
+[[services]]
+id = "backup"
+works = "A timer on servera backs up /srv/staff to /backup/staff.tar.gz every night at 2:00."
+broken = "The nightly backup on servera doesn't work."
+check = '''
+systemctl is-enabled -q backup.timer
+systemctl is-active -q backup.timer
+rm -f /backup/staff.tar.gz
+systemctl start backup.service
+tar -tzf /backup/staff.tar.gz | grep -q plan.txt
+'''
+
+[[services]]
+id = "time"
+works = "servera gets its time from classroom.lab.example.com."
+broken = "servera isn't getting its time from classroom.lab.example.com."
+check = "chronyc sources | grep -qF '^* classroom'"
+
+[[services]]
+id = "guards"
+works = "SELinux is enforcing on servera, and its firewall is running."
+broken = "SELinux isn't enforcing on servera, or its firewall is off."
+check = '''
+test $(getenforce) = Enforcing
+firewall-cmd --state -q
+'''
+
+# ---------------------------------------------------------------- Easy
+
+[[faults]]
+id = "web-disabled"
+level = 1
+title = "The web server didn't start by itself"
+from = "Alex, on the help desk"
+text = "servera restarted for updates last night, and since then neither of its websites opens. Everything else on it seems fine."
+breaks = ["web", "test-web"]
+break = { servera = "systemctl disable -q --now httpd" }
+hints = [
+    "Both sites are down, and they have one program in common. Find out if it's running.",
+    "On servera, type `systemctl status httpd`. Look at the Loaded line as well as the Active one.",
+    "httpd isn't running, and it's disabled, so it won't start when the server does.",
+]
+about = "Starting a service and enabling it are two different things. Started means it's running now, and enabled means it starts with the server. This one worked until the first restart. `systemctl enable --now` does both."
+guide = "blog/2026/rhcsa_services.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "systemctl enable --now httpd"
+
+[[faults]]
+id = "firewall-http"
+level = 1
+title = "The firewall didn't let web traffic in"
+from = "Kim, on serverb"
+text = "The staff news page won't open. The test site on port 82 does, so I know the web server is on."
+breaks = ["web"]
+break = { servera = '''
+firewall-cmd --permanent --remove-service=http
+firewall-cmd --reload
+''' }
+hints = [
+    "One site opens and the other doesn't, and the same program runs both. Try the page on servera itself, then from serverb.",
+    "On servera, `curl http://localhost` works. Now type `firewall-cmd --list-all`.",
+    "The firewall lets in port 82 and not http, which is port 80.",
+]
+about = "A page that opens on the server and not from anywhere else is nearly always the firewall. The change has to be made with `--permanent` and then loaded with `--reload`, or it's gone after a restart."
+guide = "blog/2026/rhcsa_firewall.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+'''
+
+[[faults]]
+id = "account-expired"
+level = 1
+title = "kim's account had run out"
+from = "Kim, on serverb"
+text = "I can't log in to servera any more. It worked last week, and nobody has touched my key."
+breaks = ["ssh", "sudo"]
+break = { servera = "chage -E 2026-01-31 kim" }
+hints = [
+    "Only Kim has this problem, so look at the account and not at SSH.",
+    "On servera, type `chage -l kim`.",
+    "The account expired on 31 January 2026.",
+]
+about = "An account can have a date when it stops working, which suits people on a contract. A good key or password makes no difference after that. `chage -E -1` takes the date away."
+guide = "blog/2026/rhcsa_users.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "chage -E -1 kim"
+
+[[faults]]
+id = "staff-mode"
+level = 1
+title = "The staff group couldn't write to its own folder"
+from = "Lee, in sales"
+text = "I can open the files in /srv/staff on servera, but I can't save anything new there. Kim can't either."
+breaks = ["staff-files"]
+break = { servera = "chmod g-w /srv/staff" }
+hints = [
+    "Lee can read and can't write. Compare that with what the group is allowed to do.",
+    "On servera, type `ls -ld /srv/staff`.",
+    "The group has r and s, and the w between them is missing.",
+]
+about = "To add a file to a folder you need write permission on the folder, not on the files in it. `chmod g+w` gives it back and leaves the rest alone. Opening it to everyone would let other people in too."
+guide = "blog/2026/rhcsa_permissions.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "chmod g+w /srv/staff"
+
+[[faults]]
+id = "data-fstab"
+level = 1
+title = "/data wasn't in /etc/fstab"
+from = "Alex, on the help desk"
+text = "The sales files have gone. /data on servera is empty since it restarted."
+breaks = ["data"]
+break = { servera = '''
+umount /data
+sed -i '/ \/data /d' /etc/fstab
+systemctl daemon-reload
+''' }
+hints = [
+    "An empty folder isn't always an empty disk. Find out what's mounted there.",
+    "On servera, type `findmnt /data`, then `lsblk -f` and `cat /etc/fstab`.",
+    "vdb still has its filesystem, but nothing in /etc/fstab mounts it on /data.",
+]
+about = "The files were on the disk all along. Mounting it by hand works until the next restart, and a line in /etc/fstab makes it last. Using the UUID means the line still works if the disk gets another name."
+guide = "blog/2026/rhcsa_partitions.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+echo "UUID=$(blkid -s UUID -o value /dev/vdb) /data xfs defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+mount -a
+'''
+
+# ---------------------------------------------------------------- Medium
+
+[[faults]]
+id = "web-context"
+level = 2
+title = "The new page had the wrong SELinux label"
+from = "Sam, who writes the staff news"
+text = "I wrote a new front page and moved it into place on servera. Now the site says Forbidden. The permissions look right to me."
+breaks = ["web"]
+break = { servera = '''
+echo 'Staff news, December' > /root/index.html
+mv -f /root/index.html /var/www/html/index.html
+''' }
+hints = [
+    "The permissions are right, and the web server still can't read the page. There's a second set of rules.",
+    "On servera, type `ls -Z /var/www/html` and compare it with `ls -dZ /var/www/html`.",
+    "The page is labelled admin_home_t, from the folder it was written in. Web pages need httpd_sys_content_t.",
+]
+about = "A file that's moved keeps its SELinux label, and one that's copied gets the label of its new folder. This page was written in root's home folder and then moved. `restorecon` puts the right label back."
+guide = "blog/2026/rhcsa_selinux.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "restorecon -v /var/www/html/index.html"
+
+[[faults]]
+id = "port-label"
+level = 2
+title = "SELinux didn't let the web server use port 82"
+from = "Alex, on the help desk"
+text = "Both websites on servera are down. Somebody tidied up the security settings, then restarted it. httpd won't start again, and its settings haven't changed."
+breaks = ["web", "test-web", "sudo"]
+break = { servera = '''
+semanage port -d -t http_port_t -p tcp 82
+systemctl stop httpd
+''' }
+hints = [
+    "The web server says why it won't start. Read what it logged.",
+    "On servera, type `systemctl start httpd`, then `journalctl -u httpd`. Then look at `semanage port -l | grep http`.",
+    "httpd was denied permission to use port 82, because the port isn't in http_port_t.",
+]
+about = "SELinux has a list of the ports a web server may use, and 82 isn't on it unless somebody adds it. One port it can't open stops the whole server, so the site on port 80 went down too."
+guide = "blog/2026/rhcsa_selinux.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+semanage port -a -t http_port_t -p tcp 82
+systemctl start httpd
+'''
+
+[[faults]]
+id = "backup-mode"
+level = 2
+title = "The backup script wasn't executable"
+from = "Alex, on the help desk"
+text = "I needed a file from last night's backup of the staff folder, and there isn't one. The timer on servera is on. I checked."
+breaks = ["backup"]
+break = { servera = '''
+chmod -x /usr/local/bin/backup
+rm -f /backup/staff.tar.gz
+''' }
+hints = [
+    "The timer only starts something else. Run that yourself and see what happens.",
+    "On servera, type `systemctl start backup.service`, then `systemctl status backup.service`.",
+    "systemd wasn't allowed to run /usr/local/bin/backup, because the file isn't executable.",
+]
+about = "A timer being active only says that it will start its service, not that the service works. `status=203/EXEC` means systemd couldn't run the program at all: it's missing, or it isn't executable."
+guide = "blog/2026/rhcsa_scheduling.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+chmod +x /usr/local/bin/backup
+systemctl start backup.service
+'''
+
+[[faults]]
+id = "home-mode"
+level = 2
+title = "Anyone could write to kim's home folder"
+from = "Kim, on serverb"
+text = "servera has started asking for a password when I log in, and I've never had one. I only shared a file from my home folder with Sam."
+breaks = ["ssh"]
+break = { servera = "chmod 777 /home/kim" }
+hints = [
+    "The key hasn't changed, but servera won't use it. The log on servera says why.",
+    "On servera, type `journalctl -u sshd`, then `ls -ld /home/kim`.",
+    "Everyone can write to /home/kim, so SSH doesn't trust the list of keys inside it.",
+]
+about = "If other people can write to your home folder, they could swap your list of keys for theirs. So sshd ignores the list until only you can. A home folder on RHEL starts at 700."
+guide = "blog/2026/rhcsa_ssh.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "chmod 700 /home/kim"
+
+[[faults]]
+id = "setgid"
+level = 2
+title = "New files didn't go to the staff group"
+from = "Sam, in sales"
+text = "Lee keeps making files in /srv/staff on servera that have Lee's own name as the group. They used to say staff."
+breaks = ["staff-files"]
+break = { servera = "chmod g-s /srv/staff" }
+hints = [
+    "A new file usually gets the group of whoever made it. Something used to change that for this folder.",
+    "On servera, type `ls -ld /srv/staff` and look at the group's three letters.",
+    "The group has rwx, and it should be rws. The setgid bit is missing.",
+]
+about = "With setgid on a folder, everything made inside gets the folder's group. Without it, each file belongs to its owner's own group. It's the 2 at the front of 2770."
+guide = "blog/2026/rhcsa_permissions.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "chmod g+s /srv/staff"
+
+[[faults]]
+id = "export-network"
+level = 2
+title = "serverb shared the folder with the wrong network"
+from = "Sam, on servera"
+text = "I can't get to any of the documents in /mnt/docs. It worked before somebody edited something on serverb."
+breaks = ["docs"]
+break = { servera = "umount /mnt/docs", serverb = '''
+sed -i 's/192.168.50.0/192.168.60.0/' /etc/exports
+exportfs -r
+''' }
+hints = [
+    "The folder is on serverb. Try to mount it again on servera, and read what it says.",
+    "On servera, type `mount /mnt/docs`. Then type `exportfs -v` on serverb, and compare it with the addresses of the two servers.",
+    "serverb shares /srv/docs with 192.168.60.0/24, and servera is in 192.168.50.0/24.",
+]
+about = "An NFS server only lets in the addresses in /etc/exports, and it says access denied to the rest. After editing that file, `exportfs -r` reads it again."
+guide = "blog/2026/rhcsa_nfs.md"
+
+[[faults.fix]]
+on = "serverb"
+commands = '''
+sed -i 's/192.168.60.0/192.168.50.0/' /etc/exports
+exportfs -r
+'''
+
+[[faults.fix]]
+on = "servera"
+commands = "mount /mnt/docs"
+
+[[faults]]
+id = "time-server"
+level = 2
+title = "The time server's name was spelled wrong"
+from = "Lee, in security"
+text = "The times in servera's logs are starting to drift from every other server's. Can you check where it gets the time?"
+breaks = ["time"]
+break = { servera = '''
+sed -i 's/^server classroom/server clasroom/' /etc/chrony.conf
+systemctl restart chronyd
+''' }
+hints = [
+    "Ask chrony where it gets the time from.",
+    "On servera, type `chronyc sources`, then `grep ^server /etc/chrony.conf`.",
+    "/etc/chrony.conf says clasroom, with an s missing.",
+]
+about = "chronyd starts happily with a server it can't find, so the service looks fine. `chronyc sources` is what tells you: a source in use has ^* in front of it. The service reads its file again when it restarts."
+guide = "blog/2026/rhcsa_services.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+sed -i 's/clasroom/classroom/' /etc/chrony.conf
+systemctl restart chronyd
+'''
+
+[[faults]]
+id = "data-uuid"
+level = 2
+title = "/etc/fstab had the UUID of another disk"
+from = "Alex, on the help desk"
+text = "/data on servera is empty. There's a line for it in /etc/fstab, so I don't know what more it wants."
+breaks = ["data"]
+break = { servera = '''
+umount /data
+sed -i 's|^UUID=[^ ]* /data xfs defaults|UUID=0b7f3c1e-52a4-4c0d-9d57-6f1e2a8b9c30 /data xfs nofail|' /etc/fstab
+systemctl daemon-reload
+''' }
+hints = [
+    "There is a line, so ask the server to use it and see what it says.",
+    "On servera, type `mount /data`. Then compare `grep data /etc/fstab` with `blkid /dev/vdb`.",
+    "No disk has the UUID in /etc/fstab.",
+]
+about = "Making a new filesystem gives it a new UUID, and a line copied from another server has the wrong one from the start. With `nofail` the server starts anyway, and nobody notices until they look."
+guide = "blog/2026/rhcsa_partitions.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+sed -i '/ \/data /d' /etc/fstab
+echo "UUID=$(blkid -s UUID -o value /dev/vdb) /data xfs defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+mount /data
+'''
+
+# ---------------------------------------------------------------- Hard
+
+[[faults]]
+id = "hosts"
+level = 3
+title = "serverb had the wrong address for servera"
+from = "Kim, on serverb"
+text = "servera has gone. No websites, and I can't log in. Alex says that it's up and that every service on it is running."
+breaks = ["web", "test-web", "ssh"]
+break = { serverb = "sed -i 's/^192.168.50.10 /192.168.50.110 /' /etc/hosts" }
+hints = [
+    "Alex is right, so nothing on servera needs fixing. Look at how serverb finds it.",
+    "On serverb, type `getent hosts servera`. Then type `ip -br a` on servera.",
+    "/etc/hosts on serverb says that servera is 192.168.50.110. It's 192.168.50.10.",
+]
+about = "When everything on a server works and one computer can't reach any of it, check the name first. /etc/hosts comes before DNS, so an old line in it wins. `getent hosts` shows the answer that programs get."
+guide = "blog/2026/rhcsa_networking.md"
+
+[[faults.fix]]
+on = "serverb"
+commands = "sed -i 's/^192.168.50.110 /192.168.50.10 /' /etc/hosts"
+
+[[faults]]
+id = "address"
+level = 3
+title = "servera had the wrong address"
+from = "Alex, on the help desk"
+text = "Nobody can reach servera since the network was changed over. servera itself can still get to serverb, so the cable is fine."
+breaks = ["web", "test-web", "ssh"]
+break = { servera = '''
+nmcli con mod enp1s0 ipv4.addresses 192.168.50.100/24
+nmcli con up enp1s0
+''' }
+hints = [
+    "servera can call out, and nobody can call it. Think about what everyone else believes its address is.",
+    "On servera, type `ip -br a`, then `nmcli con show enp1s0 | grep ipv4.addresses`.",
+    "servera is at 192.168.50.100. Everyone looks for it at 192.168.50.10.",
+]
+about = "The other server was fine because replies go back to whatever address asked. `nmcli con mod` changes the saved connection, and `nmcli con up` starts using it."
+guide = "blog/2026/rhcsa_networking.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+nmcli con mod enp1s0 ipv4.addresses 192.168.50.10/24
+nmcli con up enp1s0
+'''
+
+[[faults]]
+id = "zone"
+level = 3
+title = "The network card was in the wrong firewall zone"
+from = "Alex, on the help desk"
+text = "serverb can't open anything on servera. I checked the public zone in the firewall three times, and http, port 82 and ssh are all in it."
+breaks = ["web", "test-web", "ssh"]
+break = { servera = '''
+nmcli con mod enp1s0 connection.zone block
+nmcli con up enp1s0
+''' }
+hints = [
+    "The rules Alex looked at are right. Check that they're the ones in use.",
+    "On servera, type `firewall-cmd --get-active-zones`.",
+    "enp1s0 is in the block zone, so the rules in public don't apply to it.",
+]
+about = "Rules belong to a zone, and a zone only counts for the connections in it. NetworkManager can put a connection in a zone, and that's saved with the connection. `--get-active-zones` is the first thing to look at when good rules do nothing."
+guide = "blog/2026/rhcsa_firewall.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+nmcli con mod enp1s0 connection.zone public
+nmcli con up enp1s0
+'''
+
+[[faults]]
+id = "listen-local"
+level = 3
+title = "The web server only listened to itself"
+from = "Sam, who writes the staff news"
+text = "The news page opens when I'm on servera and nowhere else. I asked about the firewall, and they say that http is open."
+breaks = ["web"]
+break = { servera = '''
+sed -i 's/^Listen 80$/Listen 127.0.0.1:80/' /etc/httpd/conf/httpd.conf
+systemctl restart httpd
+''' }
+hints = [
+    "It looks like a firewall problem, and it isn't one. Find out which address the web server listens on.",
+    "On servera, type `ss -tln`, and compare port 80 with port 82.",
+    "Port 80 is only open on 127.0.0.1, because that's what Listen says in /etc/httpd/conf/httpd.conf.",
+]
+about = "A program can listen on every address or on just one. 127.0.0.1 is the server talking to itself, so nobody else gets an answer. The firewall would never show it, but `ss -tln` does."
+guide = "blog/2026/rhcsa_firewall.md"
+
+[[faults.fix]]
+on = "servera"
+commands = '''
+sed -i 's/^Listen 127.0.0.1:80$/Listen 80/' /etc/httpd/conf/httpd.conf
+systemctl restart httpd
+'''
+
+[[faults]]
+id = "sudo-name"
+level = 3
+title = "sudo skipped a file because of its name"
+from = "Kim, who looks after the website"
+text = "sudo asks me for a password when I restart httpd on servera. My rule is still in /etc/sudoers.d. I can see the file, and it hasn't changed."
+breaks = ["sudo"]
+break = { servera = "mv /etc/sudoers.d/web /etc/sudoers.d/web.old" }
+hints = [
+    "The rule is right, and sudo isn't using it. See what sudo thinks Kim can do.",
+    "On servera, type `sudo -l -U kim`, then `ls -l /etc/sudoers.d`.",
+    "The file is called web.old, and sudo skips files with a dot in their name.",
+]
+about = "sudo reads every file in /etc/sudoers.d apart from the ones with a dot in their name or a ~ at the end. That keeps it from reading old copies, and it's easy to be caught by it."
+guide = "blog/2026/rhcsa_users.md"
+
+[[faults.fix]]
+on = "servera"
+commands = "mv /etc/sudoers.d/web.old /etc/sudoers.d/web"

@@ -1,0 +1,653 @@
+# The CCNA Automation fault tickets, at /labs/ccna-automation-fault-tickets/. A ticket is a small project that works,
+# with one thing in it broken. data/rhcsa-tickets.toml says what each part of this file is for.
+#
+# `grade.run` runs the project once when a ticket is taken, and again when it's closed.
+#
+# Every command here was run with real Docker, Git and Python on CentOS Stream 10. The API on that system was a stand-in
+# with the same answers as the one in static/js/dev-web.js.
+
+[[levels]]
+name = "Easy"
+points = 100
+minutes = 6
+
+[[levels]]
+name = "Medium"
+points = 150
+minutes = 9
+
+[[levels]]
+name = "Hard"
+points = 200
+minutes = 12
+
+[page]
+tone = "CCNA Automation"
+things = "project"
+lead = "Each ticket starts with the project below, and one thing in it is broken. You get what somebody noticed, not what's wrong. Find the fault, fix it, run it, commit it, then close the ticket."
+rules = [
+    "Closing a ticket that isn't fixed takes off a tenth, so run `./build.sh` first.",
+    "`build.sh` runs again when you close a ticket, so what's in the project counts, not just what's running.",
+    "Any fix counts, as long as everything in the list below works. That includes committing your change.",
+    "The project is in `/home/dev/status`, and Git can't show you what broke it.",
+]
+note = "The computer, Docker, Git and the API are simulated in your browser. Python is real, and nothing a script sends leaves the page."
+heading = "The project, when it works"
+
+# ---------------------------------------------------------------- The project
+
+[network]
+id = "ccnaauto-tickets"
+title = "CCNA Automation fault tickets"
+user = "dev"
+consoles = ["dev"]
+needs = ["git", "web", "docker", "python"]
+apis = ["inventory"]
+grade = { fresh = [], run = "cd status && ./build.sh" }
+
+[network.servers.dev]
+packages = ["git-core", "docker-ce-cli"]
+setup = ['''
+useradd dev
+grep -q ^docker: /etc/group || groupadd docker
+usermod -aG docker dev
+mkdir -p /home/dev/status
+cd /home/dev/status
+cat > config.json <<'END'
+{
+  "title": "Perth devices",
+  "api": "https://api.lab.example.com/v1",
+  "site": "perth"
+}
+END
+cat > get_devices.py <<'END'
+"""Gets the devices at our site from the inventory API, and saves them in devices.json."""
+import json
+import os
+
+import requests
+
+with open("config.json") as file:
+    config = json.load(file)
+
+response = requests.get(
+    config["api"] + "/devices",
+    headers={"X-API-Key": os.environ["API_KEY"]},
+    params={"site": config["site"]},
+    timeout=10,
+)
+response.raise_for_status()
+
+with open("devices.json", "w") as file:
+    json.dump(response.json()["devices"], file, indent=2)
+END
+cat > make_page.py <<'END'
+"""Makes the status page, site/index.html, from devices.json."""
+import json
+import os
+
+
+def count_vlans(devices):
+    """How many different VLANs the devices have between them."""
+    vlans = set()
+    for device in devices:
+        vlans.update(device["vlans"])
+    return len(vlans)
+
+
+def count_managed(devices):
+    """How many of the devices are managed."""
+    return len([device for device in devices if device["managed"]])
+
+
+def main():
+    with open("config.json") as file:
+        config = json.load(file)
+    with open("devices.json") as file:
+        devices = json.load(file)
+
+    lines = ["<h1>" + config["title"] + "</h1>"]
+    lines.append(f"<p>{len(devices)} devices, {count_managed(devices)} managed, {count_vlans(devices)} VLANs</p>")
+    for device in devices:
+        lines.append("<p>" + device["name"] + " " + device["ip"] + "</p>")
+
+    os.makedirs("site", exist_ok=True)
+    with open("site/index.html", "w") as file:
+        file.write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()
+END
+cat > test_page.py <<'END'
+import unittest
+
+from make_page import count_vlans
+
+
+class CountVlans(unittest.TestCase):
+    def test_counts_each_vlan_once(self):
+        self.assertEqual(count_vlans([{"vlans": [10, 20]}, {"vlans": [10, 30]}]), 3)
+
+    def test_no_vlans(self):
+        self.assertEqual(count_vlans([{"vlans": []}]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+END
+cat > Dockerfile <<'END'
+FROM python:3.14-slim
+WORKDIR /site
+COPY site/ .
+USER nobody
+EXPOSE 8000
+CMD ["python3", "-m", "http.server", "8000"]
+END
+cat > .dockerignore <<'END'
+.env
+.git
+END
+cat > build.sh <<'END'
+#!/bin/bash
+# Gets the devices, makes the page, and serves it from a container on port 8080.
+set -e
+source .env
+export API_KEY
+python3 get_devices.py
+python3 make_page.py
+docker build -q -t status .
+docker rm -f status > /dev/null 2>&1 || true
+docker run -d --name status -p 8080:8000 status
+END
+chmod 755 build.sh
+echo 'API_KEY=lab-key-read' > .env
+chmod 600 .env
+printf '.env\ndevices.json\nsite/\n__pycache__/\n' > .gitignore
+chown -R dev:dev /home/dev/status
+su - dev -c '
+git config --global user.name Dev
+git config --global user.email dev@lab.example.com
+git config --global init.defaultBranch main
+cd status
+git init -q
+git add .
+git commit -q -m "Show the devices at our site"
+'
+''']
+
+[diagram]
+alt = "build.sh gets the devices from the inventory API, makes a page with Python, and serves it from a container on port 8080."
+cols = 3
+rows = 2
+nodes = [
+    { id = "API", x = 1, y = 1, kind = "cloud", note = "inventory" },
+    { id = "dev", x = 2, y = 1, kind = "host", note = "build.sh" },
+    { id = "status", x = 3, y = 1, kind = "host", note = "container" },
+    { id = "Git", x = 2, y = 2, kind = "host", note = "main" },
+]
+links = [
+    { from = "API", to = "dev", label = "JSON" },
+    { from = "dev", to = "status", label = "8080" },
+    { from = "dev", to = "Git" },
+]
+
+# ---------------------------------------------------------------- What works when nothing is broken
+
+[[services]]
+id = "build"
+works = "`./build.sh` runs to the end."
+broken = "`./build.sh` stops before the end."
+check = "su - dev -c 'cd status && ./build.sh'"
+
+[[services]]
+id = "page"
+works = "`http://localhost:8080` says Perth devices, with 3 devices, 3 managed and 3 VLANs."
+broken = "`http://localhost:8080` doesn't have the right page."
+check = '''
+curl -s -m 5 http://localhost:8080 | grep -q '<h1>Perth devices</h1>'
+curl -s -m 5 http://localhost:8080 | grep -q '3 devices, 3 managed, 3 VLANs'
+'''
+
+[[services]]
+id = "tests"
+works = "`python3 -m unittest` runs 2 tests, and both pass."
+broken = "`python3 -m unittest` doesn't pass its 2 tests."
+check = "su - dev -c 'cd status && python3 -m unittest 2>&1' | tr '\\n' ' ' | grep -q 'Ran 2 tests.* OK'"
+
+[[services]]
+id = "git"
+works = "The project is on the branch main, with everything committed."
+broken = "The project isn't on main, or it has changes that aren't committed."
+check = '''
+su - dev -c 'cd status && git branch --show-current' | grep -qx main
+su - dev -c 'cd status && git status --porcelain' | wc -l | grep -qx 0
+'''
+
+[[services]]
+id = "secret"
+works = "The API key is in `.env`, which only dev can read, and Git doesn't keep it."
+broken = "Other people can read `.env`, or Git keeps the API key."
+check = '''
+test $(stat -c %a /home/dev/status/.env) = 600
+! su - dev -c 'cd status && git ls-files' | grep -qx .env
+! su - dev -c 'cd status && grep -q lab-key $(git ls-files)'
+'''
+
+# ---------------------------------------------------------------- Easy
+
+[[faults]]
+id = "script-mode"
+level = 1
+title = "build.sh wasn't executable"
+from = "Ash, on the platform team"
+text = "I copied the project over and now `./build.sh` won't even start. The status page is down as well."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+chmod 644 build.sh
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "It doesn't start at all, so what's inside the script isn't the problem yet.",
+    "Type `cd status`, then `./build.sh`, then `ls -l build.sh`.",
+    "There's no x in the permissions of build.sh, so nobody can run it.",
+]
+about = "A script needs execute permission before you can run it by its name. Git remembers that permission too, so the change has to be committed, or the next person gets the same problem."
+guide = "blog/2026/ccna_automation_start.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+chmod +x build.sh
+./build.sh
+git commit -a -m "Make build.sh executable"
+'''
+
+[[faults]]
+id = "json-comma"
+level = 1
+title = "config.json had a comma missing"
+from = "Kim, in the Perth office"
+text = "The status page is gone. All we did was tidy up the settings file."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's|/v1",|/v1"|' config.json
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "Run the project, and read the last line of the error.",
+    "Type `cd status`, then `./build.sh`. Then type `python3 -m json.tool config.json`.",
+    "In config.json, the line with the API's address needs a comma at the end.",
+]
+about = "JSON needs a comma between values and none after the last one. Python gives the line and column where it got stuck, and that's often the line after the mistake."
+guide = "blog/2026/ccna_automation_data_formats.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's|/v1"$|/v1",|' config.json
+./build.sh
+git commit -a -m "Put back the comma in config.json"
+'''
+
+[[faults]]
+id = "wrong-key"
+level = 1
+title = "The API key had a typing mistake in it"
+from = "Kim, in the Perth office"
+text = "The status page is down since the API key was changed back. The key we were given is `lab-key-read`."
+breaks = ["build", "page"]
+break = { dev = "sed -i 's/lab-key-read/lab-key-raed/' /home/dev/status/.env" }
+hints = [
+    "The API answers, and it says no. The status code tells you why.",
+    "Type `cd status`, then `./build.sh`. Then type `cat .env`.",
+    "The API answered 401. The key in .env says raed where it should say read.",
+]
+about = "401 means the API doesn't know who you are, and 403 means it knows and you're not allowed. A wrong key gives 401. Git doesn't keep .env, so there's nothing to commit for this one."
+guide = "blog/2026/ccna_automation_rest_apis.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+echo 'API_KEY=lab-key-read' > .env
+./build.sh
+'''
+
+[[faults]]
+id = "port-swap"
+level = 1
+title = "The container's ports were the wrong way around"
+from = "Ash, on the platform team"
+text = "`./build.sh` finishes without an error and the container is running, but nothing answers on port 8080."
+breaks = ["page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's/8080:8000/8000:8080/' build.sh
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The container runs. Look at how people get to it.",
+    "Type `docker ps` and look at the ports, then type `cd status` and `grep 'docker run' build.sh`.",
+    "build.sh has -p 8000:8080, so port 8000 on this computer leads to port 8080 in the container. It should be 8080:8000.",
+]
+about = "With -p, the port on your computer comes first and the one in the container second. The web server in this container listens on 8000, and people open 8080."
+guide = "blog/2026/ccna_automation_docker.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's/8000:8080/8080:8000/' build.sh
+./build.sh
+git commit -a -m "Publish the page on port 8080"
+'''
+
+# ---------------------------------------------------------------- Medium
+
+[[faults]]
+id = "api-path"
+level = 2
+title = "The API's address had the wrong version"
+from = "Kim, in the Perth office"
+text = "The status page is down. Somebody heard that the API was moving to a new version, but that isn't until next year."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's|/v1"|/v2"|' config.json
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The API can be reached. Look at the status code, and at the address it's for.",
+    "Type `cd status`, then `./build.sh`. Then type `curl -i -H 'X-API-Key: lab-key-read' https://api.lab.example.com/v2/devices`.",
+    "The API answers 404 because it has no v2. config.json should say v1.",
+]
+about = "404 means the server is there and the path isn't. Most APIs put their version in the path, so that an old script keeps working until you change it."
+guide = "blog/2026/ccna_automation_rest_apis.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's|/v2"|/v1"|' config.json
+./build.sh
+git commit -a -m "Use version 1 of the API"
+'''
+
+[[faults]]
+id = "filter-name"
+level = 2
+title = "The filter had a name that the API doesn't know"
+from = "Ash, on the platform team"
+text = "I made the names in get_devices.py easier to read, and now `./build.sh` stops with a 400."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's/params={"site"/params={"location"/' get_devices.py
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "400 means that the request itself is wrong. The API says more than Python shows you.",
+    "Type `curl -s -H 'X-API-Key: lab-key-read' 'https://api.lab.example.com/v1/devices?location=perth'`, then `cd status` and `grep params get_devices.py`.",
+    "The script sends a filter called location, and the API's filter is called site.",
+]
+about = "The names in a request belong to the API, not to you. `raise_for_status()` only shows the status code, so ask for the same address with curl, or print `response.text`, to read what the API said about it."
+guide = "blog/2026/ccna_automation_python_requests.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's/"location"/"site"/' get_devices.py
+./build.sh
+git commit -a -m "Use the API's own name for the filter"
+'''
+
+[[faults]]
+id = "key-name"
+level = 2
+title = "The script asked for a key that isn't in the data"
+from = "Ash, on the platform team"
+text = "`./build.sh` gets the devices and then stops with a KeyError. The API hasn't changed."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's/device."name"./device["hostname"]/' make_page.py
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The error names the key. Compare it with what each device really has.",
+    "Type `cd status`, then `./build.sh`. Then type `head -8 devices.json` and `grep hostname make_page.py`.",
+    "make_page.py asks for hostname, and the API calls it name.",
+]
+about = "A KeyError means the dictionary has no key with that name. Look at the data before you change the code, because it's quicker than guessing."
+guide = "blog/2026/ccna_automation_data_formats.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's/"hostname"/"name"/' make_page.py
+./build.sh
+git commit -a -m "Use the name that the API gives"
+'''
+
+[[faults]]
+id = "copy-path"
+level = 2
+title = "The Dockerfile copied a folder that isn't there"
+from = "Ash, on the platform team"
+text = "The page gets made, but then the image won't build. The container is gone too."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's|COPY site/|COPY public/|' Dockerfile
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The build stops at one step in the Dockerfile. Find out which.",
+    "Type `cd status`, then `docker build -t status .`. Then type `ls` and `cat Dockerfile`.",
+    "The Dockerfile copies public/, and the page is in site/.",
+]
+about = "COPY takes files from the folder you build in, and a build stops when they aren't there. The step that failed is in the error, with its line in the Dockerfile."
+guide = "blog/2026/ccna_automation_docker.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's|COPY public/|COPY site/|' Dockerfile
+./build.sh
+git commit -a -m "Copy the page from site"
+'''
+
+[[faults]]
+id = "vlan-count"
+level = 2
+title = "The VLANs were counted more than once"
+from = "Kim, in the Perth office"
+text = "The page says that we have 4 VLANs in Perth. We have 3: 10, 20 and 30."
+breaks = ["page", "tests"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's/vlans = set()/vlans = []/; s/vlans.update(/vlans.extend(/' make_page.py
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "There's a test for this. See what it says.",
+    "Type `cd status`, then `python3 -m unittest`. Then type `grep -A6 'def count_vlans' make_page.py`.",
+    "VLAN 10 is on two switches, and a list counts it twice. A set keeps each number once.",
+]
+about = "A list keeps everything you add, and a set keeps each value once. The test already knew the answer, but nobody ran it before the change went in. That's why build systems run tests every time."
+guide = "blog/2026/ccna_automation_python_tests.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's/vlans = \[\]/vlans = set()/; s/vlans.extend(/vlans.update(/' make_page.py
+python3 -m unittest
+./build.sh
+git commit -a -m "Count each VLAN once"
+'''
+
+# ---------------------------------------------------------------- Hard
+
+[[faults]]
+id = "merge-conflict"
+level = 3
+title = "A merge was left half finished"
+from = "Ash, on the platform team"
+text = "I was merging a branch and got called away. Now `./build.sh` stops at the settings. The title should stay as Perth devices."
+breaks = ["build", "page", "git"]
+break = { dev = '''
+su - dev -c '
+cd status
+git switch -q -c new-title
+sed -i "s/Perth devices/Devices in Perth/" config.json
+git commit -q -a -m "Change the title"
+git switch -q main
+sed -i "s/Perth devices/Perth office/" config.json
+git commit -q -a -m "Use the name of the office"
+git merge new-title > /dev/null
+true
+'
+''' }
+hints = [
+    "Git knows what's unfinished here, so ask it.",
+    "Type `cd status`, then `git status`, then `cat config.json`.",
+    "config.json still has the lines <<<<<<<, ======= and >>>>>>> in it, with both titles. Keep one title, take out the markers, then add and commit.",
+]
+about = "When two branches change the same line, Git puts both in the file and waits for you to choose. Until you take out the markers, add the file and commit, the merge isn't finished. `git merge --abort` goes back to before it started."
+guide = "blog/2026/ccna_automation_git.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i '/^<<<<<<</d; /^=======/,/^>>>>>>>/d; s/Perth office/Perth devices/' config.json
+./build.sh
+git add config.json
+git commit -m "Merge new-title, and keep the old title"
+'''
+
+[[faults]]
+id = "key-in-git"
+level = 3
+title = "Git was keeping the API key"
+from = "Lee, in security"
+text = "The page works, but our scanner found an API key in your repository. Nobody should be able to read it from there."
+breaks = ["secret"]
+break = { dev = '''
+cd /home/dev/status
+sed -i '/^.env$/d' .gitignore
+su dev -c "git add . && git commit -q --amend --no-edit"
+''' }
+hints = [
+    "List the files that Git keeps, and look for one that shouldn't be there.",
+    "Type `cd status`, then `git ls-files`, then `cat .gitignore`.",
+    "Git keeps .env, because it isn't in .gitignore any more.",
+]
+about = "`git rm --cached` stops Git from keeping a file and leaves it on your disk, and .gitignore keeps it from coming back. The key is still in the history though, so in real life you'd ask for a new key as well."
+guide = "blog/2026/ccna_automation_app_security.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+git rm --cached .env
+echo .env >> .gitignore
+git add .gitignore
+git commit -m "Stop keeping the API key in Git"
+'''
+
+[[faults]]
+id = "ignored-site"
+level = 3
+title = "The .dockerignore file hid the page"
+from = "Ash, on the platform team"
+text = "Docker says that site isn't there, and I'm looking right at it. The Dockerfile hasn't changed."
+breaks = ["build", "page"]
+break = { dev = '''
+cd /home/dev/status
+echo site >> .dockerignore
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The folder is on the computer and Docker can't see it. Something keeps it out of the build.",
+    "Type `cd status`, then `docker build -t status .`. Then type `ls -a` and `cat .dockerignore`.",
+    "site is in .dockerignore, so it's never sent to the build.",
+]
+about = "Docker leaves out everything in .dockerignore before it reads the Dockerfile. It's there for secrets and big folders. It looks like .gitignore, and copying a line from one to the other causes this."
+guide = "blog/2026/ccna_automation_docker.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i '/^site$/d' .dockerignore
+./build.sh
+git commit -a -m "Send the page to the build"
+'''
+
+[[faults]]
+id = "local-only"
+level = 3
+title = "The web server only listened inside the container"
+from = "Ash, on the platform team"
+text = "The container is running and the ports are right, but the browser says the connection was reset. I only made the web server a bit safer."
+breaks = ["page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's/"8000"]/"8000", "--bind", "127.0.0.1"]/' Dockerfile
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The request gets as far as the container. Look at how the web server in it is started.",
+    "Type `curl http://localhost:8080`, then `docker ps`, then `cd status` and `cat Dockerfile`.",
+    "The web server only listens on 127.0.0.1, and that's the container's own, not this computer's.",
+]
+about = "Each container has its own 127.0.0.1. A program that only listens there can't be reached from outside, even with the port published. In a container, listen on every address and choose what to publish with -p."
+guide = "blog/2026/ccna_automation_docker.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's/, "--bind", "127.0.0.1"//' Dockerfile
+./build.sh
+git commit -a -m "Listen on every address in the container"
+'''
+
+[[faults]]
+id = "text-not-true"
+level = 3
+title = "The script compared true with a word"
+from = "Kim, in the Perth office"
+text = "The page says that none of our devices are managed. All three are, and the API says so too."
+breaks = ["page"]
+break = { dev = '''
+cd /home/dev/status
+sed -i 's/if device."managed"./if device["managed"] == "true"/' make_page.py
+su dev -c "git commit -q -a --amend --no-edit"
+''' }
+hints = [
+    "The data is right and the count is wrong, so look at how it's counted.",
+    "Type `cd status`, then `grep managed devices.json`, then `grep managed make_page.py`.",
+    "The script compares managed with the word \"true\". In JSON it's true without quotes, and Python reads that as True.",
+]
+about = "JSON has text, numbers, true, false and null, and each one becomes its own type in Python. True and \"true\" are never equal, and Python doesn't warn you. The tests passed because none of them covers this."
+guide = "blog/2026/ccna_automation_data_formats.md"
+
+[[faults.fix]]
+on = "dev"
+commands = '''
+cd ~/status
+sed -i 's/ == "true"//' make_page.py
+./build.sh
+git commit -a -m "Count the devices that are managed"
+'''

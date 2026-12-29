@@ -9,7 +9,7 @@ const PUBLIC = path.join(ROOT, "public");
 
 const RHEL = ["files", "shell", "text", "selinux", "machine", "users", "software", "storage", "network", "services", "yaml", "modules", "ansible", "roles", "git"].map((name) => "rhel-" + name);
 const EXTRAS = ["dev-web", "dev-restconf", "dev-docker", "dev-python", "soc-captures", "soc-packets", "rhel-session"];
-for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, ...EXTRAS, "exam-sitting", "paper-sitting", "ticket-desk", "shortcuts", "practice"]) require(path.join(ROOT, "static/js", name + ".js"));
+for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, ...EXTRAS, "exam-sitting", "question-round", "paper-sitting", "ticket-desk", "shortcuts", "practice"]) require(path.join(ROOT, "static/js", name + ".js"));
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
@@ -66,5 +66,5 @@ function seeded(seed) {
 
 module.exports = {
   ROOT, read, pages, page, dataIn, text, labs, exams, linuxLabs, quizzes, papers, fullExams, SERIES, trackOf, loadPython, seeded,
-  IOS: globalThis.IOS, RHEL: globalThis.RHEL, Exam: globalThis.Exam, Paper: globalThis.Paper, Shortcuts: globalThis.Shortcuts, Practice: globalThis.Practice, TicketDesk: globalThis.TicketDesk,
+  IOS: globalThis.IOS, RHEL: globalThis.RHEL, Exam: globalThis.Exam, Questions: globalThis.Questions, Paper: globalThis.Paper, Shortcuts: globalThis.Shortcuts, Practice: globalThis.Practice, TicketDesk: globalThis.TicketDesk,
 };

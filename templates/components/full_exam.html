@@ -7,6 +7,7 @@
 <div class="exam" id="exam-{{ track }}">
   <p><strong>{{ data.full }} questions in {{ minutes }} minutes.</strong> {{ data.quiz_note }} You can't go back to a question, and you don't see your score or the answers until the end.</p>
   <div data-exam-start><p>Turn on JavaScript to take the test.</p></div>
+  <div class="round" data-round-start hidden></div>
   <script type="application/json">
     {
       "id": {{ track | json_encode | safe }},

@@ -303,7 +303,8 @@
       const wall = blocked(way.machine, way.from, number, proto, way.nic);
       if (wall) return { address, ...way, why: wall === "DROP" ? "timeout" : "rejected" };
     }
-    if (number && !way.machine.listening.has(number)) return { address, ...way, why: "refused" };
+    const only = way.machine.only && way.machine.only.get(number);
+    if (number && (!way.machine.listening.has(number) || (only && only !== address))) return { address, ...way, why: "refused" };
     return { address, ...way };
   }
   const reach = (m, host, { port } = {}) => {
@@ -892,7 +893,7 @@
     const found = [];
     const pid = (unit) => { const job = m.procs.find((one) => one.unit === unit + ".service"); return job ? job.pid : 0; };
     for (const [port, name] of m.listening) {
-      if (name === "httpd") found.push(["tcp", "*", port, "httpd", pid("httpd"), 4, 511]);
+      if (name === "httpd") found.push(["tcp", m.only.get(port) || "*", port, "httpd", pid("httpd"), 4, 511]);
       else for (const address of ["0.0.0.0", "[::]"]) found.push(["tcp", address, port, { "nfs-server": "", mariadb: "mariadbd" }[name] ?? name, pid(name), address === "0.0.0.0" ? 7 : 8, name === "nginx" ? 511 : name === "nfs-server" ? 64 : name === "rpcbind" ? 4096 : 128]);
     }
     if (m.active("nfs-server")) found.push(["tcp", "0.0.0.0", 20048, "rpc.mountd", 1391, 5, 4096], ["tcp", "[::]", 20048, "rpc.mountd", 1391, 7, 4096]);
@@ -1413,6 +1414,14 @@
     const barred = (lists.allowusers && !lists.allowusers.some((one) => RHEL.glob(one.split("@")[0]).test(user))) || (lists.denyusers && lists.denyusers.some((one) => RHEL.glob(one.split("@")[0]).test(user))) || (lists.allowgroups && !lists.allowgroups.some((one) => groups.includes(one))) || (lists.denygroups && lists.denygroups.some((one) => groups.includes(one))) || (user === "root" && rules.permitrootlogin === "no");
     const methods = [...(rules.pubkeyauthentication === "yes" ? ["publickey"] : []), "gssapi-keyex", "gssapi-with-mic", ...(rules.passwordauthentication === "yes" ? ["password"] : [])];
     const done = (how) => {
+      // A good key or password is no use once the account has run out.
+      const [, , , , , , , expires] = (lines(target.files.text("/etc/shadow")).find((line) => line.startsWith(user + ":")) || "").split(":");
+      if (expires && Number(expires) <= Math.floor(m.world.now / 86400000)) {
+        target.log("sshd-session", "pam_unix(sshd:account): account " + user + " has expired (account expired)", { unit: "sshd.service" });
+        target.log("sshd-session", "fatal: Access denied for user " + user + " by PAM account configuration [preauth]", { unit: "sshd.service" });
+        io.err("Your account has expired; please contact your system administrator.\n");
+        throw sshFail("Connection closed by " + found.address + " port " + number);
+      }
       target.log("sshd-session", "Accepted " + how + " for " + user + " from " + found.from + " port 50" + (100 + Math.floor(m.world.random() * 800)) + " ssh2", { unit: "sshd.service" });
       return { m: target, user: account, from: found.from, host: real };
     };
@@ -1856,7 +1865,7 @@
       const [, name = "", rest = ""] = /^\/~([^/]+)(.*)$/.exec(path_) || [];
       const home = name && target.user(name);
       const page = decodeURIComponent((home ? rest || "/" : path_).split(/[?#]/)[0]);
-      const base = home ? home.home + "/public_html" : conf.dir;
+      const base = home ? home.home + "/public_html" : (conf.sites && conf.sites.get(port)) || conf.dir;
       if (home && /UserDir\s+disabled/i.test(target.files.text("/etc/httpd/conf.d/userdir.conf", "UserDir disabled").replace(/^\s*#.*$/gm, ""))) return missing();
       let at = (base + page).replace(/\/+/g, "/").replace(/(.)\/$/, "$1");
       if (!home && !conf.granted.some((dir) => at === dir || at.startsWith(dir === "/" ? "/" : dir + "/"))) {

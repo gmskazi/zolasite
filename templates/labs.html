@@ -25,7 +25,8 @@
 
         {% if track.game is defined %}
           {% set game = get_section(path=track.game) %}
-          <a class="big-key" data-tone="{{ <tone name="Network" /> }}" href="{{ game.permalink | replace(from=config.base_url, to='') }}"><span>{{ game.title }}</span><span>{{ track.game_note }}</span></a>
+          {% set about = load_data(path=game.extra.data) | get(key="page") %}
+          <a class="big-key" data-tone="{{ <tone name={about.tone} /> }}" href="{{ game.permalink | replace(from=config.base_url, to='') }}"><span>{{ game.title }}</span><span>{{ track.game_note }}</span></a>
         {% endif %}
 
         {% include "partials/areas.html" %}

@@ -112,7 +112,7 @@
     editor.append(editing, page, editorKeys);
     editor.hidden = true;
 
-    const python = (lab.needs || []).includes("python") ? pythonStep(function () { ready(); suggest(); }) : null;
+    const python = (lab.needs || []).includes("python") && !window.RHEL.python.ready ? pythonStep(function () { ready(); suggest(); }) : null;
     area.replaceChildren(tabs, ...(options.now ? [options.now] : []), ...(python ? [python] : []), screens, form, editor, next, taps, keys, about);
 
     // ---- The consoles, and switching between them

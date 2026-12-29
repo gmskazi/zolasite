@@ -1,5 +1,5 @@
 // The rules of the fault tickets: which fault you get, what it's worth, and whether it's fixed. There is no page
-// code here. tickets.js draws it, and data/tickets.toml has the network and its faults.
+// code here. tickets.js draws it. Each data file, such as data/tickets.toml, has a network and its faults.
 //
 //   const desk = new TicketDesk(data);           // as templates/tickets.html writes it
 //   const ticket = desk.start(desk.deal(1));     // or desk.resume(saved)
@@ -9,11 +9,11 @@
 //   ticket.score();                              // { base, hints, early, quick, total }
 //
 // A ticket is fixed when everything in `services` works again, whichever way you did it. That's checked on a copy
-// of the network, so the check leaves nothing behind in a counter or a table.
+// of the network, so the check leaves nothing behind in a counter or a table. A copy of a Linux server restarts
+// first, so a fix has to last.
 (function (root) {
   "use strict";
 
-  const { IOS } = root;
   // Shares of what a ticket is worth: what each hint and each early close takes off, the least a fixed ticket can
   // be worth without its bonus, and the most that being quick adds.
   const HINT = 0.2;
@@ -27,23 +27,75 @@
     return print;
   }
 
-  // The network of a ticket. It remembers what was typed, so it can be typed again after a reload.
-  class Consoles extends IOS.Session {
-    restart() {
-      super.restart();
-      this.log = [];
+  // ---- The two kinds of network. Each has `build`, which gives the network with a fault in it and types `log` on
+  // it again, and `broken`, which gives the services that don't work there. A page only loads one simulator.
+
+  // Switches and routers, in the CCNA tickets.
+  function cisco({ IOS }) {
+    // It remembers what was typed, so it can be typed again after a reload.
+    class Consoles extends IOS.Session {
+      restart() {
+        super.restart();
+        this.log = [];
+      }
+
+      run(device, text) {
+        this.log.push([device, text]);
+        return super.run(device, text);
+      }
     }
 
-    run(device, text) {
-      this.log.push([device, text]);
-      return super.run(device, text);
+    return {
+      build({ data, words }, fault, log) {
+        const setup = Object.fromEntries(Object.entries(data.setup).map(([device, parts]) => [device, [...parts, ...[fault.break[device]].filter(Boolean)]]));
+        const session = new Consoles({ lab: { ...data.network, logs: fault.logs || {}, tasks: [], words }, setup });
+        log.forEach(([device, text]) => session.run(device, text));
+        return session;
+      },
+      broken: ({ data }, { net }) => data.services.filter(({ check }) => !IOS.taskDone(net, { state: [check] })),
+    };
+  }
+
+  // Linux servers, in every other series. The session already remembers what was typed.
+  function linux({ RHEL }) {
+    class Servers extends RHEL.Session {
+      // `join` is what the servers need once they can all reach each other, and then the fault goes in. An Ansible
+      // project is run once after that, so its servers look the way the broken project leaves them.
+      restart() {
+        super.restart();
+        for (const steps of [this.lab.join || {}, this.lab.break]) {
+          for (const [name, text] of Object.entries(steps)) {
+            const m = this.world.machines.get(name);
+            const { status, err } = RHEL.quiet(m, m.user("root"), text);
+            if (status) (this.faults = this.faults || []).push(name + ": " + (err || "status " + status));
+          }
+        }
+        const { user, consoles, grade } = this.lab;
+        const control = this.world.machines.get(consoles[0]);
+        if (grade) RHEL.quiet(control, control.user(user), grade.run);
+        Object.assign(this.world, { text: "", notes: [] });
+      }
     }
+
+    return {
+      build({ data, words }, fault, log) {
+        const { network, services, setups } = data;
+        // Each service is a task, so the session can check them. The first one has every fix, for the words to tap.
+        const tasks = services.map(({ check }, index) => ({ on: network.consoles[0], check, answer: index ? "" : words.join("\n") }));
+        return new Servers({ lab: { ...network, break: fault.break, tasks }, setups }, { plain: true, log });
+      },
+      broken({ data }, session) {
+        const { passed } = session.marks();
+        return data.services.filter((service, index) => !passed[index]);
+      },
+    };
   }
 
   class TicketDesk {
     constructor(data) {
       this.data = data;
       this.levels = data.levels;
+      this.kind = (data.network.servers ? linux : cisco)(root);
       // Changes when the network or a fault does, so what was typed isn't replayed on the wrong one.
       this.print = printOf(JSON.stringify([data.network, data.setup, data.faults]));
       // The words on offer first when you tap on a phone. They're from every fault, so they give nothing away.
@@ -99,12 +151,7 @@
     }
 
     build(log) {
-      const { network, setup } = this.desk.data;
-      const { logs = {} } = this.fault;
-      const broken = Object.fromEntries(Object.entries(setup).map(([device, parts]) => [device, [...parts, ...[this.fault.break[device]].filter(Boolean)]]));
-      const session = new Consoles({ lab: { ...network, logs, tasks: [], words: this.desk.words }, setup: broken });
-      log.forEach(([device, text]) => session.run(device, text));
-      return session;
+      return this.desk.kind.build(this.desk, this.fault, log);
     }
 
     took(now = Date.now()) {
@@ -137,8 +184,7 @@
 
     // The services that don't work.
     broken() {
-      const { net } = this.build(this.session.log);
-      return this.desk.data.services.filter(({ check }) => !IOS.taskDone(net, { state: [check] }));
+      return this.desk.kind.broken(this.desk, this.build(this.session.log));
     }
 
     // Closes the ticket if everything works. If not, it costs points: `still` is what this fault broke, and `fresh`

@@ -79,6 +79,13 @@
       return own === undefined ? this.data.exams[place[0]][version] : own;
     }
 
+    // The one version of the CCNA that has a question, by name. "" if both do. The other exams only have one
+    // version, so they don't say.
+    onlyIn(place) {
+      if (["v20", "v11"].every((id) => this.sectionOf(place, id) === undefined)) return "";
+      return !this.sectionOf(place, "v20") ? "v1.1" : !this.sectionOf(place, "v11") ? "v2.0" : "";
+    }
+
     // The version they took last time, by name, or else the first that can still be taken.
     usual(last, now = Date.now()) {
       const open = this.versions.filter((one) => now < new Date(one.until + "T23:59:59").getTime());
@@ -138,12 +145,9 @@
       return this.exam.at(this.order[this.number]);
     }
 
-    // In a guide's test, the one version of the CCNA that has this question, by name. "" if both do. The guides
-    // of the other exams only have one version, so they don't say.
+    // In a guide's test, the one version of the CCNA that has this question. A full exam is all one version.
     get only() {
-      const place = this.order[this.number];
-      if (this.version || ["v20", "v11"].every((id) => this.exam.sectionOf(place, id) === undefined)) return "";
-      return !this.exam.sectionOf(place, "v20") ? "v1.1" : !this.exam.sectionOf(place, "v11") ? "v2.0" : "";
+      return this.version ? "" : this.exam.onlyIn(this.order[this.number]);
     }
 
     left(now = Date.now()) {
@@ -192,6 +196,6 @@
     }
   }
 
-  Object.assign(Exam, { NUMBERS, plural, shuffle, points, unfinished });
+  Object.assign(Exam, { NUMBERS, plural, shuffle, printOf, points, unfinished });
   root.Exam = Exam;
 })(typeof globalThis === "undefined" ? window : globalThis);

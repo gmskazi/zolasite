@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{# The fault tickets. `data` in the section's front matter names the file with the network and its faults.
+{# The fault tickets. `data` in the section's front matter names the file with the network or servers and their faults.
    static/js/tickets.js runs them, by the rules in static/js/ticket-desk.js. #}
 {% block content %}
   {% set data = load_data(path=section.extra.data) %}
 
   <div class="shell-main" data-tickets>
-    <div class="page-head" data-tone="{{ <tone name="Network" /> }}">
+    <div class="page-head" data-tone="{{ <tone name={data.page.tone} /> }}">
       <h1>{{ section.title }}</h1>
       <p>{{ section.description }}</p>
     </div>
@@ -14,32 +14,32 @@
     <div class="tickets">
       <section class="exam tickets-start" aria-labelledby="take-a-ticket">
         <h2 id="take-a-ticket">Take a ticket</h2>
-        <div data-tickets-start><p>Turn on JavaScript to take a ticket. The devices are simulated in your browser, so they need it.</p></div>
+        <div data-tickets-start><p>Turn on JavaScript to take a ticket. Everything is simulated in your browser, so it needs it.</p></div>
       </section>
 
       <section class="tickets-how" aria-labelledby="how-it-works">
         <h2 id="how-it-works">How it works</h2>
-        <p>Each ticket starts with the network below, and one thing in it is broken. You get what somebody noticed, not what's wrong. Find the fault, fix it, test it, then close the ticket.</p>
+        <p>{{ data.page.lead | markdown(inline=true) | safe }}</p>
         <ul>
           <li>{% for level in data.levels %}{% if not loop.first %}, {% endif %}{{ level.name }} is worth {{ level.points }} points{% endfor %}. A quick fix adds up to half as much again.</li>
           <li>There are {{ data.faults[0].hints | length }} hints for each ticket. Each one takes off a fifth of the points.</li>
-          <li>Closing a ticket that isn't fixed takes off a tenth, so test it from the PC first.</li>
-          <li>Any fix counts, as long as everything in the list below works. That includes keeping guests out of the staff network.</li>
-          <li>A PC keeps its old address until you type <code>ipconfig /renew</code> on it.</li>
+          {% for rule in data.page.rules %}<li>{{ rule | markdown(inline=true) | safe }}</li>{% endfor %}
         </ul>
-        <p>These devices are simulated in your browser. They don't run Cisco software, and they only know the commands in the CCNA guides.</p>
+        <p>{{ data.page.note | markdown(inline=true) | safe }}</p>
       </section>
     </div>
 
     <section class="tickets-network" aria-labelledby="the-network">
-      <h2 id="the-network">The network, when it works</h2>
+      <h2 id="the-network">{{ data.page.heading }}</h2>
       <div class="ticket-net" data-tickets-network>
         {{ <network diagram={data.diagram} /> }}
         <div>
           <ul>
-            {% for service in data.services %}<li>{{ service.works }}</li>{% endfor %}
+            {% for service in data.services %}<li>{{ service.works | markdown(inline=true) | safe }}</li>{% endfor %}
           </ul>
-          <p>Cables: {% for cable in data.network.cables %}{% if not loop.first %}, {% endif %}{{ cable | replace(from=" - ", to=" to ") }}{% endfor %}.</p>
+          {% if data.network.cables is defined %}
+            <p>Cables: {% for cable in data.network.cables %}{% if not loop.first %}, {% endif %}{{ cable | replace(from=" - ", to=" to ") }}{% endfor %}.</p>
+          {% endif %}
         </div>
       </div>
     </section>
@@ -56,8 +56,13 @@
     <script type="application/json" data-tickets-data>
       {
         "id": {{ data.network.id | json_encode | safe }},
+        "page": { "things": {{ data.page.things | json_encode | safe }}, "heading": {{ data.page.heading | json_encode | safe }} },
         "network": {{ data.network | json_encode | replace(from="</", to="<\\/") | safe }},
+        {% if data.network.servers is defined %}
+        "setups": {% if data.setups is defined %}{{ data.setups | json_encode | replace(from="</", to="<\\/") | safe }}{% else %}{}{% endif %},
+        {% else %}
         "setup": { {% for device, config in data.network.setup %}{% if not loop.first %}, {% endif %}{{ device | json_encode | safe }}: [{{ config | json_encode | safe }}]{% endfor %} },
+        {% endif %}
         "levels": {{ data.levels | json_encode | safe }},
         "services": {{ data.services | json_encode | replace(from="</", to="<\\/") | safe }},
         "faults": {{ data.faults | json_encode | replace(from="</", to="<\\/") | safe }},
@@ -73,7 +78,22 @@
 {% endblock content %}
 
 {% block scripts %}
-  {% for script in ["js/ios.js", "js/ios-shell.js", "js/ios-ansible.js", "js/lab-session.js", "js/lab.js", "js/exam-parts.js", "js/ticket-desk.js", "js/tickets.js"] %}
+  {# The CCNA network is Cisco's, and the rest use the Linux simulator. The order matters, as it does in page.html. #}
+  {% set network = load_data(path=section.extra.data) | get(key="network") %}
+  {% if network.servers is defined %}
+    {% set needs = network.needs | default(value=[]) %}
+    {% set scripts = ["js/rhel-files.js", "js/rhel-shell.js", "js/rhel-text.js", "js/rhel-selinux.js", "js/rhel-machine.js", "js/rhel-users.js", "js/rhel-software.js", "js/rhel-storage.js", "js/rhel-network.js", "js/rhel-services.js"] %}
+    {% if "ansible" in needs %}{% set scripts = [...scripts, "js/rhel-yaml.js", "js/rhel-modules.js", "js/rhel-ansible.js", "js/rhel-roles.js"] %}{% endif %}
+    {% if "git" in needs %}{% set scripts = [...scripts, "js/rhel-git.js"] %}{% endif %}
+    {% if "web" in needs %}{% set scripts = [...scripts, "js/dev-web.js", "js/dev-restconf.js"] %}{% endif %}
+    {% if "docker" in needs %}{% set scripts = [...scripts, "js/dev-docker.js"] %}{% endif %}
+    {% if "python" in needs %}{% set scripts = [...scripts, "js/dev-python.js"] %}{% endif %}
+    {% if "packets" in needs %}{% set scripts = [...scripts, "js/soc-captures.js", "js/soc-packets.js"] %}{% endif %}
+    {% set scripts = [...scripts, "js/rhel-session.js"] %}
+  {% else %}
+    {% set scripts = ["js/ios.js", "js/ios-shell.js", "js/ios-ansible.js", "js/lab-session.js"] %}
+  {% endif %}
+  {% for script in [...scripts, "js/lab.js", "js/exam-parts.js", "js/ticket-desk.js", "js/tickets.js"] %}
     <script src="{{ get_url(path=script, cachebust=true) | replace(from=config.base_url, to='') | safe }}"></script>
   {% endfor %}
 {% endblock scripts %}

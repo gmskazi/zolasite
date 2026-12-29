@@ -26,6 +26,8 @@ labs = "data/ccnaauto.toml"
 exam = "blog/2026/ccna_automation_practice_exam.md"
 exam_title = "CCNA Automation practice exam"
 exam_note = "Questions from every guide, against the clock"
+game = "labs/ccna-automation-fault-tickets/_index.md"
+game_note = "Fix a broken project, for points"
 
 [[extra.tracks]]
 series = "CCNA Cybersecurity"
@@ -34,6 +36,8 @@ labs = "data/ccnacbr.toml"
 exam = "blog/2026/ccna_cybersecurity_practice_exam.md"
 exam_title = "CCNA Cybersecurity practice exam"
 exam_note = "Questions from every guide, against the clock"
+game = "labs/ccna-cybersecurity-fault-tickets/_index.md"
+game_note = "Clean up a hacked server, for points"
 
 [[extra.tracks]]
 series = "RHCSA"
@@ -42,6 +46,8 @@ labs = "data/rhcsa.toml"
 exam = "blog/2026/rhcsa_practice_exam.md"
 exam_title = "RHCSA practice exams"
 exam_note = "Two sets of tasks, against the clock"
+game = "labs/rhcsa-fault-tickets/_index.md"
+game_note = "Fix two broken servers, for points"
 
 [[extra.tracks]]
 series = "RHCE"
@@ -50,4 +56,6 @@ labs = "data/rhce.toml"
 exam = "blog/2026/rhce_practice_exam.md"
 exam_title = "RHCE practice exams"
 exam_note = "Two sets of playbooks to write, against the clock"
+game = "labs/rhce-fault-tickets/_index.md"
+game_note = "Fix a broken Ansible project, for points"
 +++

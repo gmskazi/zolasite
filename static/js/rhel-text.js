@@ -1247,7 +1247,19 @@
     b.slice(from, endb).forEach((line) => io.out("> " + line + "\n"));
     return 1;
   }, { pkg: "diffutils" });
-  add("cmp", (sh, args) => (sh.files.read(sh, args.filter((arg) => arg !== "-s")[0]) === sh.files.read(sh, args.filter((arg) => arg !== "-s")[1]) ? 0 : 1), { pkg: "diffutils" });
+  add("cmp", function (sh, args, io) {
+    const quiet = args.includes("-s");
+    const names = args.filter((arg) => arg !== "-s").concat("-").slice(0, 2);
+    const [a, b] = names.map((path) => (path === "-" ? io.in : sh.files.read(sh, path)));
+    if (a === b) return 0;
+    if (quiet) return 1;
+    let at = 0;
+    while (at < a.length && at < b.length && a[at] === b[at]) at += 1;
+    const line = a.slice(0, at).split("\n").length;
+    if (at === a.length || at === b.length) io.err("cmp: EOF on " + names[at === a.length ? 0 : 1] + " after byte " + at + ", " + (/\n$/.test(a.slice(0, at)) ? "line " + (line - 1) : "in line " + line) + "\n");
+    else io.out(names.join(" ") + " differ: byte " + (at + 1) + ", line " + line + "\n");
+    return 1;
+  }, { pkg: "diffutils" });
 
   function grep(sh, args, io, name) {
     const opts = options(args, "-e -m -A -B -C -f --include --color");

@@ -344,7 +344,7 @@ root	ALL=(ALL) 	ALL
     const link = (path, target) => files.put(path, "", { type: "l", mode: 0o777, target });
     const last = Math.floor(world.now / 86400000) - 12;
 
-    for (const path of ["/etc", "/home", "/media", "/mnt", "/opt", "/srv", "/usr/local/bin", "/usr/local/sbin", "/usr/share/doc", "/usr/lib/systemd/system", "/usr/bin", "/usr/sbin", "/usr/lib64", "/var/log", "/var/spool/mail", "/var/lib", "/var/cache", "/var/adm", "/etc/skel", "/etc/profile.d", "/usr/games"]) dir(path);
+    for (const path of ["/etc", "/home", "/media", "/mnt", "/opt", "/srv", "/usr/local/bin", "/usr/local/lib", "/usr/local/sbin", "/usr/share/doc", "/usr/lib/systemd/system", "/usr/bin", "/usr/sbin", "/usr/lib64", "/var/log", "/var/spool/mail", "/var/lib", "/var/cache", "/var/adm", "/etc/skel", "/etc/profile.d", "/usr/games"]) dir(path);
     dir("/root", 0o550);
     dir("/tmp", 0o1777);
     dir("/var/tmp", 0o1777);

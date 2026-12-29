@@ -38,3 +38,11 @@ test("a script can only reach the simulated network", async () => {
   lab.run(lab.lab.tasks[0].on, "printf 'import requests\\nrequests.get(\"https://www.cisco.com\", timeout=5)\\n' > out.py");
   assert.match(lab.run(lab.lab.tasks[0].on, "python3 out.py").out, /ConnectionError|NameResolutionError/);
 });
+
+test("a script in a folder runs as often as you like", async () => {
+  await loadPython();
+  const lab = session();
+  const [{ on }] = lab.lab.tasks;
+  lab.run(on, "mkdir -p ~/tools && cd ~/tools && echo 'print(6 * 7)' > sum.py");
+  for (let turn = 1; turn <= 3; turn += 1) assert.equal(lab.run(on, "python3 sum.py").out.trim(), "42", "run " + turn);
+});

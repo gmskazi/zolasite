@@ -27,7 +27,7 @@ Cisco didn't make or approve this. The questions are original, and your score ca
 - What you've answered is kept in this browser, so you can reload the page and carry on.
 - You don't see any answers until the end. Then you get your score for each section and each guide, and an explanation of every question.
 
-The real exam also has performance-based questions, where you do something in place of choosing an answer. There are none here, so work through the [practice labs](@/labs/_index.md) too.
+The real exam also has performance-based questions, where you do something in place of choosing an answer. There are none here, so work through the [practice labs](@/labs/_index.md) too, and fix some [fault tickets](@/labs/ccna-automation-fault-tickets/_index.md).
 
 If you haven't read the guides yet, start with [guide 1](@/blog/2026/ccna_automation_start.md).
 
