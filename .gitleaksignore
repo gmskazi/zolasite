@@ -16,3 +16,6 @@ c250390bb0358e8b885eef32687460b4ab77d03c:data/shortcuts.toml:generic-api-key:68
 03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:973
 03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:980
 03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:static/js/soc-captures.js:generic-api-key:3
+# These are the made-up API key from the CCNA Automation labs, in the fault tickets' hints.
+e6fd71488394d382e406a31cde671698dae1b1ed:data/ccnaauto-tickets.toml:curl-auth-header:366
+e6fd71488394d382e406a31cde671698dae1b1ed:data/ccnaauto-tickets.toml:curl-auth-header:395
