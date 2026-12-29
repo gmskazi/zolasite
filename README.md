@@ -27,6 +27,7 @@ I need without as much overhead.
 - `static/python/` - the Python that runs in the CCNA Automation labs, with its licences
 - `tests/` - tests that read the built site
 - `tools/` - `captures.py`, which makes the packet captures for the CCNA Cybersecurity labs
+- `docs/agents/` - how the agent skills use this repo's issues, labels and glossary
 
 ## Run Locally
 
