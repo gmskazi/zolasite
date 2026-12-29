@@ -26,6 +26,15 @@
         ],
         "createdAt": "2026-12-29T07:51:11.546Z",
         "reason": "Claude: 'next-generation firewall' is the kind of device, named in Cisco's CCNACBR v1.2 exam topics (2.2.c, 'Next-gen firewall'). The user has not commented on it."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-12-29T11:21:05.590Z",
+        "reason": "Claude: the home page's compiled CSS sets the app name at 44px, headings and guide titles at 22px and body text at 17px, steps of 2x and 1.29x, as in Type in DESIGN.md. The user has not commented on it."
       }
     ]
   }

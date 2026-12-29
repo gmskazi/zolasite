@@ -176,6 +176,7 @@ What phones use in place of the keyboard, the side column and the post keycaps.
   The chosen one is `--mod`, a `--key` key for the second row on the home page, or `--lit` for an app. The rows stay at the top as you scroll.
 - `.list-row` is a line you can tap from edge to edge, at least 52px tall: a shortcut with its keycaps, a guide or a lab.
 - `.big-key` is a wide key for the one thing to do next, such as "Carry on reading" or the full practice exam.
+  One beside it, such as the fault tickets on the Labs page, takes its subject's tone.
 - `.post-series` stands for a whole series of study guides on the Guides page. It's a wide key in the series' tone on big
   screens, and a row on phones. Its guides aren't listed there as well.
 - On the Shortcuts tab, tapping a shortcut pins it. Pinned ones have `--lit` keycaps and get their own chip.
@@ -285,6 +286,22 @@ start panel, `static/js/paper.js` draws the exam, and `static/js/paper-sitting.j
   task is right before the end.
 - The results give the score, a table of subjects, then every task with one way to do it. Those that weren't done
   start open. An RHCE exam also shows what each playbook printed on the new servers, with the ones that stopped open.
+
+### Fault tickets
+
+A broken network to fix for points. `templates/tickets.html` draws the page, `static/js/tickets.js` draws a ticket, and
+`static/js/ticket-desk.js` has the rules.
+
+- The page starts with a panel on `--case`: a button for each level, with `--lit` on the first one that has a fault left,
+  then a table of what's been fixed. An open ticket swaps the levels for "Carry on" and "Give up".
+- A ticket fills the screen, like a practice exam. What somebody noticed is on the left, with "Close the ticket", the
+  hints and the network, and the terminal is on the right. The clock counts up and never changes colour.
+- The top says what the ticket is worth now, and the hint button says what a hint costs, so no points go by surprise.
+- Closing a ticket that isn't fixed says what still doesn't work, and what has stopped working since. It never says why.
+- The results give the points and how they add up, then what was wrong, one way to find it and one way to fix it. Giving
+  up shows the same without the points.
+- The page never names a fault that hasn't been fixed. It says how many are left at each level.
+- There's no streak, no leaderboard and nothing that moves by itself.
 
 ### Code block
 

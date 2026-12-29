@@ -268,8 +268,9 @@ That's every topic on Cisco's lists for both versions. Before you book:
 
 1. Take the [practice exam](@/blog/2026/ccna_practice_exam.md) for your version, and read the guides it points you to.
 2. Redo the labs without opening the answers.
-3. Break the network on purpose. Change one mask, one VLAN or one route, leave it for a day, and find it again with `show` commands only.
-4. Go through Cisco's list for [v2.0](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf) or [v1.1](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf), and say each topic out loud in your own words.
+3. Fix a [fault ticket](@/labs/ccna-fault-tickets/_index.md) without a hint. Each one breaks something at random in a simulated network, and doesn't say what.
+4. Break the network on purpose. Change one mask, one VLAN or one route, leave it for a day, and find it again with `show` commands only.
+5. Go through Cisco's list for [v2.0](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf) or [v1.1](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf), and say each topic out loud in your own words.
 
 These guides are short on purpose. If one topic won't stick, read a longer source on it, such as Cisco's own documentation. The labs here are simulated, so practice on real equipment or in Packet Tracer as well.
 

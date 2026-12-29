@@ -1,16 +1,16 @@
 # Graph Report - zolasite  (2026-12-29)
 
 ## Corpus Check
-- 123 files · ~978,059 words
+- 177 files · ~1,156,436 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2023 nodes · 3245 edges · 116 communities (112 shown, 4 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 150 edges (avg confidence: 0.81)
+- 2611 nodes · 4024 edges · 176 communities (163 shown, 13 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 198 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cbd49778`
+- Built from commit: `40d311c9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -124,11 +124,68 @@
 - [[_COMMUNITY_Community 113|Community 113]]
 - [[_COMMUNITY_Community 114|Community 114]]
 - [[_COMMUNITY_Community 115|Community 115]]
+- [[_COMMUNITY_Community 116|Community 116]]
+- [[_COMMUNITY_Community 117|Community 117]]
+- [[_COMMUNITY_Community 118|Community 118]]
+- [[_COMMUNITY_Community 119|Community 119]]
+- [[_COMMUNITY_Community 120|Community 120]]
+- [[_COMMUNITY_Community 121|Community 121]]
+- [[_COMMUNITY_Community 122|Community 122]]
+- [[_COMMUNITY_Community 123|Community 123]]
+- [[_COMMUNITY_Community 124|Community 124]]
+- [[_COMMUNITY_Community 125|Community 125]]
+- [[_COMMUNITY_Community 127|Community 127]]
+- [[_COMMUNITY_Community 128|Community 128]]
+- [[_COMMUNITY_Community 129|Community 129]]
+- [[_COMMUNITY_Community 130|Community 130]]
+- [[_COMMUNITY_Community 131|Community 131]]
+- [[_COMMUNITY_Community 132|Community 132]]
+- [[_COMMUNITY_Community 133|Community 133]]
+- [[_COMMUNITY_Community 134|Community 134]]
+- [[_COMMUNITY_Community 135|Community 135]]
+- [[_COMMUNITY_Community 136|Community 136]]
+- [[_COMMUNITY_Community 137|Community 137]]
+- [[_COMMUNITY_Community 138|Community 138]]
+- [[_COMMUNITY_Community 139|Community 139]]
+- [[_COMMUNITY_Community 140|Community 140]]
+- [[_COMMUNITY_Community 141|Community 141]]
+- [[_COMMUNITY_Community 142|Community 142]]
+- [[_COMMUNITY_Community 143|Community 143]]
+- [[_COMMUNITY_Community 144|Community 144]]
+- [[_COMMUNITY_Community 145|Community 145]]
+- [[_COMMUNITY_Community 146|Community 146]]
+- [[_COMMUNITY_Community 147|Community 147]]
+- [[_COMMUNITY_Community 148|Community 148]]
+- [[_COMMUNITY_Community 149|Community 149]]
+- [[_COMMUNITY_Community 150|Community 150]]
+- [[_COMMUNITY_Community 151|Community 151]]
+- [[_COMMUNITY_Community 152|Community 152]]
+- [[_COMMUNITY_Community 153|Community 153]]
+- [[_COMMUNITY_Community 154|Community 154]]
+- [[_COMMUNITY_Community 155|Community 155]]
+- [[_COMMUNITY_Community 156|Community 156]]
+- [[_COMMUNITY_Community 157|Community 157]]
+- [[_COMMUNITY_Community 158|Community 158]]
+- [[_COMMUNITY_Community 159|Community 159]]
+- [[_COMMUNITY_Community 160|Community 160]]
+- [[_COMMUNITY_Community 161|Community 161]]
+- [[_COMMUNITY_Community 162|Community 162]]
+- [[_COMMUNITY_Community 163|Community 163]]
+- [[_COMMUNITY_Community 164|Community 164]]
+- [[_COMMUNITY_Community 165|Community 165]]
+- [[_COMMUNITY_Community 166|Community 166]]
+- [[_COMMUNITY_Community 168|Community 168]]
+- [[_COMMUNITY_Community 169|Community 169]]
+- [[_COMMUNITY_Community 170|Community 170]]
+- [[_COMMUNITY_Community 171|Community 171]]
+- [[_COMMUNITY_Community 172|Community 172]]
+- [[_COMMUNITY_Community 173|Community 173]]
+- [[_COMMUNITY_Community 174|Community 174]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `Net` - 54 edges
-2. `Session` - 35 edges
-3. `join()` - 34 edges
+2. `join()` - 36 edges
+3. `Session` - 35 edges
 4. `Shell` - 33 edges
 5. `Machine` - 28 edges
 6. `Player` - 27 edges
@@ -157,15 +214,15 @@
 - **hx-homepage-content-pipeline** — tpl-index, content-home, blog-section-index, partial-blog-card [EXTRACTED 0.97]
 - **hx-blog-post-image-pattern** — post-cheatsheet, post-python-virtualenv, post-git-worktree, post-cloudflare, post-bat, post-eza, post-zoxide, post-tmux, post-mise, img-fun-gif, img-bat-gif, img-eza-gif, img-zoxide-gif [EXTRACTED 0.96]
 
-## Communities (116 total, 4 thin omitted)
+## Communities (176 total, 13 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.05
-Nodes (53): Agent Instructions, 2024 Archive Index, 2025 Archive Index, 2026 Archive Index, Blog Section Index, Home Content Front Matter, Design System Guide, Image: bat.gif (+45 more)
+Cohesion: 0.17
+Nodes (16): Agent Instructions, Design System Guide, Image: favicon, Image: logo darkmode, Client Script: search interactions, Partial: blog card, Partial: breadcrumbs, Partial: footer (+8 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.08
-Nodes (24): Accessibility, Bottom bar, Chips and rows, Code block, Colour, Components, Design, Guides (+16 more)
+Cohesion: 0.07
+Nodes (26): Accessibility, Bottom bar, Cheatsheet keyboards, Chips and rows, Code block, Colour, Components, Design (+18 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.08
@@ -177,19 +234,19 @@ Nodes (5): loadShortcuts(), openSearch(), renderEverything(), renderResults(), u
 
 ### Community 4 - "Community 4"
 Cohesion: 0.07
-Nodes (13): Inventory, literal(), lock(), pairs(), parse(), Player, Reader, Run (+5 more)
+Nodes (14): Inventory, literal(), lock(), pairs(), parse(), Player, Reader, Run (+6 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.12
 Nodes (22): Autoload tmux at startup, Configuration Reload, Copy Mode Configuration (VI-style), Create a .tmux.conf file in your home directory, Essential Tmux features and configuration, Final Thoughts, Focus and Escape Timing, How to apply this configuration (+14 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.17
-Nodes (10): assert, full, guide(), LAB, MATCH, NOW, { seeded, Exam }, short() (+2 more)
+Cohesion: 0.16
+Nodes (23): build(), disk(), exec(), findImage(), history(), images(), inside(), inspect() (+15 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.13
-Nodes (33): say(), backToTop(), build(), buildAppName(), buildButton(), buildHeading(), buildLine(), buildLines() (+25 more)
+Cohesion: 0.14
+Nodes (32): say(), backToTop(), build(), buildAppName(), buildButton(), buildHeading(), buildLine(), buildLines() (+24 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.11
@@ -201,7 +258,7 @@ Nodes (18): 1) Open logs from a directory, 2) Navigate errors first, 3) Search a
 
 ### Community 11 - "Community 11"
 Cohesion: 0.14
-Nodes (12): assert, { page, read, text }, test, vm, [apps], assert, onPhones, { page, dataIn, text, Shortcuts } (+4 more)
+Nodes (11): assert, guides, { pages, text }, test, [apps], assert, onPhones, { page, pages, dataIn, text, Shortcuts } (+3 more)
 
 ### Community 12 - "Community 12"
 Cohesion: 0.12
@@ -209,7 +266,7 @@ Nodes (16): Conclusion, Customizable Styles, Git Integration, Installing `bat`, 
 
 ### Community 13 - "Community 13"
 Cohesion: 0.06
-Nodes (24): config(), connect(), options(), play(), aclEntry(), add(), clockOf(), expand() (+16 more)
+Nodes (22): config(), connect(), options(), play(), aclEntry(), add(), clockOf(), expand() (+14 more)
 
 ### Community 14 - "Community 14"
 Cohesion: 0.14
@@ -228,12 +285,12 @@ Cohesion: 0.20
 Nodes (9): Advanced Usage, Basic Usage, Conclusion, Installing Zoxide, Interactive Search with `zi`, Link, Tips and Tricks, Weighted Learning (+1 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.22
-Nodes (8): assert, examLabs, { labs, exams, read, page, IOS }, PASSWORDS, test, type(), exams, labs
+Cohesion: 0.17
+Nodes (11): assert, examLabs, { labs, exams, read, page, IOS }, PASSWORDS, { REJECTED, TYPED, tap }, test, type(), exams (+3 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.47
-Nodes (3): centre(), litKeys(), neighbour()
+Cohesion: 0.27
+Nodes (5): centre(), doorsFrom(), idFor(), litKeys(), neighbour()
 
 ### Community 20 - "Community 20"
 Cohesion: 0.29
@@ -244,8 +301,8 @@ Cohesion: 0.29
 Nodes (6): Conclusion, Example Commands, Getting Started with Eza, Key Features of Eza, So what is Eza?, Why Use Eza Over `ls`?
 
 ### Community 23 - "Community 23"
-Cohesion: 0.12
-Nodes (17): assert, idsIn(), { linuxLabs, quizzes, papers, pages, page, read, seeded, RHEL, Exam, Paper }, one(), test, TRACKS, allExams, allLabs (+9 more)
+Cohesion: 0.08
+Nodes (30): assert, folder, fs, path, { ROOT, linuxLabs, loadPython, RHEL }, test, zlib, assert (+22 more)
 
 ### Community 24 - "Community 24"
 Cohesion: 0.29
@@ -253,11 +310,11 @@ Nodes (6): Automate it with tox, Poetry and pyenv, Create and activate a virtual
 
 ### Community 30 - "Community 30"
 Cohesion: 0.25
-Nodes (6): assert, { data: all }, { exams, pages, seeded, Exam }, questions, test, seeded()
+Nodes (6): assert, { data: all }, { exams, pages, seeded, Exam }, questions, test, pages
 
 ### Community 31 - "Community 31"
 Cohesion: 0.11
-Nodes (17): Change it later, DHCP snooping, Drawn by templates/components/diagram.html., Dynamic ARP inspection, Extended: what guests can reach, How an ACL is read, Next, Port security (+9 more)
+Nodes (18): Change it later, DHCP snooping, Drawn by templates/components/diagram.html., Dynamic ARP inspection, Extended: what guests can reach, How an ACL is read, Next, Port security (+10 more)
 
 ### Community 32 - "Community 32"
 Cohesion: 0.15
@@ -269,51 +326,51 @@ Nodes (10): Add vim keys for panes, Choose keys nothing else needs, Create the c
 
 ### Community 34 - "Community 34"
 Cohesion: 0.11
-Nodes (17): A pool of addresses, Check it, Check the translations, DHCP, DNS, Drawn by templates/components/diagram.html., Find out if it's DNS, Make a router a client (+9 more)
+Nodes (18): A pool of addresses, Check it, Check the translations, DHCP, DNS, Drawn by templates/components/diagram.html., Find out if it's DNS, Make a router a client (+10 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.12
-Nodes (16): A desk with a phone, Check it, Create the VLANs, Drawn by templates/components/diagram.html., Next, Other devices at the edge, Ports that supply power, Practice lab (+8 more)
+Cohesion: 0.11
+Nodes (17): A desk with a phone, Check it, Create the VLANs, Drawn by templates/components/diagram.html., Next, Other devices at the edge, Ports that supply power, Practice lab (+9 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.12
-Nodes (15): Check it, Cost, DR and BDR, Drawn by templates/components/diagram.html., Give each router an ID, How it works, Next, OSPFv3 for IPv6 (+7 more)
+Nodes (16): Check it, Cost, DR and BDR, Drawn by templates/components/diagram.html., Give each router an ID, How it works, Next, OSPFv3 for IPv6 (+8 more)
 
 ### Community 37 - "Community 37"
 Cohesion: 0.12
-Nodes (15): Can it reach the next device?, Drawn by templates/components/diagram.html., Follow one packet, How a switch learns, Is the link clean?, Is the link up?, Next, Practice lab (+7 more)
+Nodes (16): Can it reach the next device?, Drawn by templates/components/diagram.html., Follow one packet, How a switch learns, Is the link clean?, Is the link up?, Next, Practice lab (+8 more)
 
 ### Community 38 - "Community 38"
-Cohesion: 0.13
-Nodes (14): Check what's plugged in, Copy files securely, Drawn by templates/components/diagram.html., Give it an address, Know which mode you're in, Log in with a central server, Name it and lock it, Next (+6 more)
+Cohesion: 0.12
+Nodes (15): Check what's plugged in, Copy files securely, Drawn by templates/components/diagram.html., Give it an address, Know which mode you're in, Log in with a central server, Name it and lock it, Next (+7 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.13
-Nodes (14): Bundle links with EtherChannel, Check the bundle, Choose the root yourself, Drawn by templates/components/diagram.html., How it picks what to block, Layer 3 EtherChannel, Next, Port roles and states (+6 more)
+Cohesion: 0.12
+Nodes (15): Bundle links with EtherChannel, Check the bundle, Choose the root yourself, Drawn by templates/components/diagram.html., How it picks what to block, Layer 3 EtherChannel, Next, Port roles and states (+7 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.14
-Nodes (13): Check the client, Drawn by templates/components/diagram.html., Learn this table, Next, Practice lab, Private and special ranges, Put an address on a router, Split a block to fit (+5 more)
+Cohesion: 0.13
+Nodes (14): Check the client, Drawn by templates/components/diagram.html., Learn this table, Next, Practice lab, Private and special ranges, Put an address on a router, Sources (+6 more)
 
 ### Community 41 - "Community 41"
 Cohesion: 0.29
 Nodes (17): ask(), begin(), choice(), chooser(), exhibit(), finish(), frame(), idle() (+9 more)
 
 ### Community 42 - "Community 42"
-Cohesion: 0.15
-Nodes (12): Choose a prefix length, Drawn by templates/components/diagram.html., How a PC gets an address, Know the types by their first digits, Modified EUI-64, Multicast groups to remember, Next, Practice lab (+4 more)
+Cohesion: 0.14
+Nodes (13): Choose a prefix length, Drawn by templates/components/diagram.html., How a PC gets an address, Know the types by their first digits, Modified EUI-64, Multicast groups to remember, Next, Practice lab (+5 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.15
-Nodes (12): A gateway that doesn't fail, Add static routes, Drawn by templates/components/diagram.html., Floating routes, How the router chooses, Next, Practice lab, Read a routing table (+4 more)
+Cohesion: 0.14
+Nodes (13): A gateway that doesn't fail, Add static routes, Drawn by templates/components/diagram.html., Floating routes, How the router chooses, Next, Practice lab, Read a routing table (+5 more)
 
 ### Community 44 - "Community 44"
-Cohesion: 0.04
-Nodes (47): ChatGPT, Config, Config location, Config location, Config Location, Config Location, "Configurations", "Copy paths" (+39 more)
+Cohesion: 0.06
+Nodes (32): ChatGPT, Config location, Config Location, Config Location, Config location, Custom Shortcuts found in zshrc, Ghostty config location, Ghostty Terminal (+24 more)
 
 ### Community 45 - "Community 45"
-Cohesion: 0.29
-Nodes (5): assert, guides, { pages, text }, test, pages
+Cohesion: 0.12
+Nodes (23): ask_openssl(), ask_tcpdump(), ask_tshark(), Capture, certificates(), checksum(), Host, http() (+15 more)
 
 ### Community 46 - "Community 46"
 Cohesion: 0.29
@@ -324,52 +381,52 @@ Cohesion: 0.33
 Nodes (5): How close is it to the real one?, Take the exam, What your score means, Where this comes from, Which version?
 
 ### Community 50 - "Community 50"
-Cohesion: 0.11
-Nodes (18): Cisco's controllers, Drawn by templates/components/diagram.html., Five ways to manage a network, JSON, Next, Northbound and southbound, Overlay, underlay and fabric, Proving who you are (+10 more)
+Cohesion: 0.10
+Nodes (19): Cisco's controllers, Drawn by templates/components/diagram.html., Five ways to manage a network, JSON, Next, Northbound and southbound, Overlay, underlay and fabric, Proving who you are (+11 more)
 
 ### Community 51 - "Community 51"
 Cohesion: 0.11
-Nodes (17): Agentic AI, AI in network operations, Ansible, Check what it suggests, Drawn by templates/components/diagram.html., How far to trust it, Next, One command, no playbook (+9 more)
+Nodes (18): Agentic AI, AI in network operations, Ansible, Check what it suggests, Drawn by templates/components/diagram.html., How far to trust it, Next, One command, no playbook (+10 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.11
-Nodes (17): Copper, Drawn by templates/components/diagram.html., Fiber, Network designs, Next, Power over Ethernet, Read the counters, Read the light levels (+9 more)
+Nodes (18): Copper, Drawn by templates/components/diagram.html., Fiber, Network designs, Next, Power over Ethernet, Read the counters, Read the light levels (+10 more)
 
 ### Community 53 - "Community 53"
-Cohesion: 0.12
-Nodes (16): A security program, Attacks worth recognising, Four words people mix up, Harmful software, How a router stores them, Lock down a router, More than a password, Next (+8 more)
+Cohesion: 0.11
+Nodes (17): A security program, Attacks worth recognising, Four words people mix up, Harmful software, How a router stores them, Lock down a router, More than a password, Next (+9 more)
 
 ### Community 54 - "Community 54"
 Cohesion: 0.11
-Nodes (17): Ask before you type, Check the client, Check the device, Drawn by templates/components/diagram.html., Finish the job, From the right place, Is it the size?, Pick a direction (+9 more)
+Nodes (18): Ask before you type, Check the client, Check the device, Drawn by templates/components/diagram.html., Finish the job, From the right place, Is it the size?, Pick a direction (+10 more)
 
 ### Community 55 - "Community 55"
-Cohesion: 0.12
-Nodes (16): Bands and channels, Check a client, Drawn by templates/components/diagram.html., Next, Personal or enterprise, Radar channels, Security, Signal and noise (+8 more)
+Cohesion: 0.11
+Nodes (17): Bands and channels, Check a client, Drawn by templates/components/diagram.html., Next, Personal or enterprise, Radar channels, Security, Signal and noise (+9 more)
 
 ### Community 56 - "Community 56"
-Cohesion: 0.12
-Nodes (16): Advanced settings worth knowing, AP modes, CAPWAP, Connect the controller, Create a WLAN in the GUI, Drawn by templates/components/diagram.html., Next, Ports and interfaces on the controller (+8 more)
+Cohesion: 0.11
+Nodes (17): Advanced settings worth knowing, AP modes, CAPWAP, Connect the controller, Create a WLAN in the GUI, Drawn by templates/components/diagram.html., Next, Ports and interfaces on the controller (+9 more)
 
 ### Community 57 - "Community 57"
 Cohesion: 0.12
-Nodes (15): Check it, Drawn by templates/components/diagram.html., Next, NTP: the right time, Practice lab, Set it up, Set it up, Severity levels (+7 more)
+Nodes (16): Check it, Drawn by templates/components/diagram.html., Next, NTP: the right time, Practice lab, Set it up, Set it up, Severity levels (+8 more)
 
 ### Community 58 - "Community 58"
-Cohesion: 0.13
-Nodes (14): Avoid a full queue, Before you upgrade, Classify and mark, Copy a file, Next, Police or shape, Practice lab, Queue (+6 more)
+Cohesion: 0.12
+Nodes (15): Avoid a full queue, Before you upgrade, Classify and mark, Copy a file, Next, Police or shape, Practice lab, Queue (+7 more)
 
 ### Community 59 - "Community 59"
-Cohesion: 0.14
-Nodes (13): Drawn by templates/components/diagram.html., GRE over IPsec, How a tunnel starts, NAT gets in the way, Next, Other ways to join sites, Reading a VPN's status, Test yourself (+5 more)
+Cohesion: 0.13
+Nodes (14): Drawn by templates/components/diagram.html., GRE over IPsec, How a tunnel starts, NAT gets in the way, Next, Other ways to join sites, Reading a VPN's status, Sources (+6 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.15
-Nodes (12): Connect a VM host, Containers, Drawn by templates/components/diagram.html., Next, Practice lab, Split a router with VRFs, Test yourself, The cloud (+4 more)
+Cohesion: 0.14
+Nodes (13): Connect a VM host, Containers, Drawn by templates/components/diagram.html., Next, Practice lab, Sources, Split a router with VRFs, Test yourself (+5 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.13
-Nodes (46): add(), bareOf(), branch(), carry(), changes(), checkout(), clone(), commit() (+38 more)
+Cohesion: 0.12
+Nodes (49): add(), bareOf(), branch(), byBranch(), carry(), changes(), checkout(), clone() (+41 more)
 
 ### Community 63 - "Community 63"
 Cohesion: 0.20
@@ -377,19 +434,19 @@ Nodes (7): assert, channels(), mix(), { read, page, pages, exams }, scss, test, 
 
 ### Community 64 - "Community 64"
 Cohesion: 0.10
-Nodes (4): Exam, printOf(), Sitting, take()
+Nodes (5): Exam, points(), printOf(), Sitting, take()
 
 ### Community 65 - "Community 65"
 Cohesion: 0.07
-Nodes (13): wrong(), colonAt(), Env, Expression, fill(), JinjaError, lex(), plain() (+5 more)
+Nodes (12): wrong(), colonAt(), Env, Expression, fill(), JinjaError, lex(), plain() (+4 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.09
-Nodes (9): add(), braces(), globSource(), Halt, Incomplete, Leave, Parser, Shell (+1 more)
+Cohesion: 0.08
+Nodes (12): check(), Wrong, add(), braces(), globSource(), Halt, Incomplete, Leave (+4 more)
 
 ### Community 67 - "Community 67"
-Cohesion: 0.08
-Nodes (39): unified(), tree(), about(), archive(), authorizedKey(), blockinfile(), Broken, check() (+31 more)
+Cohesion: 0.09
+Nodes (36): about(), archive(), authorizedKey(), blockinfile(), Broken, check(), copy(), cron() (+28 more)
 
 ### Community 68 - "Community 68"
 Cohesion: 0.08
@@ -397,11 +454,7 @@ Nodes (39): activate(), art(), askDns(), autoconnect(), blocked(), carry(), clie
 
 ### Community 69 - "Community 69"
 Cohesion: 0.09
-Nodes (36): parts(), autofsStart(), autofsStop(), automount(), boot(), carve(), contents(), device() (+28 more)
-
-### Community 70 - "Community 70"
-Cohesion: 0.07
-Nodes (4): Machine, World, zoneAt(), unmount()
+Nodes (37): parts(), taskDone(), autofsStart(), autofsStop(), automount(), boot(), carve(), contents() (+29 more)
 
 ### Community 72 - "Community 72"
 Cohesion: 0.14
@@ -413,7 +466,7 @@ Nodes (12): boot(), bringUp(), calendar(), cronJobs(), due(), GoOn, matches(), q
 
 ### Community 74 - "Community 74"
 Cohesion: 0.13
-Nodes (16): letters(), detail(), basic(), date(), deep(), each(), ends(), extended() (+8 more)
+Nodes (13): letters(), basic(), deep(), each(), ends(), extended(), format(), grep() (+5 more)
 
 ### Community 75 - "Community 75"
 Cohesion: 0.10
@@ -426,10 +479,6 @@ Nodes (13): Add a repository, Give out SSH keys and sudo, Install packages, Make
 ### Community 77 - "Community 77"
 Cohesion: 0.29
 Nodes (9): button(), keepTyping(), remember(), sureButton(), timer(), begin(), finish(), idle() (+1 more)
-
-### Community 78 - "Community 78"
-Cohesion: 0.20
-Nodes (7): clears(), fullScreen(), plain(), show(), terminal(), followSections(), readingBar()
 
 ### Community 79 - "Community 79"
 Cohesion: 0.15
@@ -477,7 +526,7 @@ Nodes (10): Find a module you've never used, Inventories in YAML, Practice lab, 
 
 ### Community 90 - "Community 90"
 Cohesion: 0.18
-Nodes (10): Check it, then run it, Choose what to run, Get the spaces right, Look modules up offline, Practice lab, Put playbooks together, Sources, Test yourself (+2 more)
+Nodes (10): Check it, then run it, Choose what to run, Get the spaces right, Look modules up offline, Modules for everyday jobs, Practice lab, Put playbooks together, Sources (+2 more)
 
 ### Community 91 - "Community 91"
 Cohesion: 0.18
@@ -500,12 +549,8 @@ Cohesion: 0.18
 Nodes (10): Change or delete an account, Create a group, Create an account, Give someone root access with sudo, Practice lab, See who's who, Set when a password expires, Sources (+2 more)
 
 ### Community 96 - "Community 96"
-Cohesion: 0.24
-Nodes (10): disable(), enable(), enabled(), fromFstab(), gap(), load(), locate(), parse() (+2 more)
-
-### Community 97 - "Community 97"
-Cohesion: 0.22
-Nodes (11): down(), execute(), fire(), httpdConf(), listenOn(), may(), program(), reload() (+3 more)
+Cohesion: 0.32
+Nodes (8): disable(), enable(), enabled(), fromFstab(), load(), locate(), parse(), uninstall()
 
 ### Community 98 - "Community 98"
 Cohesion: 0.20
@@ -579,29 +624,233 @@ Nodes (6): Exam 1, Exam 2, How close is it to the real one?, How to spend the ti
 Cohesion: 0.29
 Nodes (6): Exam 1, Exam 2, How close is it to the real one?, How to spend the time, Sources, What your score means
 
+### Community 116 - "Community 116"
+Cohesion: 0.11
+Nodes (23): ae(), be(), C(), dt(), _e(), Ee(), fe(), H() (+15 more)
+
+### Community 118 - "Community 118"
+Cohesion: 0.17
+Nodes (11): apps, assert, [data], keys, NOTHING, { page, dataIn, text, seeded, Practice, Shortcuts }, rex, shifted (+3 more)
+
+### Community 119 - "Community 119"
+Cohesion: 0.21
+Nodes (3): Consoles, printOf(), TicketDesk
+
+### Community 120 - "Community 120"
+Cohesion: 0.22
+Nodes (3): read(), send(), webex()
+
+### Community 121 - "Community 121"
+Cohesion: 0.22
+Nodes (7): assert, { page, read, text }, test, vm, idsIn(), page(), read()
+
+### Community 122 - "Community 122"
+Cohesion: 0.39
+Nodes (8): clear(), give(), load(), ready(), shared(), start(), take(), within()
+
+### Community 123 - "Community 123"
+Cohesion: 0.29
+Nodes (6): detail(), gap(), showStatus(), date(), when(), stamp()
+
+### Community 124 - "Community 124"
+Cohesion: 0.19
+Nodes (3): look(), payload(), relative()
+
+### Community 125 - "Community 125"
+Cohesion: 0.15
+Nodes (12): JSON, JSON, Practice lab, Rules that are easy to miss, Sources, Test yourself, The same data three ways, What they turn into in Python (+4 more)
+
+### Community 127 - "Community 127"
+Cohesion: 0.18
+Nodes (9): assert, [data], desk, enter(), { html }, { page, pages, dataIn, seeded, text, IOS, TicketDesk }, { REJECTED, TYPED, tap }, repair() (+1 more)
+
+### Community 128 - "Community 128"
+Cohesion: 0.26
+Nodes (13): 2025 Archive Index, 2026 Archive Index, Blog Section Index, Home Content Front Matter, Image: fun.gif, Image: lazyvim screenshot, Post: Cheatsheet, Post: Cloudflare Free Services (+5 more)
+
+### Community 129 - "Community 129"
+Cohesion: 0.17
+Nodes (11): Cross-site request forgery (CSRF), Cross-site scripting (XSS), Encrypt data on the move and at rest, Keep secrets out of code, Practice lab, Sources, SQL injection, Test yourself (+3 more)
+
+### Community 130 - "Community 130"
+Cohesion: 0.17
+Nodes (11): Code review, Merge, and settle a conflict, Practice lab, Read a unified diff, Sources, Test yourself, The commands on the exam, The three places (+3 more)
+
+### Community 131 - "Community 131"
+Cohesion: 0.17
+Nodes (11): A blocked port, A proxy, A VPN, Check in this order, Four faults on the exam, NAT, Practice lab, Sources (+3 more)
+
+### Community 132 - "Community 132"
+Cohesion: 0.17
+Nodes (11): DNS, Email, Ethernet and ARP, HTTP, HTTPS and HTTP/2, IPv4 and IPv6, Practice lab, Read headers with tcpdump, Sources (+3 more)
+
+### Community 134 - "Community 134"
+Cohesion: 0.18
+Nodes (10): Limits you have to work with, Other styles of API, Practice lab, Read the documentation, REST in one table, Sources, Status codes, Test yourself (+2 more)
+
+### Community 135 - "Community 135"
+Cohesion: 0.18
+Nodes (10): Catalyst Center: devices and clients, Library or requests?, List devices on the other platforms, Meraki: devices and clients, Organization → network → device or client, Practice lab, Sources, Test yourself (+2 more)
+
+### Community 136 - "Community 136"
+Cohesion: 0.18
+Nodes (10): Cipher suites, key exchange and versions, How attackers hide, PKCS, Practice lab, Read a certificate, Sources, Test yourself, Two kinds of encryption (+2 more)
+
+### Community 137 - "Community 137"
+Cohesion: 0.18
+Nodes (10): How fast was it?, Protected data, Sources, Test yourself, The Cyber Kill Chain, The Diamond Model, The four phases, What goes in a plan (+2 more)
+
+### Community 138 - "Community 138"
+Cohesion: 0.18
+Nodes (10): Filters in Wireshark, Follow the attack, Inline, or a copy?, Know your network's normal, Practice lab, Say what you found, Sources, Test yourself (+2 more)
+
+### Community 139 - "Community 139"
+Cohesion: 0.20
+Nodes (9): Collaboration platforms, Compute platforms, Network platforms, On-device APIs, side by side, One device at a time, or a controller?, Security platforms, Sources, Test yourself (+1 more)
+
+### Community 140 - "Community 140"
+Cohesion: 0.20
+Nodes (9): Docker's words, Practice lab, Read a Dockerfile, Sources, Test yourself, Use Docker, What edge computing gives you, What it runs on (+1 more)
+
+### Community 141 - "Community 141"
+Cohesion: 0.20
+Nodes (9): IP addresses, masks, routes and gateways, MAC addresses and VLANs, Ports to know, Read a topology diagram, Services, Sources, Test yourself, Three planes (+1 more)
+
+### Community 142 - "Community 142"
+Cohesion: 0.20
+Nodes (9): MVC: model, view, controller, Observer, Practice lab, Sources, Test-driven development, Test yourself, Two design patterns, Why split code up (+1 more)
+
+### Community 143 - "Community 143"
+Cohesion: 0.20
+Nodes (9): A name isn't a type, An example, Artifacts, and what they tell you, Practice lab, Read the report, Sources, Test yourself, What a sandbox does (+1 more)
+
+### Community 144 - "Community 144"
+Cohesion: 0.20
+Nodes (9): Blind spots, by place, Practice lab, Rules or behaviour?, Six kinds of data, Sources, Test yourself, What each technology gives you, What gets in the way (+1 more)
+
+### Community 145 - "Community 145"
+Cohesion: 0.22
+Nodes (11): down(), execute(), fire(), httpdConf(), listenOn(), may(), program(), reload() (+3 more)
+
+### Community 146 - "Community 146"
+Cohesion: 0.20
+Nodes (9): Build, Deployment, Graphify (OpenCode) via mise, NakaTechLabs site, Prerequisites, Project Layout, Run Locally, Security (+1 more)
+
+### Community 147 - "Community 147"
+Cohesion: 0.22
+Nodes (8): DevOps, Sources, Test a network before you change it, Test yourself, The pipeline, The same thing for a network, Three ways to run a project, What a team gets from it
+
+### Community 148 - "Community 148"
+Cohesion: 0.22
+Nodes (8): A request in Python, Practice lab, Read a sequence diagram, Sources, Test yourself, Three ways to say who you are, Webhooks, Work out what went wrong
+
+### Community 149 - "Community 149"
+Cohesion: 0.22
+Nodes (8): Environment variables, Find your way around, Manage files, Practice lab, Read a script before you run it, Sources, Test yourself, The exam
+
+### Community 150 - "Community 150"
+Cohesion: 0.22
+Nodes (8): NETCONF, On Cisco devices, Practice lab, Read a YANG model, RESTCONF, Sources, Test yourself, Why models help
+
+### Community 151 - "Community 151"
+Cohesion: 0.22
+Nodes (8): Attacks on endpoints, Find failed logins in a log, Network attacks, Practice lab, Social engineering, Sources, Test yourself, Web application attacks
+
+### Community 152 - "Community 152"
+Cohesion: 0.22
+Nodes (8): Know what you have, Patch in the right order, Read a vector, Scores that change, Sources, Test yourself, The base metrics, What a CVSS score says
+
+### Community 153 - "Community 153"
+Cohesion: 0.22
+Nodes (8): Attribution, Collect what disappears first, Four phases of forensics, Kinds of evidence, Practice lab, Show that nothing changed, Sources, Test yourself
+
+### Community 154 - "Community 154"
+Cohesion: 0.22
+Nodes (8): Get the times right, Practice lab, Regular expressions, Seven lines to read, Sources, Test yourself, The 5-tuple, Which log is it?
+
+### Community 155 - "Community 155"
+Cohesion: 0.22
+Nodes (8): Event IDs worth knowing, Linux, Practice lab, Processes, threads and services, Profile a server, Sources, Test yourself, Windows
+
+### Community 156 - "Community 156"
+Cohesion: 0.22
+Nodes (8): Agents, or no agents, Containers and virtual machines, Logs, SIEM and SOAR, Network, endpoint and application, On the endpoint, Security in the cloud, Sources, Test yourself
+
+### Community 157 - "Community 157"
+Cohesion: 0.22
+Nodes (8): Attack surface, Defense in depth, Sources, Test yourself, The CIA triad, The exam, Threat, vulnerability, exploit and risk, What you do about risk
+
+### Community 158 - "Community 158"
+Cohesion: 0.18
+Nodes (11): CCNA Automation and Cybersecurity labs, Colours, Editing Content, Facts in the study guides, Fault tickets, Keyboard shortcuts, Post front matter, Practice labs (+3 more)
+
+### Community 159 - "Community 159"
+Cohesion: 0.29
+Nodes (6): Practice lab, Read an Ansible playbook, Sources, Test yourself, The principles, Three tools
+
+### Community 160 - "Community 160"
+Cohesion: 0.29
+Nodes (6): Access control models, Authentication, authorization and accounting, Sources, Test yourself, The words of running a SOC, The words of threat work
+
+### Community 161 - "Community 161"
+Cohesion: 0.29
+Nodes (7): 2024 Archive Index, Image: bat.gif, Image: eza.gif, Image: zoxide.gif, Post: Bat Better Cat, Post: Eza Better ls, Post: Zoxide Better cd
+
+### Community 162 - "Community 162"
+Cohesion: 0.36
+Nodes (7): peek(), clears(), fullScreen(), plain(), pythonStep(), show(), terminal()
+
+### Community 163 - "Community 163"
+Cohesion: 0.18
+Nodes (9): assert, guide(), LAB, MATCH, NOW, { seeded, Exam }, short(), test (+1 more)
+
+### Community 165 - "Community 165"
+Cohesion: 0.40
+Nodes (4): Before you start, Sources, Take the exam, What's different from the real exam
+
+### Community 166 - "Community 166"
+Cohesion: 0.40
+Nodes (4): Before you start, Sources, Take the exam, What's different from the real exam
+
+### Community 169 - "Community 169"
+Cohesion: 0.61
+Nodes (6): begin(), finish(), idle(), keep(), save(), take()
+
+### Community 170 - "Community 170"
+Cohesion: 0.29
+Nodes (6): Conventions, Issue tracker: GitHub, Pull requests as a triage surface, Wayfinding operations, When a skill says "fetch the relevant ticket", When a skill says "publish to the issue tracker"
+
+### Community 171 - "Community 171"
+Cohesion: 0.33
+Nodes (5): Before exploring, read these, Domain Docs, File structure, Flag ADR conflicts, Use the glossary's vocabulary
+
+### Community 172 - "Community 172"
+Cohesion: 0.60
+Nodes (5): build(), buildButton(), buildLine(), load(), setUp()
+
 ## Ambiguous Edges - Review These
 - `Template: taxonomy_list.html` → `Partial: sidebar widgets`  [AMBIGUOUS]
   templates/partials/sidebar_widgets.html · relation: RELATED_TAXONOMY_NAV
 
 ## Knowledge Gaps
-- **826 isolated node(s):** `extends`, `alpha-value-notation`, `color-function-notation`, `selector-class-pattern`, `import-notation` (+821 more)
+- **1138 isolated node(s):** `extends`, `alpha-value-notation`, `color-function-notation`, `selector-class-pattern`, `import-notation` (+1133 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Template: taxonomy_list.html` and `Partial: sidebar widgets`?**
   _Edge tagged AMBIGUOUS (relation: RELATED_TAXONOMY_NAV) - confidence is low._
-- **Why does `terminal()` connect `Community 78` to `Community 64`, `Community 2`, `Community 5`, `Community 41`, `Community 13`, `Community 77`?**
+- **Why does `finish()` connect `Community 41` to `Community 121`, `Community 162`, `Community 4`, `Community 77`?**
   _High betweenness centrality (0.044) - this node is a cross-community bridge._
-- **Why does `finish()` connect `Community 41` to `Community 4`, `Community 77`, `Community 78`, `Community 23`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `terminal()` connect `Community 162` to `Community 64`, `Community 2`, `Community 5`, `Community 41`, `Community 77`, `Community 13`, `Community 122`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Why does `Player` connect `Community 4` to `Community 67`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **What connects `extends`, `alpha-value-notation`, `color-function-notation` to the rest of the system?**
-  _826 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.050314465408805034 - nodes in this community are weakly interconnected._
+  _1144 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.08 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._
+- **Should `Community 2` be split into smaller, more focused modules?**
+  _Cohesion score 0.08252252252252253 - nodes in this community are weakly interconnected._

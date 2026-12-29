@@ -2883,6 +2883,147 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   display: none;
 }
 
+// Fault tickets. The page has a panel to take one, and the ticket itself fills the screen like an exam.
+.tickets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 64px;
+  align-items: start;
+}
+
+:is(.tickets, .tickets-network, .tickets-fixed) h2 {
+  margin-bottom: 16px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+:is(.tickets-network, .tickets-fixed) {
+  margin-top: 64px;
+}
+
+.tickets-start .exam-report {
+  margin: 22px 0 16px;
+}
+
+.tickets-start .exam-report :is(th, td) {
+  border-color: var(--key);
+}
+
+.tickets-start .exam-how {
+  color: var(--ink);
+}
+
+.tickets-how {
+  max-width: 66ch;
+}
+
+:is(.tickets-how, .ticket-net, .ticket-said) ul {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.tickets-how code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--case);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  font-variant-ligatures: none;
+}
+
+.tickets-network .ticket-net {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 66ch);
+  gap: 24px 64px;
+  align-items: start;
+}
+
+.ticket-net ul {
+  margin-top: 0;
+}
+
+.ticket-said:not(:empty) {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--case);
+}
+
+.ticket-said p {
+  font-weight: 600;
+}
+
+.ticket-said ul {
+  margin: 8px 0 0;
+}
+
+.ticket-said ul + p {
+  margin-top: 14px;
+}
+
+.ticket-hints {
+  display: grid;
+  gap: 10px;
+  max-width: 60ch;
+  margin: 0 0 24px;
+  padding-left: 24px;
+}
+
+.ticket-hints[hidden] {
+  display: none;
+}
+
+.ticket-plan summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ticket-plan .ticket-net {
+  max-width: 60ch;
+  font-size: 17px;
+}
+
+.ticket-plan .network {
+  max-width: 420px;
+  margin: 8px 0 20px;
+}
+
+.ticket-unit {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+.ticket-answer {
+  max-width: 72ch;
+}
+
+.ticket-answer h3 {
+  margin: 28px 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ticket-answer pre {
+  margin: 8px 0 18px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--panel-text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ticket-answer a {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 // The results: the score on one side, every question on the other.
 
 .exam-body--results {
@@ -3477,6 +3618,15 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 }
 
 @media (max-width: 960px) {
+  .tickets,
+  .tickets-network .ticket-net {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.tickets-network, .tickets-fixed) {
+    margin-top: 48px;
+  }
+
   .shell {
     display: block;
     min-height: 0;
