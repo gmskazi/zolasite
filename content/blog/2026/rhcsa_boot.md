@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Running systems'
 +++
 
-If you can't log in, you can't do anything else, so practise this one until you don't need the notes. It's about six commands, and leaving one out can lock you out again.
+If you can't log in, you can't do anything else, so practice this one until you don't need the notes. It's about six commands, and leaving one out can lock you out again.
 
 **Exam objectives:** Interrupt the boot process to gain access to a system, boot into different targets manually, and modify the system bootloader.
 

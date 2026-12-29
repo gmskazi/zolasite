@@ -136,7 +136,7 @@ set -g @plugin 'omerxx/tmux-sessionx' # tmux session management
 
 set -g @themepack 'powerline/default/cyan' # use this theme for tmux
 
-set -g @resurrect-capture-pane-contents 'on' # allow tmux-ressurect to capture pane contents
+set -g @resurrect-capture-pane-contents 'on' # allow tmux-resurrect to capture pane contents
 set -g @continuum-restore 'on' # enable tmux-continuum functionality
 
 # Initialize TMUX plugin manager (keep this line at the very bottom of tmux.conf)

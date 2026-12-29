@@ -1,5 +1,5 @@
 +++
-title = 'RHCSA 1 - The exam, and how to practise for it'
+title = 'RHCSA 1 - The exam, and how to practice for it'
 description = 'What the RHCSA exam (EX200) is like on RHEL 10, how to build a practice system for free, and how to find help offline.'
 date = '2026-12-29T04:00:00Z'
 draft = false
@@ -49,7 +49,7 @@ The RHCE guides here cover the Ansible one, EX294. Passing it also gives you a c
 
 ## Build a practice system for free
 
-The labs in these guides are simulated in your browser. They only know what the guides cover, so they're for learning the commands. Before the exam, do everything again on a real system. Red Hat's no-cost developer subscription covers up to 16 systems for one person, and CentOS Stream 10 is close enough to practise on without an account.
+The labs in these guides are simulated in your browser. They only know what the guides cover, so they're for learning the commands. Before the exam, do everything again on a real system. Red Hat's no-cost developer subscription covers up to 16 systems for one person, and CentOS Stream 10 is close enough to practice on without an account.
 
 Make two virtual machines, so you can test from one to the other:
 

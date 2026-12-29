@@ -1,4 +1,4 @@
-# Nakatechlabs site
+# NakaTechLabs site
 
 [![CI](https://github.com/gmskazi/zolasite/actions/workflows/ci.yml/badge.svg)](https://github.com/gmskazi/zolasite/actions/workflows/ci.yml)
 [![Zola](https://img.shields.io/badge/Zola-0.23.6-0f766e?style=flat)](https://www.getzola.org/)

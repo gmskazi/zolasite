@@ -1,6 +1,6 @@
 +++
 title = "Practice labs"
-description = "Practise on simulated switches, routers and Linux servers in your browser. Nothing here is real Cisco or Red Hat equipment or software."
+description = "Practice on simulated switches, routers and Linux servers in your browser. Nothing here is real Cisco or Red Hat equipment or software."
 template = "labs.html"
 in_search_index = false
 

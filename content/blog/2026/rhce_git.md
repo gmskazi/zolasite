@@ -124,7 +124,7 @@ A development container is an image with the Ansible tools already in it: `ansib
 
 Your project's files are shared with the container, so changes are saved on your own machine. Anything you install in the container is gone when it's rebuilt.
 
-VS Code can't run on this page, so practise this part on a computer of your own. For Git in VS Code, the **Source Control** panel has a `+` for `git add`, a box for the message, and **Sync Changes** for push and pull. It uses the same repository, so you can mix it with the commands above.
+VS Code can't run on this page, so practice this part on a computer of your own. For Git in VS Code, the **Source Control** panel has a `+` for `git add`, a box for the message, and **Sync Changes** for push and pull. It uses the same repository, so you can mix it with the commands above.
 
 ## Practice lab
 
