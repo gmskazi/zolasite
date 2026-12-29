@@ -79,7 +79,7 @@
   // The small keyboard beside a post title. templates/components/keyboard.html has already
   // drawn it, lit and with its first key pressed.
   function setUp(board) {
-    const app = JSON.parse(board.querySelector("[data-shortcuts]").textContent);
+    const app = JSON.parse(board.querySelector("[data-keyboard-app]").textContent);
     const keyArea = board.querySelector("[data-keys]");
     const readout = board.querySelector("[data-readout]");
 

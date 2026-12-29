@@ -4,7 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { page, dataIn, text, Shortcuts } = require("./site.js");
+const { page, pages, dataIn, text, Shortcuts } = require("./site.js");
 
 // The longest text that fits on a key of the home page keyboard.
 const LONGEST = 40;
@@ -58,4 +58,11 @@ test("search finds shortcuts that have all of the words", () => {
   assert.deepEqual(found("rex split pane").map((line) => line.split(" ")[0]), ["Rex"]);
   assert.deepEqual(found("nothing says this"), []);
   assert.deepEqual(found("  "), []);
+});
+
+// static/js/search.js reads [data-shortcuts] from the page it's on, or from the home page if there's none.
+test("search can read the shortcuts on every page that has them", () => {
+  const found = pages.flatMap(({ url, html }) => [...html.matchAll(/<script [^>]*data-shortcuts>([\s\S]*?)<\/script>/g)].map(([, json]) => ({ url, json })));
+  assert.ok(found.some(({ url }) => url === "/"));
+  for (const { url, json } of found) assert.doesNotThrow(() => Shortcuts.read(json), url + " has shortcuts that search can't read");
 });

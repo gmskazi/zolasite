@@ -38,7 +38,7 @@
   {% set held = first_shown.press | join(sep=" ") | lower | split(pat=" ") %}
 
   <section class="keyboard" aria-label="{{ label }}" data-tone="{{ app.colour | default(value=0) }}" data-keyboard>
-    <script type="application/json" data-shortcuts>{{ app | json_encode() | safe }}</script>
+    <script type="application/json" data-keyboard-app>{{ app | json_encode() | safe }}</script>
 
     <div class="readout" aria-live="polite" data-readout>
       {% for shortcut in shown %}
