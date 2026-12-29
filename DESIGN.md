@@ -59,7 +59,7 @@ tags, its title and its headings. Never pick one because it looks good in a spot
   use `--tone-1` to `--tone-5` directly. The network diagram, a finished lab task and the strip below are the exceptions.
 - `templates/components/tone.html` picks the number for a guide, topic or tag, from `areas` and `colours` in `zola.toml`.
   Apps set theirs with `colour` in `data/shortcuts.toml`. Rex, the first app, has none, so it keeps the set's `--lit`.
-- A CCNA guide's tone is the part of the exam it covers. The CCNA list and the Labs page say which is which.
+- A study guide's tone is the part of the exam it covers. The list for each series and the Labs page say which is which.
 - The set's own `--lit` still marks what's chosen, apart from the home page, where the chosen app lends its tone.
 - On `--panel`, which is dark in every set, the tones are always Carbon's.
 
@@ -152,6 +152,8 @@ What phones use in place of the keyboard, the side column and the post keycaps.
   The chosen one is `--mod`, a `--key` key for the second row on the home page, or `--lit` for an app. The rows stay at the top as you scroll.
 - `.list-row` is a line you can tap from edge to edge, at least 52px tall: a shortcut with its keycaps, a guide or a lab.
 - `.big-key` is a wide key for the one thing to do next, such as "Carry on reading" or the full practice exam.
+- `.post-series` stands for a whole series of study guides on the Guides page. It's a wide key in the series' tone on big
+  screens, and a row on phones. Its guides aren't listed there as well.
 - On the Shortcuts tab, tapping a shortcut pins it. Pinned ones have `--lit` keycaps and get their own chip.
 
 ### Small keyboard
@@ -233,6 +235,29 @@ On phones the guide has a button, "Open the lab", and the lab fills the screen:
   output and the line are left.
 - A lab in a practice test gets the same keys, but stays inside the test and never says when a task is done. While you
   type, "Start again" and "Next question" step aside.
+
+The Red Hat guides have the same lab with Linux servers in it. `templates/components/rhel_lab.html` draws the tasks.
+
+- A task is one line that says what it's about, then a point for each thing that's needed. What has to be typed exactly
+  is code. `templates/components/task_text.html` draws it, and `describe` in `static/js/lab.js` does for the parts that
+  need JavaScript. Change both together.
+- A command that opens an editor, such as `vim`, puts a text box in place of the line, with "Save and close" and "Close
+  without saving". Long lines scroll instead of wrapping, because YAML depends on its indents, and Enter keeps the indent.
+- On phones the text box also takes the output's place. While you type, it takes the task's too.
+
+The Labs page has a group for each exam, and a button at the top that jumps to each one.
+
+### Hands-on practice exam
+
+Tasks on simulated servers against a clock, for the exams that are done that way. `templates/components/paper.html` draws the
+start panel, `static/js/paper.js` draws the exam, and `static/js/paper-sitting.js` has its rules.
+
+- It fills the screen, like a practice test. The tasks are a row of number keys, with the open one in `--lit` and those
+  marked as finished in `--mod` with a tick. The task is on the left and the terminal on the right.
+- You can do the tasks in any order. "Mark as finished" is only for keeping track, and the page never says whether a
+  task is right before the end.
+- The results give the score, a table of subjects, then every task with one way to do it. Those that weren't done
+  start open.
 
 ### Code block
 

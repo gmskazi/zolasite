@@ -9,7 +9,10 @@
     </div>
 
     {% include "partials/topic_chips.html" %}
-    {% if newest.extra.series and newest.extra.series == term.name %}{% include "partials/areas.html" %}{% endif %}
+    {% if newest.extra.series and newest.extra.series == term.name %}
+      {% set series = term.name %}
+      {% include "partials/areas.html" %}
+    {% endif %}
     <section class="post-list" aria-label="{{ term.name }}">
       {% for page in term.pages %}
         {% include "partials/post_row.html" %}

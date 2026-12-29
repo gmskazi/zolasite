@@ -1,0 +1,37 @@
+{# A Linux practice lab from data/rhcsa.toml: {{ <rhel_lab id="rhcsa-users" /> }}. The start of
+   the ID says which file. The tasks and answers work without JavaScript. static/js/lab.js adds the terminal,
+   and static/js/rhel-session.js checks the tasks.
+
+   As in lab.html, there can't be a blank line here. #}
+{%- component rhel_lab(id) %}
+{%- set track = id | split(pat="-") | first %}
+{%- set data = load_data(path="data/" ~ track ~ ".toml") %}
+{%- set found = [one for one in data.labs if one.id == id] %}
+{%- if found | length == 0 %}{{ throw(message="No lab called " ~ id ~ " in data/" ~ track ~ ".toml") }}{% endif %}
+{%- set lab = found | first %}
+<div class="lab" id="lab-{{ lab.id }}">
+  <div class="lab-head">
+    <h3>{{ lab.title | escape_html }}</h3>
+    <p>{{ lab.intro | escape_html }}</p>
+    <p class="lab-cables">These servers are simulated in your browser. They don't run Red Hat Enterprise Linux.</p>
+  </div>
+  <div class="lab-terminal" data-lab-terminal>
+    <p>Turn on JavaScript to use the practice terminal. The tasks and answers still work without it.</p>
+  </div>
+  <div class="lab-list">
+    <p class="lab-progress" data-lab-progress role="status">{{ lab.tasks | length }} tasks</p>
+    <ol class="lab-tasks">
+      {%- for task in lab.tasks %}
+        <li>
+          {% if lab.consoles | length > 1 %}{% set on = task.on %}{% else %}{% set on = "" %}{% endif %}{{ <task_text text={task.text} on={on} /> }}
+          <details>
+            <summary>Show the commands</summary>
+            <pre>{{ task.answer | trim | escape_html | replace(from="\n\n", to="\n&#10;") | safe }}</pre>
+          </details>
+        </li>
+      {%- endfor %}
+    </ol>
+  </div>
+  <script type="application/json">{ "lab": {{ lab | json_encode | replace(from="</", to="<\/") | safe }}, "setups": {{ data.setups | json_encode | replace(from="</", to="<\/") | safe }} }</script>
+</div>
+{%- endcomponent rhel_lab %}

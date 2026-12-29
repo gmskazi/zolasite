@@ -13,7 +13,7 @@ test("every section gets a layout that suits what's in it", () => {
   for (const { url, html } of guides) {
     for (const part of partsOf(html)) {
       const has = (tag) => new RegExp("<" + tag + "[ >]").test(part.html.split('class="tag-list')[0]);
-      const special = /class="(?:lab|exam)"/.test(part.html);
+      const special = /class="(?:lab|exam|exam paper)"/.test(part.html);
       const wanted = special ? ["wide"] : has("pre") || has("table") ? ["split", "sheet"] : ["text"];
       assert.ok(wanted.includes(part.kind), url + " has a section laid out as " + part.kind + ", not " + wanted.join(" or "));
     }

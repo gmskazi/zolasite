@@ -7,7 +7,8 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
 
-for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", "exam-sitting", "shortcuts"]) require(path.join(ROOT, "static/js", name + ".js"));
+const RHEL = ["files", "shell", "text", "selinux", "machine", "users", "software", "storage", "network", "services", "session"].map((name) => "rhel-" + name);
+for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, "exam-sitting", "paper-sitting", "shortcuts"]) require(path.join(ROOT, "static/js", name + ".js"));
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
@@ -29,8 +30,16 @@ function dataIn(html, marker) {
 
 const text = (html) => html.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x2F;/g, "/").replace(/&amp;/g, "&");
 
-const labs = pages.flatMap(({ url, html }) => dataIn(html, 'class="lab"').map((lab) => ({ url, ...lab })));
-const exams = pages.flatMap(({ url, html }) => dataIn(html, 'class="exam"').map((data) => ({ url, data })));
+// `labs` and `exams` are the Cisco ones. The Red Hat guides have `linuxLabs`, `quizzes` and `papers`.
+const redHat = (url) => /^\/blog\/\d+\/rhc(?:sa|e)-/.test(url);
+const onPages = (marker) => pages.flatMap(({ url, html }) => dataIn(html, marker).map((data) => ({ url, data })));
+const allLabs = onPages('class="lab"').map(({ url, data }) => ({ url, ...data }));
+const allExams = onPages('class="exam"');
+const labs = allLabs.filter(({ url }) => !redHat(url));
+const linuxLabs = allLabs.filter(({ url }) => redHat(url));
+const exams = allExams.filter(({ url }) => !redHat(url));
+const quizzes = allExams.filter(({ url }) => redHat(url));
+const papers = onPages('class="exam paper"');
 
 // A repeatable stand-in for Math.random.
 function seeded(seed) {
@@ -43,4 +52,7 @@ function seeded(seed) {
   };
 }
 
-module.exports = { read, pages, page, dataIn, text, labs, exams, seeded, IOS: globalThis.IOS, Exam: globalThis.Exam, Shortcuts: globalThis.Shortcuts };
+module.exports = {
+  read, pages, page, dataIn, text, labs, exams, linuxLabs, quizzes, papers, seeded,
+  IOS: globalThis.IOS, RHEL: globalThis.RHEL, Exam: globalThis.Exam, Paper: globalThis.Paper, Shortcuts: globalThis.Shortcuts,
+};

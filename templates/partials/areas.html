@@ -1,6 +1,6 @@
-{# What the keycap colours of the CCNA guides mean. #}
+{# What the keycap colours of a series mean. Expects `series`. #}
 <ul class="areas" aria-label="What the colours mean">
-  {% for area in config.extra.areas %}
+  {% for area in config.extra.areas[series] %}
     <li><span class="swatch-key" data-tone="{{ loop.index }}" aria-hidden="true"></span>{{ area }}</li>
   {% endfor %}
 </ul>

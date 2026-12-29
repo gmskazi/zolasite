@@ -996,7 +996,6 @@ button.bench-name:hover,
 .pocket,
 .phone-guides,
 .topic-chips,
-.post-list .post-series,
 .site-footer .footer-nav,
 .search-hint,
 .bar,
@@ -1189,6 +1188,24 @@ button.bench-name:hover,
 
 .areas .swatch-key {
   margin-right: 9px;
+}
+
+// One series of labs on the Labs page.
+.lab-track > h2 {
+  margin-bottom: 14px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.lab-track + .lab-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 24px;
+}
+
+.lab-track {
+  margin-top: 64px;
 }
 
 .bar {
@@ -1412,6 +1429,43 @@ button.bench-name:hover,
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 620px), 1fr));
   column-gap: 56px;
+}
+
+// Each series of study guides, as one key.
+.series-list {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  padding: 6px 0 22px;
+}
+
+.post-series {
+  --depth: 5px;
+
+  display: grid;
+  gap: 2px;
+  padding: 16px 20px 18px;
+  border-radius: 10px;
+  background: var(--tone);
+  box-shadow: 0 var(--depth) 0 var(--tone-skirt);
+  color: var(--on-tone);
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.post-series:active {
+  box-shadow: 0 1px 0 var(--tone-skirt);
+  transform: translateY(calc(var(--depth) - 1px));
+}
+
+.post-series .list-note {
+  color: inherit;
+}
+
+.post-series .swatch-key {
+  display: none;
 }
 
 .post-row {
@@ -1764,7 +1818,7 @@ button.bench-name:hover,
   list-style: none;
 }
 
-.lab .lab-tasks li {
+.lab .lab-tasks > li {
   position: relative;
   margin: 0;
   padding: 12px 14px 12px 52px;
@@ -1772,7 +1826,7 @@ button.bench-name:hover,
   counter-increment: task;
 }
 
-.lab-tasks li::before {
+.lab-tasks > li::before {
   position: absolute;
   top: 11px;
   left: 14px;
@@ -1858,6 +1912,18 @@ button.bench-name:hover,
   font-size: 18px;
   font-weight: 600;
   line-height: 1.34;
+}
+
+.lab-task-text > p {
+  margin: 0;
+}
+
+.lab-task-text .task-points {
+  gap: 4px;
+  max-height: 24vh;
+  overflow-y: auto;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .lab-task pre {
@@ -1990,6 +2056,57 @@ button.bench-name:hover,
   font-size: 16px;
 }
 
+// Where a Linux lab edits a file. It takes the command line's place.
+.lab-editor {
+  display: grid;
+  gap: 8px;
+  margin: 0 8px;
+}
+
+.lab-editor[hidden],
+.is-editing :is(.lab-line, .lab-next, .lab-taps, .lab-keys) {
+  display: none;
+}
+
+.lab-editing {
+  padding: 4px 10px 0;
+  color: var(--panel-muted);
+}
+
+.lab-editor textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--panel-key);
+  color: var(--panel-text);
+  font: 500 16px/1.5 var(--font-mono);
+  font-variant-ligatures: none;
+  tab-size: 8;
+  resize: vertical;
+}
+
+.lab-editor textarea:focus-visible {
+  outline: 3px solid var(--panel-text);
+  outline-offset: -3px;
+}
+
+// Keeps the terminal the same height while a file is open.
+.is-editing .lab-screen {
+  height: 170px;
+}
+
+.lab-editor-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-editor-keys .btn:not(.btn--main) {
+  background: var(--panel-key);
+  color: var(--panel-text);
+}
+
 .lab-keys {
   display: flex;
   flex-wrap: wrap;
@@ -2002,7 +2119,7 @@ button.bench-name:hover,
   color: var(--panel-text);
 }
 
-.lab-keys .btn:last-child {
+.lab-keys .lab-again {
   margin-left: auto;
 }
 
@@ -2012,6 +2129,7 @@ button.bench-name:hover,
 
 .lab-tab:focus-visible,
 .lab-screen:focus-visible,
+.lab-editor-keys .btn:focus-visible,
 .lab-keys .btn:focus-visible {
   outline-offset: -3px;
   outline-color: var(--panel-text);
@@ -2127,7 +2245,7 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   margin: 0;
 }
 
-.exam-dialog code {
+:is(.exam-dialog, .lab-dialog) code {
   font-family: var(--font-mono);
   font-size: 0.88em;
   font-variant-ligatures: none;
@@ -2186,8 +2304,97 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   grid-template-columns: minmax(300px, 2fr) minmax(0, 5fr);
 }
 
+.exam-body--paper {
+  grid-template-columns: minmax(340px, 2fr) minmax(0, 4fr);
+  gap: 32px 48px;
+}
+
+// A hands-on practice exam: its tasks as a row of keys, then the one that's open.
+.paper-tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 28px;
+}
+
+.paper-key {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--key);
+  color: var(--ink);
+  font: 600 17px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.paper-key.is-done {
+  background: var(--mod);
+  color: var(--mod-text);
+}
+
+.paper-key[aria-current] {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.paper-key.is-done::after {
+  content: " ✓";
+}
+
+.paper-key:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+// What to do in a task: a line that says what it's about, then one line for each thing that's needed.
+.paper-task {
+  max-width: 54ch;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.5;
+  outline: 0;
+}
+
+.paper-task > p {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+:is(.lab, .lab-dialog, .exam, .exam-dialog) .task-points {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+}
+
+.task-points li::marker {
+  color: var(--muted);
+}
+
+.paper-where {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.paper-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.paper + .paper {
+  margin-top: 40px;
+}
+
 .exam-question {
   max-width: 46ch;
+  overflow-wrap: anywhere;
   font-size: 24px;
   font-weight: 600;
   line-height: 1.4;
@@ -2443,6 +2650,14 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
 .exam-item[open] {
   margin-bottom: 26px;
+}
+
+.exam-dialog .exam-item > .task-points {
+  margin: 0 0 16px;
+}
+
+.exam-item + .exam-heading {
+  margin-top: 48px;
 }
 
 .exam-mark {
@@ -3272,12 +3487,35 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     max-width: none;
   }
 
-  .post-list .post-series {
-    display: flex;
-    font-weight: 700;
+  .series-list {
+    display: block;
+    padding: 0;
   }
 
-  .post-list--grouped .post-row--series,
+  .post-series {
+    display: flex;
+    gap: 14px;
+    padding: 8px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: 17px;
+  }
+
+  .post-series:active {
+    box-shadow: none;
+    transform: none;
+  }
+
+  .post-series .list-note {
+    color: var(--muted);
+  }
+
+  .post-series .swatch-key {
+    display: inline-block;
+  }
+
   .post-row div > p,
   .post-row time,
   .post-row-read,
@@ -3892,6 +4130,42 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     padding-bottom: 14px;
   }
 
+  // A file that's being edited gets the output's space too. While typing it also gets the task's.
+  .lab-terminal.is-editing :is(.lab-tabs, .lab-screens) {
+    display: none;
+  }
+
+  .lab-editor {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .lab-dialog .lab-editor {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lab-editor textarea {
+    height: 100%;
+    resize: none;
+  }
+
+  .exam-dialog .lab-editor {
+    height: 60vh;
+  }
+
+  [data-typing] .lab-dialog:has(.is-editing) .lab-task {
+    display: none;
+  }
+
+  [data-typing] .lab-editor {
+    padding-bottom: 10px;
+  }
+
+  [data-typing] .exam-dialog .lab-editor {
+    height: calc(var(--view-height) - 100px);
+  }
+
   // In a test the tasks are above the terminal, which goes edge to edge. The shadow covers the hairline that
   // rounding leaves below it.
   .exam-dialog .lab-terminal {
@@ -3916,7 +4190,7 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     text-underline-offset: 4px;
   }
 
-  .exam-dialog .lab-keys .btn:not(:last-child) {
+  .exam-dialog .lab-keys .btn:not(.lab-again) {
     display: none;
   }
 
@@ -4019,6 +4293,16 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     bottom: calc(62px + env(safe-area-inset-bottom));
   }
 
+  .lab-editor {
+    position: absolute;
+    inset: 0 0 0 50%;
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .exam-dialog .lab-editor {
+    height: auto;
+  }
+
   // The keyboard leaves a strip about 100px high, so only the output and the command line stay.
   [data-typing] :is(.lab-task, .lab-tabs, .lab-taps, .exam-bar) {
     display: none;
@@ -4034,6 +4318,15 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
   [data-typing] .lab-line {
     height: 100%;
+  }
+
+  [data-typing] .lab-editor {
+    left: 0;
+    padding: 0;
+  }
+
+  [data-typing] :is(.lab-editing, .lab-editor-keys) {
+    display: none;
   }
 }
 

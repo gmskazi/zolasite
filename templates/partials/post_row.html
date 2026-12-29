@@ -9,7 +9,7 @@
 {% else %}
   {% set cap = "post" %}
 {% endif %}
-<article class="post-row{% if page.extra.series %} post-row--series{% endif %}">
+<article class="post-row">
   <span class="post-cap" aria-hidden="true">
     <span class="key" data-tone="{{ <tone page={page} /> }}">{{ cap }}</span>
   </span>

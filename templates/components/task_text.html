@@ -1,0 +1,10 @@
+{# What to do in a task from data/rhcsa.toml. The first line says what it's about, and every line
+   after it is one thing that's needed. Text in `backquotes` is code. static/js/lab.js has the same rules, in
+   describe(). There can't be a blank line here, as in lab.html. #}
+{%- component task_text(text, on="") %}
+{%- set rows = text | trim | escape_html | regex_replace(pattern="`([^`]+)`", rep="<code>$1</code>") | split(pat="\n") %}
+<p>{% if on %}<strong>On {{ on | escape_html }}:</strong> {% endif %}{{ rows | first | safe }}</p>
+{%- if rows | length > 1 %}
+<ul class="task-points">{% for row in rows %}{% if not loop.first %}<li>{{ row | safe }}</li>{% endif %}{% endfor %}</ul>
+{%- endif %}
+{%- endcomponent task_text %}

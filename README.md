@@ -20,7 +20,8 @@ I need without as much overhead.
 ## Project Layout
 
 - `content/` - site pages and blog posts
-- `data/` - shortcuts and key layout for the home page keyboard, and the CCNA labs and practice tests
+- `data/` - shortcuts and key layout for the home page keyboard, and the labs and tests in the CCNA
+  and RHCSA guides
 - `templates/` - Zola templates, partials and components
 - `sass/` - compiled stylesheet source (`sass/main.scss`)
 - `static/` - static assets served as-is (images, favicon, etc.)
@@ -75,11 +76,11 @@ These optional fields go under `[extra]`:
 | `layout` | Set to `"sheet"` to run tables in columns, as in the cheatsheet. Leave it out for a normal guide. |
 | `keyboard` | Adds a small keyboard beside the title. See `content/blog/2026/rex.md` for an example that uses `data/shortcuts.toml`, and `content/blog/2024/tmux.md` for one with its own list. |
 | `diagram` | Adds a network diagram beside the title. See `content/blog/2026/ccna_packets.md` for an example, and `templates/components/diagram.html` for the options. |
-| `area` | The part of the CCNA exam a guide covers, from `areas` in `zola.toml`. It sets the guide's colour. |
-| `series` | Groups posts in the home page's guide list, so a series takes one row. Set it to a tag that all of the posts share, such as `CCNA`. |
+| `area` | The part of the exam a study guide covers, from `areas` in `zola.toml`. It sets the guide's colour. |
+| `series` | Groups posts in the lists of guides, so a series takes one key or row. Set it to a tag that all of the posts share, such as `CCNA`. A series that starts with `RHC` also loads the Linux simulator. |
 
-To hide something until it's clicked, use `<details>` and `<summary>`, with a blank line around what's inside. For the CCNA
-questions, see "Practice tests" below.
+To hide something until it's clicked, use `<details>` and `<summary>`, with a blank line around what's inside. For the
+study guides' questions, see "Practice tests" and "Red Hat labs and exams" below.
 
 On wide screens, code and tables sit beside the text just before them, so put each explanation above its code. Start
 sections with an h2 (`##`), because each one is laid out on its own. `templates/components/sections.html` makes every layout
@@ -103,6 +104,9 @@ The Made Easy IT link in the footer comes from `business` in `zola.toml`. The on
 
 ### Practice labs
 
+The labs and practice exams are simulations. Say so wherever they're named, and never describe them as real Cisco or Red
+Hat systems.
+
 The CCNA guides have a simulated Cisco terminal with tasks that tick themselves off. Show one in a post with
 `{{ <lab id="vlans" /> }}`, under its own h2.
 
@@ -111,8 +115,8 @@ The CCNA guides have a simulated Cisco terminal with tasks that tick themselves 
 - `static/js/ios.js` simulates the network, `static/js/ios-shell.js` handles the commands, `static/js/ios-ansible.js` runs
   playbooks on a simulated Linux machine. `static/js/lab-session.js` runs one lab from start to finish, including which
   tasks are done, and `static/js/lab.js` draws it. They load only on pages with a lab.
-- The Labs page, `/labs/`, finds every post that shows a lab, so a new one is listed by itself. It's in the
-  menu, which is `main_nav` in `zola.toml`, and in the bottom bar on phones.
+- The Labs page, `/labs/`, has a group for each entry in `tracks` in `content/labs/_index.md`. It finds every post in
+  that series that shows a lab, so a new one is listed by itself. The page is in the menu, which is `main_nav` in `zola.toml`, and in the bottom bar on phones.
 - On phones a command is built by tapping words and numbers. `offers` in `lab-session.js` works out what fits next from the
   simulator's own `?` help, so a command added with `add(...)` can be tapped too.
 - The simulator knows the commands in these guides, not all of IOS. To teach it another one, add a line with
@@ -141,6 +145,30 @@ questions in proportion to that version's sections.
 - After changing a question, run `mise run test`, which checks every question and draws hundreds of tests. Restart
   `zola serve` to see the change. Anyone partway through that test starts again.
 
+### Red Hat labs and exams
+
+The RHCSA guides have simulated Linux servers instead of Cisco ones. In a post:
+
+- `{{ <rhel_lab id="rhcsa-users" /> }}` shows a lab, with tasks that tick themselves off.
+- `{{ <quiz id="rhcsa-users" /> }}` shows a guide's short test.
+- `{{ <paper id="rhcsa-paper-1" /> }}` shows a hands-on practice exam, with tasks against the clock.
+
+They're all in `data/rhcsa.toml`. The comments at the top explain every field.
+
+- A task has an `answer`, which is what you'd type, and a `check`, which is commands that all have to succeed. `@serverb` at
+  the start of a line runs it on another server. In an answer, `:wq` saves the file that an editor has open.
+- In a task's `text`, the first line says what to do. Each line after it is one thing that's needed, and is drawn as a
+  point. Put anything the visitor has to type exactly in backquotes.
+- When a practice exam ends, every server restarts before the tasks are checked.
+- `static/js/rhel-*.js` simulates the servers. `rhel-shell.js` is Bash, `rhel-session.js` runs a lab from start to
+  finish, and the others are named after what they do. `templates/page.html` loads them, and the order matters.
+- `static/js/paper-sitting.js` has a practice exam's rules, and `static/js/paper.js` draws it. What was typed is kept in the
+  visitor's browser and typed again after a reload, so nobody loses their place.
+- To teach the servers a command, add it with `add(...)` in the file it belongs to. Compare it with a real CentOS Stream 10
+  or RHEL 10 system first, because the messages are meant to be the same.
+- The objectives are Red Hat's, for EX200 on RHEL 10. Write your own tasks and questions. The real ones are
+  confidential.
+
 ### Colours
 
 Visitors choose between three keycap sets: Slate, Carbon and Moss. Until they choose, the site shows Carbon if their
@@ -150,7 +178,7 @@ Each set also has five subject colours, so a Mac guide is always the Mac colour.
 
 - **Topics and tags:** `colours` in `zola.toml`, as a number from 1 to 5. A guide takes the colour of the last topic in
   its `categories`, so give a new topic a number there. A tag that isn't listed takes the colour of its newest guide.
-- **CCNA guides:** `area` in the guide's front matter.
+- **Study guides:** `area` in the guide's front matter.
 - **Apps on the home page:** `colour` in `data/shortcuts.toml`.
 
 ## Tooling and Checks (mise)

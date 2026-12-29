@@ -111,13 +111,23 @@
 {% endblock bar %}
 
 {% block scripts %}
-  {# A test has labs in it, so it needs the terminal too. #}
+  {# A test has labs in it, so it needs the terminal too. Only the Red Hat lessons need the Linux simulator.
+     The order matters. #}
   {% set scripts = [] %}
-  {% if page.content is containing(pat='class="lab"') or page.content is containing(pat='class="exam"') %}
+  {% if page.extra.series is defined and page.extra.series is starting_with(pat="RHC") %}
+    {% set_global scripts = ["js/rhel-files.js", "js/rhel-shell.js", "js/rhel-text.js", "js/rhel-selinux.js", "js/rhel-machine.js", "js/rhel-users.js", "js/rhel-software.js", "js/rhel-storage.js", "js/rhel-network.js", "js/rhel-services.js"] %}
+    {% set_global scripts = [...scripts, "js/rhel-session.js", "js/lab.js"] %}
+  {% elif page.content is containing(pat='class="lab"') or page.content is containing(pat='class="exam"') %}
     {% set_global scripts = ["js/ios.js", "js/ios-shell.js", "js/ios-ansible.js", "js/lab-session.js", "js/lab.js"] %}
+  {% endif %}
+  {% if page.content is containing(pat='class="exam"') or page.content is containing(pat='class="exam paper"') %}
+    {% set_global scripts = [...scripts, "js/exam-parts.js"] %}
   {% endif %}
   {% if page.content is containing(pat='class="exam"') %}
     {% set_global scripts = [...scripts, "js/exam-sitting.js", "js/exam.js"] %}
+  {% endif %}
+  {% if page.content is containing(pat='class="exam paper"') %}
+    {% set_global scripts = [...scripts, "js/paper-sitting.js", "js/paper.js"] %}
   {% endif %}
   {% for script in scripts %}
     <script src="{{ get_url(path=script, cachebust=true) | replace(from=config.base_url, to='') | safe }}"></script>

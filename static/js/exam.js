@@ -1,57 +1,14 @@
-// Draws the CCNA practice tests, run against the clock, one question at a time, no
-// going back, and no score until the end. exam-sitting.js has the rules. The questions come from
-// data/exams.toml. The test in progress and the last score are kept in this browser, and nothing is sent
-// anywhere.
+// Draws the practice tests with questions: against the clock, one question at a time, no going back, and no
+// score until the end. exam-sitting.js has the rules. The CCNA questions come from data/exams.toml, and Red
+// Hat's from data/rhcsa.toml. The test in progress and the last score are kept in this
+// browser, and nothing is sent anywhere.
 (function () {
   "use strict";
 
-  const { IOS, Exam } = window;
-  const { make } = IOS;
-  const { NUMBERS, plural, shuffle } = Exam;
-
-  // ---- Small helpers
-
-  // Adds text to a node, with `this` in the data drawn as code.
-  function rich(node, text) {
-    text.split("`").forEach(function (part, index) {
-      if (part) node.append(index % 2 ? make("code", "", part) : part);
-    });
-    return node;
-  }
-
-  function button(label, className, action) {
-    const node = make("button", className, label);
-    node.type = "button";
-    node.addEventListener("click", action);
-    return node;
-  }
-
-  function clock(ms) {
-    const seconds = Math.max(0, Math.ceil(ms / 1000));
-    const two = (value) => String(value).padStart(2, "0");
-    const hours = Math.floor(seconds / 3600);
-    return (hours ? hours + ":" + two(Math.floor(seconds / 60) % 60) : Math.floor(seconds / 60)) + ":" + two(seconds % 60);
-  }
-
-  function minutes(ms) {
-    const count = Math.max(1, Math.round(ms / 60000));
-    return plural(count, "minute");
-  }
-
-  // ---- What's remembered between visits
-
-  function remember(id, changes) {
-    try {
-      const all = JSON.parse(localStorage.getItem("exams") || "{}");
-      if (changes) {
-        all[id] = { ...all[id], ...changes };
-        localStorage.setItem("exams", JSON.stringify(all));
-      }
-      return all[id] || {};
-    } catch (error) {
-      return changes || {};
-    }
-  }
+  const { Lab, Exam } = window;
+  const { make } = Lab;
+  const { NUMBERS, shuffle } = Exam;
+  const { rich, button, sureButton, minutes, day, remember, timer, room, table, keepTyping } = window.ExamParts;
 
   // ---- The three kinds of question. Each draws itself and returns a function that reads the answer so far.
 
@@ -202,9 +159,9 @@
 
   function lab(found, side) {
     const area = make("div", "lab-terminal");
-    const session = new IOS.Session(found, { plain: true });
+    const session = Lab.session(found, { plain: true });
     side.append(area);
-    IOS.terminal(area, session, {});
+    Lab.terminal(area, session, {});
     return () => session.marks();
   }
 
@@ -217,15 +174,10 @@
     const { versions } = exam;
     const whole = versions.length > 0;
 
-    const dialog = make("dialog", "exam-dialog");
-    dialog.setAttribute("aria-label", data.title);
-    document.body.append(dialog);
-
     let sitting = null;
     let read = null;
-    let ticking = null;
-    let clockNode;
-    let speaker;
+    let time = null;
+    const dialog = room(data.title, () => Boolean(sitting && !sitting.over));
 
     // The version chosen for the next test.
     let version = exam.usual((remember(data.id).last || {}).version);
@@ -246,7 +198,7 @@
         if (whole) row.append(chooser());
         row.append(button(last ? "Take it again" : "Start the test", "btn btn--main", function () { begin(exam.start({ version: version ? version.id : "" })); }));
         if (sitting && sitting.over) row.append(button("See your results", "btn", function () { dialog.showModal(); }));
-        if (last) row.append(make("p", "", "Last time: " + last.score + "%" + (last.version ? " for " + last.version : "") + ", on " + new Date(last.date).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) + "."));
+        if (last) row.append(make("p", "", "Last time: " + last.score + "%" + (last.version ? " for " + last.version : "") + ", on " + day(last.date) + "."));
       }
       area.replaceChildren(row);
     }
@@ -272,11 +224,9 @@
       if (whole) version = sitting.version;
       frame();
       if (!dialog.open) dialog.showModal();
-      clearInterval(ticking);
+      time.start();
       // The time can run out between opening the page and carrying on.
-      if (sitting.over) return;
-      ticking = setInterval(tick, 500);
-      ask();
+      if (!sitting.over) ask();
     }
 
     const save = () => remember(data.id, { run: sitting.save() });
@@ -284,39 +234,10 @@
 
     function frame() {
       const bar = make("header", "exam-bar");
-      clockNode = make("p", "exam-clock");
-      clockNode.setAttribute("role", "timer");
-      speaker = make("p", "visually-hidden");
-      speaker.setAttribute("role", "status");
-      // It can't be undone, so it asks once first.
-      let sure;
-      const end = button("End test", "btn", function () {
-        if (sure) {
-          clearTimeout(sure);
-          finish(false);
-          return;
-        }
-        end.textContent = "End it now?";
-        sure = setTimeout(function () {
-          sure = null;
-          end.textContent = "End test";
-        }, 5000);
-      });
-      bar.append(make("p", "exam-title", title()), make("p", "exam-count"), clockNode, end);
-      const foot = make("footer", "exam-foot");
-      dialog.replaceChildren(bar, make("div", "exam-body"), foot, speaker);
-      tick();
-    }
-
-    let spoken = 0;
-    function tick() {
-      const left = sitting.left();
-      clockNode.textContent = clock(left) + " left";
-      clockNode.classList.toggle("is-low", left < 60000);
-      const mark = left < 60000 ? 1 : left < 300000 ? 5 : 0;
-      if (mark && mark !== spoken && exam.length > mark * 60000) speaker.textContent = plural(mark, "minute") + " left";
-      spoken = mark;
-      if (left <= 0) finish(true);
+      if (time) time.stop();
+      time = timer(() => sitting.left(), exam.length, function () { finish(true); });
+      bar.append(make("p", "exam-title", title()), make("p", "exam-count"), time.node, sureButton("End test", "End it now?", function () { finish(false); }));
+      dialog.replaceChildren(bar, make("div", "exam-body"), make("footer", "exam-foot"), time.speaker);
     }
 
     function ask() {
@@ -340,15 +261,10 @@
           item.append(make("strong", "", "On " + task.on + ": "));
           list.append(rich(item, task.text));
         });
-        left.append(list, make("p", "exam-how", "Cables: " + found.lab.cables.map((cable) => cable.replace(" - ", " to ")).join(", ") + "."));
+        left.append(list);
+        if (found.lab.cables) left.append(make("p", "exam-how", "Cables: " + found.lab.cables.map((cable) => cable.replace(" - ", " to ")).join(", ") + "."));
         read = lab(found, side);
-        // The phone's keyboard leaves room for the terminal and nothing else. phone.js sets data-typing.
-        const settle = function () {
-          if (document.documentElement.hasAttribute("data-typing")) body.scrollTop = body.scrollHeight;
-        };
-        new ResizeObserver(settle).observe(body);
-        // An iPhone scrolls by itself after a paste, and forgets the keyboard is there.
-        body.addEventListener("paste", function () { requestAnimationFrame(settle); });
+        keepTyping(body);
       } else {
         read = question.targets ? match(question, side) : choice(question, side);
       }
@@ -400,7 +316,7 @@
     // ---- The end
 
     function finish(late) {
-      clearInterval(ticking);
+      time.stop();
       if (read) sitting.answer(read());
       read = null;
       const results = sitting.finish();
@@ -412,7 +328,7 @@
       heading.tabIndex = -1;
       const line = make("p", "exam-sum", (late ? "Time's up. " : "") + right + " right, " + (part ? part + " partly right, " : "") + wrong + " wrong or not answered, in " + minutes(results.took) + ".");
       const outcome = make("section", "exam-outcome");
-      outcome.append(heading, line, make("p", "exam-how", "Every question counts the same here, and labs and matching can earn part of a mark. Cisco doesn't publish how it scores the real exam or what the pass mark is."));
+      outcome.append(heading, line, make("p", "exam-how", data.note));
 
       const again = make("div", "exam-start");
       again.append(button("Take it again", "btn btn--main", function () { begin(exam.start({ version: version ? version.id : "" })); }));
@@ -429,31 +345,6 @@
       dialog.replaceChildren(bar, body);
       heading.focus({ preventScroll: true });
       idle();
-    }
-
-    // Rows are lists of text or nodes, one for each heading.
-    function table(headings, rows) {
-      const node = make("table", "exam-report");
-      const head = make("tr");
-      headings.forEach(function (name) {
-        const cell = make("th", "", name);
-        cell.scope = "col";
-        head.append(cell);
-      });
-      const top = make("thead");
-      const rest = make("tbody");
-      top.append(head);
-      for (const cells of rows) {
-        const row = make("tr");
-        for (const item of cells) {
-          const cell = make("td");
-          cell.append(item);
-          row.append(cell);
-        }
-        rest.append(row);
-      }
-      node.append(top, rest);
-      return node;
     }
 
     function sections(results) {
@@ -525,17 +416,6 @@
       const first = area.querySelector("button");
       if (first) first.focus();
     }
-
-    // Esc clears the line in a lab, and it's too easy to press by accident to end a test.
-    dialog.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && sitting && !sitting.over) event.preventDefault();
-    });
-    dialog.addEventListener("cancel", function (event) {
-      if (sitting && !sitting.over) event.preventDefault();
-    });
-    dialog.addEventListener("close", function () {
-      if (sitting && !sitting.over) dialog.showModal();
-    });
 
     idle();
   });

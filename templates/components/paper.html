@@ -1,0 +1,22 @@
+{# A hands-on practice exam from [[papers]] in data/rhcsa.toml:
+   {{ <paper id="rhcsa-paper-1" /> }}. static/js/paper.js runs it, by the rules in static/js/paper-sitting.js. As in
+   lab.html, there can't be a blank line here. #}
+{%- component paper(id) %}
+{%- set track = id | split(pat="-") | first %}
+{%- set data = load_data(path="data/" ~ track ~ ".toml") %}
+{%- set found = [one for one in data.papers if one.id == id] %}
+{%- if found | length == 0 %}{{ throw(message="No practice exam called " ~ id ~ " in data/" ~ track ~ ".toml") }}{% endif %}
+{%- set paper = found | first %}
+<div class="exam paper" id="{{ id }}">
+  <p><strong>{{ paper.tasks | length }} tasks in {{ paper.minutes }} minutes.</strong> The servers are simulated in your browser. {{ paper.intro | escape_html | regex_replace(pattern="`([^`]+)`", rep="<code>$1</code>") | safe }}</p>
+  <div data-exam-start><p>Turn on JavaScript to take the exam. Without it, the tasks and answers are below.</p></div>
+  <noscript>
+    <ol>
+      {%- for task in paper.tasks %}
+        <li>{{ <task_text text={task.text} on={task.on} /> }}<details><summary>Show the commands</summary><pre>{{ task.answer | trim | escape_html | replace(from="\n\n", to="\n&#10;") | safe }}</pre></details></li>
+      {%- endfor %}
+    </ol>
+  </noscript>
+  <script type="application/json">{ "lab": {{ paper | json_encode | replace(from="</", to="<\/") | safe }}, "setups": {{ data.setups | json_encode | replace(from="</", to="<\/") | safe }}, "title": {{ (track | upper ~ " " ~ (paper.title | lower)) | json_encode | safe }}, "note": {{ data.note | json_encode | safe }} }</script>
+</div>
+{%- endcomponent paper %}

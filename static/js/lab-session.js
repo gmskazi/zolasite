@@ -19,6 +19,14 @@
   const DIGITS = "1234567890";
 
   class Session {
+    // What lab.js calls things, and which keys it draws.
+    static ways = {
+      machines: "Devices",
+      gear: "simulated devices",
+      help: true,
+      about: "Press Enter to run a command, ? to see what can come next, Tab to finish a word, and Esc to clear the line. It only knows the commands in these guides.",
+    };
+
     // With `plain`, the devices leave out the hints that real ones don't give.
     constructor({ lab, setup }, { plain = false } = {}) {
       this.lab = lab;
@@ -166,7 +174,7 @@
         const options = { ansible: ["-i", "-m", "-a"], "ansible-playbook": ["-i", "--check", "-v"] }[head.split(" ")[0]] || [];
         return [...options, ...Object.keys(files || {})].filter((word) => !head.includes(" " + word + " "));
       }
-      const told = this.lab.tasks.map((task) => task.text).join(" ");
+      const told = this.lab.tasks.map((task) => task.text).join(" ").replace(/`/g, "");
       const found = this.lab.tasks.flatMap((task, index) => {
         if (this.done[index] || task.on !== device) return [];
         return task.answer.split("\n").map((line) => line.trim()).filter((line) => line.toLowerCase().startsWith(head.toLowerCase())).map((line) => {

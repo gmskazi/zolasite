@@ -1,0 +1,3674 @@
+# The practice labs, short tests and practice exams of the RHCSA guides. A guide shows a lab with
+# {{ <rhel_lab id="rhcsa-users" /> }} and a test with {{ <quiz id="rhcsa-users" /> }}. Restart zola serve after
+# changing this file, then run mise run test.
+#
+# The exam objectives are Red Hat's, for EX200 on RHEL 10. The tasks and questions are original. Never add real
+# exam tasks: Red Hat's are confidential.
+#
+# A lab's `servers` start with the packages every RHEL server has, and those named in `packages`. `disks` gives
+# extra disks and their size in GiB. `setup` runs as root before the lab starts: shell commands, or the name of
+# some in [setups].
+#
+# Each task has:
+#   on      the server to do it on
+#   text    what to do. The first line says what it's about, and each line after it is one thing that's needed.
+#           `Backquotes` mark a file, a command or anything that has to be typed exactly.
+#   answer  one way to do it, typed line by line. After a command that opens an editor, the lines go into the
+#           file until ":wq". They're added to the end, or replace the file if the first is ":%d".
+#   check   shell commands that root runs out of sight, one on each line. The task is done when they all succeed.
+#           Start a line with "@serverb " to run it on another server.
+#   ran     a pattern to find in what was typed, for tasks that only look at something.
+#   after   true if it has to wait for the tasks before it, or "restart" if the server has to restart after them too.
+#           With "ready", what `ran` looks for has to be typed after them.
+
+#
+# A practice exam is in [[papers]]. It's a lab with `minutes`, whose tasks can be done in any order and are checked
+# at the end, after every server has restarted. `topic` is the lesson each task comes from. `locked` on a server
+# means that nobody is logged in to it, so you have to break in from its console.
+
+seconds = 75
+exam_page = "@/blog/2026/rhcsa_practice_exam.md"
+note = "Red Hat says that what you set up has to still work after a restart, so this restarts its simulated servers before it marks them. Every task counts the same here, which may not be true of the real one."
+
+[setups]
+staff = '''
+groupadd staff
+for u in kim lee sam; do useradd -G staff $u; echo redhat | passwd --stdin $u > /dev/null; done
+'''
+
+# ---------------------------------------------------------------- 1. The exam, and finding help
+
+[[labs]]
+id = "rhcsa-start"
+title = "Find help without the internet"
+intro = "You're root on servera. Use what's on the server to find what you need, then make a change that lasts."
+consoles = ["servera"]
+
+[labs.servers.servera]
+packages = ["lab-tools"]
+
+[[labs.tasks]]
+on = "servera"
+text = "Search the manual for pages about passwd, and save the list in `/root/pages`."
+answer = '''
+man -k passwd > /root/pages
+cat /root/pages
+'''
+check = '''
+grep -q '^passwd (5)' /root/pages
+grep -q '^passwd (1)' /root/pages
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Two manual pages are called crontab. One of them is about the format of the file. Save its line from a search of the manual, and no others, in `/root/format`."
+answer = '''
+man -k crontab
+man -k crontab | grep '^crontab (5)' > /root/format
+'''
+check = '''
+grep -q '^crontab (5)' /root/format
+test $(wc -l < /root/format) -eq 1
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Save the list of documentation files that came with the lab-tools package in `/root/docs`."
+answer = '''
+rpm -qd lab-tools > /root/docs
+cat /root/docs
+'''
+check = "grep -qx '/usr/share/doc/lab-tools/README' /root/docs"
+
+[[labs.tasks]]
+on = "servera"
+text = "Read that file, then run the command it describes and save its output in `/root/report`."
+answer = '''
+cat /usr/share/doc/lab-tools/README
+labreport > /root/report
+'''
+check = "grep -q 'up since' /root/report"
+
+[[labs.tasks]]
+on = "servera"
+text = "Change the server's host name to practice.lab.example.com, so that it lasts."
+answer = '''
+hostnamectl hostname practice.lab.example.com
+hostnamectl
+'''
+check = "grep -qx practice.lab.example.com /etc/hostname"
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart the server, then check the name is still there."
+answer = '''
+systemctl reboot
+hostname
+'''
+check = "test $(hostname) = practice.lab.example.com"
+after = "restart"
+
+[[exams]]
+id = "rhcsa-start"
+topic = "The RHCSA exam and offline help"
+
+[[exams.questions]]
+q = "Which best describes the RHCSA exam?"
+right = ["You configure real systems, and the result is marked"]
+wrong = ["You answer multiple-choice questions about RHEL", "You write essays about how you'd fix a problem", "You configure one system while an examiner asks questions"]
+why = "EX200 is performance-based. You do tasks on live systems, and there's no multiple choice."
+
+[[exams.questions]]
+q = "You start a service during the exam and it works. After the restart it's stopped. What happens to that task?"
+right = ["It doesn't count, because the setup has to survive a restart"]
+wrong = ["It counts, because what matters is that it worked when you checked it", "It counts for half", "It counts, as long as `systemctl start` is in your shell's history"]
+why = "Red Hat says configurations must persist after a reboot without anyone stepping in."
+
+[[exams.questions]]
+q = "What can you usually use during the exam?"
+right = ["The documentation that ships with the product"]
+wrong = ["Your own printed notes", "Red Hat's website", "Any book, as long as it's about RHEL 10"]
+why = "There's no internet, and no notes or books. For most exams, the product's own documentation is there, such as the manual pages."
+
+[[exams.questions]]
+q = "You need the manual page about the layout of `/etc/fstab`. Which section of the manual is it in?"
+right = ["5, file formats"]
+wrong = ["1, commands", "7, background", "8, administration commands"]
+why = "Section 5 describes configuration files. `man 5 fstab` opens it."
+
+[[exams.questions]]
+q = "You've forgotten which command sets password expiry. What's the best first step?"
+right = ["`man -k password`"]
+wrong = ["`man password`", "`info -f password`", "`rpm -qd password`"]
+why = "`man -k` searches the titles and short descriptions of every page. `man password` only works if a page has that exact name."
+
+[[exams.questions]]
+q = "Which exams make up the RHCE in Ansible?"
+right = ["EX200 and EX294"]
+wrong = ["EX200 and EX342", "EX294 only", "EX294 and EX342"]
+why = "Both RHCE certifications need RHCSA, which is EX200. EX294 is the Ansible one, and EX342 is the Enterprise Linux one."
+
+[[exams.questions]]
+q = "`man -k chrony` prints `chrony: nothing appropriate` on a server you've just installed, but `man chronyc` works. What's the most likely fix?"
+right = ["Run `mandb` as root to build the index"]
+wrong = ["Reinstall chrony", "Run `man -K chrony` as root", "Restart the server"]
+why = "`man -k` reads an index. If the page itself opens, the index hasn't been built yet."
+
+[[exams.questions]]
+q = "Match each task to the quickest way to do it."
+targets = [
+  { name = "man -k", items = ["Find a command by what it does"] },
+  { name = "--help", items = ["Check one option"] },
+  { name = "rpm -qd", items = ["List a package's documentation"] },
+  { name = "/usr/share/doc", items = ["Read example files"] },
+]
+extra = ["Install a package"]
+why = "Search when you don't know the name, use `--help` for a quick reminder, and look in `/usr/share/doc` for examples and longer notes."
+
+# ---------------------------------------------------------------- 2. The shell
+
+[[labs]]
+id = "rhcsa-shell"
+title = "Save the right lines"
+intro = "servera runs a small website. Pick lines out of its files and save them where each task says."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+mkdir -p /srv/logs
+printf '%s\n' '10.0.0.5 GET /index.html 200' '10.0.0.7 GET /old.html 404' '10.0.0.5 GET /style.css 200' '10.0.0.9 POST /login 500' '10.0.0.7 GET /lost.png 404' '10.0.0.5 GET /index.html 200' '10.0.0.12 GET /page404.html 200' '10.0.0.9 GET /admin 403' > /srv/logs/access.log
+printf '%s\n' 'INFO started' 'Error: disk is slow' 'INFO request' 'ERROR: login failed' 'warning: retrying' 'INFO stopped' > /srv/logs/app.log
+printf '%s\n' '# Settings for the site' '' 'name=shop' 'port=8080' '   # Where the admin page listens' 'admin=127.0.0.1:8080' '' 'debug=no' > /srv/site.conf
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Save every line of `/srv/logs/app.log` that contains the word `error`, in capitals or not, in `/root/errors`."
+answer = '''
+grep -i error /srv/logs/app.log > /root/errors
+cat /root/errors
+'''
+check = '''
+test $(wc -l < /root/errors) -eq 2
+grep -q 'disk is slow' /root/errors
+grep -q 'login failed' /root/errors
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Count the requests in `/srv/logs/access.log` that ended with status `404`, and save the number in `/root/missing`. One page only has 404 in its name."
+answer = '''
+grep -c ' 404$' /srv/logs/access.log > /root/missing
+cat /root/missing
+'''
+check = "test $(cat /root/missing) = 2"
+
+[[labs.tasks]]
+on = "servera"
+text = "Save `/srv/site.conf` without its comments and empty lines in `/root/site.clean`."
+answer = '''
+grep -Ev '^\s*(#|$)' /srv/site.conf > /root/site.clean
+cat /root/site.clean
+'''
+check = '''
+test "$(cat /root/site.clean | tr '\n' ' ')" = 'name=shop port=8080 admin=127.0.0.1:8080 debug=no '
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "List `/etc/hosts` and `/etc/nosuch` with one command. Put the normal output in `/root/out` and the error in `/root/err`."
+answer = '''
+ls /etc/hosts /etc/nosuch > /root/out 2> /root/err
+cat /root/out /root/err
+'''
+check = '''
+grep -qx /etc/hosts /root/out
+grep -q nosuch /root/err
+! grep -q nosuch /root/out
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Save the addresses in the first column of `access.log` in `/root/visitors`, sorted and with each one listed once."
+answer = '''
+cut -d' ' -f1 /srv/logs/access.log | sort -u > /root/visitors
+cat /root/visitors
+'''
+check = '''
+test "$(cat /root/visitors)" = "$(cut -d' ' -f1 /srv/logs/access.log | sort -u)"
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Add the line `finished` to the end of `/srv/logs/app.log`. Don't lose what's already in it."
+answer = '''
+echo finished >> /srv/logs/app.log
+tail -n 2 /srv/logs/app.log
+'''
+check = '''
+test "$(tail -n 1 /srv/logs/app.log)" = finished
+test $(wc -l < /srv/logs/app.log) -eq 7
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Change every `8080` in `/srv/site.conf` to `9090`."
+answer = '''
+sed -i 's/8080/9090/g' /srv/site.conf
+grep 90 /srv/site.conf
+'''
+check = '''
+! grep -q 8080 /srv/site.conf
+test $(grep -c 9090 /srv/site.conf) -eq 2
+grep -qx name=shop /srv/site.conf
+'''
+
+[[exams]]
+id = "rhcsa-shell"
+topic = "The shell, redirection and grep"
+
+[[exams.questions]]
+q = "What does `ls /etc /nosuch 2> /root/log` do?"
+right = ["Shows the listing on the screen and puts the error in `/root/log`"]
+wrong = ["Puts the listing and the error in `/root/log`", "Puts the listing in `/root/log` and shows the error on the screen", "Runs `ls` twice"]
+why = "`2>` only redirects errors. Normal output still goes to the screen."
+
+[[exams.questions]]
+q = "You need to add a line to `/etc/hosts` without losing what's there. Which is right?"
+right = ["`echo '192.168.50.11 serverb' >> /etc/hosts`"]
+wrong = ["`echo '192.168.50.11 serverb' > /etc/hosts`", "`echo '192.168.50.11 serverb' | /etc/hosts`", "`echo '192.168.50.11 serverb' < /etc/hosts`"]
+why = "`>>` adds to the end. `>` would replace the whole file with that one line."
+
+[[exams.questions]]
+q = "Which pattern matches lines that end with `/bin/bash`?"
+right = ["`grep '/bin/bash$' /etc/passwd`"]
+wrong = ["`grep '^/bin/bash' /etc/passwd`", "`grep '$/bin/bash' /etc/passwd`", "`grep -v '/bin/bash' /etc/passwd`"]
+why = "`$` at the end of the pattern stands for the end of the line. `^` stands for the start."
+
+[[exams.questions]]
+q = "What does `grep -Ev '^\\s*(#|$)' file` print?"
+right = ["Every line except comments and empty lines"]
+wrong = ["Only the comments", "Only the empty lines", "Every line, with the comments first"]
+why = "The pattern matches comments and empty lines, and `-v` leaves out whatever matches."
+
+[[exams.questions]]
+q = "As an ordinary user, `sudo echo hello > /etc/motd` says permission denied. Why?"
+right = ["Your own shell opens the file before `sudo` runs"]
+wrong = ["`echo` can't be used with `sudo`", "`/etc/motd` can't be changed", "The text needs quotes"]
+why = "Redirection is done by your shell, which isn't root. `echo hello | sudo tee /etc/motd` works."
+
+[[exams.questions]]
+q = "Which two commands show how many accounts use each login shell?"
+right = ["`cut -d: -f7 /etc/passwd | sort | uniq -c`", "`awk -F: '{print $7}' /etc/passwd | sort | uniq -c`"]
+wrong = ["`cut -d: -f7 /etc/passwd | uniq -c`", "`sort /etc/passwd | cut -d: -f7 | wc -l`", "`grep -c shell /etc/passwd`"]
+why = "`uniq` only counts lines that are next to each other, so they have to be sorted by shell first."
+
+[[exams.questions]]
+q = "A pattern is `a.c`. Which of these does it match?"
+right = ["`abc`"]
+wrong = ["`ac`", "`abbc`", "`a`"]
+why = "`.` stands for exactly one character. To match a real full stop, write `\\.`."
+
+[[exams.questions]]
+q = "Match each piece of shell to what it does."
+targets = [
+  { name = ">", items = ["Replaces the file"] },
+  { name = ">>", items = ["Adds to the file"] },
+  { name = "&>", items = ["Saves output and errors"] },
+  { name = "|", items = ["Feeds the next command"] },
+]
+extra = ["Runs the command as root"]
+why = "The first three write to files. A pipe connects two commands."
+
+# ---------------------------------------------------------------- 3. Files
+
+[[labs]]
+id = "rhcsa-files"
+title = "Tidy, link and pack files"
+intro = "A project was left in /srv/draft on servera. Sort it out, link it and back it up."
+consoles = ["servera"]
+
+[labs.servers.servera]
+packages = ["bzip2"]
+setup = ['''
+useradd kim
+mkdir -p /srv/draft/images /opt/shared /var/spool/reports
+printf 'Plan for the new site\n' > /srv/draft/plan.txt
+printf 'logo\n' > /srv/draft/images/logo.svg
+printf 'week 1\n' > /opt/shared/week1.txt
+printf 'week 2\n' > /var/spool/reports/week2.txt
+printf 'notes\n' > /opt/shared/other.txt
+chown kim:kim /srv/draft/plan.txt /opt/shared/week1.txt /var/spool/reports/week2.txt
+chmod 640 /srv/draft/plan.txt
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Make the directories `/srv/site/pages` and `/srv/site/archive`."
+answer = '''
+mkdir -p /srv/site/{pages,archive}
+ls /srv/site
+'''
+check = '''
+test -d /srv/site/pages
+test -d /srv/site/archive
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Copy `/srv/draft/plan.txt` to `/srv/site/pages`. Keep its owner, permissions and time."
+answer = '''
+cp -a /srv/draft/plan.txt /srv/site/pages/
+ls -l /srv/site/pages
+'''
+check = '''
+cmp /srv/draft/plan.txt /srv/site/pages/plan.txt
+test "$(stat -c '%U %a %Y' /srv/site/pages/plan.txt)" = "$(stat -c '%U %a %Y' /srv/draft/plan.txt)"
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make a hard link to `/srv/site/pages/plan.txt` called `/srv/site/archive/plan.txt`."
+answer = '''
+ln /srv/site/pages/plan.txt /srv/site/archive/plan.txt
+ls -li /srv/site/pages /srv/site/archive
+'''
+check = "test /srv/site/pages/plan.txt -ef /srv/site/archive/plan.txt && ! test -L /srv/site/archive/plan.txt"
+
+[[labs.tasks]]
+on = "servera"
+text = "Make a symbolic link called `/root/site` that leads to `/srv/site`."
+answer = '''
+ln -s /srv/site /root/site
+ls -l /root/site
+'''
+check = "test $(readlink /root/site) = /srv/site"
+
+[[labs.tasks]]
+on = "servera"
+text = "Find every file outside `/srv` that belongs to kim and whose name ends in `.txt`. Copy them all to `/root/kim`, and keep the owner."
+answer = '''
+mkdir /root/kim
+find /opt /var -user kim -name '*.txt' -exec cp -a {} /root/kim/ \;
+ls -l /root/kim
+'''
+check = '''
+test "$(ls /root/kim | tr '\n' ' ')" = 'week1.txt week2.txt '
+test $(stat -c %U /root/kim/week1.txt) = kim
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Pack `/etc/ssh` into `/root/ssh.tar.gz`, compressed with gzip."
+answer = '''
+tar -czf /root/ssh.tar.gz /etc/ssh
+tar -tf /root/ssh.tar.gz
+'''
+check = '''
+gzip -t /root/ssh.tar.gz
+tar -tf /root/ssh.tar.gz | grep -q 'etc/ssh/sshd_config$'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Unpack that archive into `/srv/restore`."
+answer = '''
+mkdir /srv/restore
+tar -xf /root/ssh.tar.gz -C /srv/restore
+ls /srv/restore/etc/ssh
+'''
+check = "test -f /srv/restore/etc/ssh/sshd_config"
+
+[[labs.tasks]]
+on = "servera"
+text = "Pack `/srv/draft` into `/root/draft.tar.bz2`, compressed with bzip2. Then delete `/srv/draft`."
+answer = '''
+tar -cjf /root/draft.tar.bz2 /srv/draft
+tar -tf /root/draft.tar.bz2
+rm -rf /srv/draft
+'''
+check = '''
+bzip2 -t /root/draft.tar.bz2
+tar -tf /root/draft.tar.bz2 | grep -q 'draft/images/logo.svg$'
+! test -e /srv/draft
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Open `/srv/site/pages/plan.txt` in vim and add the line `Launch in May` at the end."
+answer = '''
+vim /srv/site/pages/plan.txt
+Launch in May
+:wq
+cat /srv/site/archive/plan.txt
+'''
+check = '''
+test "$(tail -n 1 /srv/site/pages/plan.txt)" = 'Launch in May'
+grep -q '^Plan for' /srv/site/pages/plan.txt
+'''
+
+[[exams]]
+id = "rhcsa-files"
+topic = "Files, links and archives"
+
+[[exams.questions]]
+q = "`/srv/a` has a hard link called `/srv/b`. You delete `/srv/a`. What happens to `/srv/b`?"
+right = ["It still works, and still has the data"]
+wrong = ["It becomes a broken link", "It's deleted too", "It becomes an empty file"]
+why = "Both names lead to the same inode. The data stays until the last name is gone."
+
+[[exams.questions]]
+q = "You need a link in `/root` to a directory on another file system. What do you use?"
+right = ["A symbolic link"]
+wrong = ["A hard link", "Either kind", "Neither can do it"]
+why = "Hard links can't cross file systems or lead to directories. A symbolic link just holds a path, so it can do both."
+
+[[exams.questions]]
+q = "Which command unpacks `/root/web.tar.gz` into `/srv/web`?"
+right = ["`tar -xf /root/web.tar.gz -C /srv/web`"]
+wrong = ["`tar -xf /root/web.tar.gz /srv/web`", "`tar -cf /srv/web /root/web.tar.gz`", "`tar -tf /root/web.tar.gz -C /srv/web`"]
+why = "`-C` changes directory first. Without it, `/srv/web` would mean one path inside the archive."
+
+[[exams.questions]]
+q = "Which command makes an archive compressed with bzip2?"
+right = ["`tar -cjf backup.tar.bz2 /srv`"]
+wrong = ["`tar -czf backup.tar.bz2 /srv`", "`tar -cJf backup.tar.bz2 /srv`", "`tar -cfj backup.tar.bz2 /srv`"]
+why = "`j` is bzip2, `z` is gzip and `J` is xz. The name of the file doesn't change how it's compressed, and `f` has to be last because the name follows it."
+
+[[exams.questions]]
+q = "You copy a directory with `cp -r` as root and the new files belong to root. What should you have used to keep the owners?"
+right = ["`cp -a`"]
+wrong = ["`cp -f`", "`cp -u`", "`cp -l`"]
+why = "`-a` copies directories and keeps the owner, group, permissions, times and SELinux context."
+
+[[exams.questions]]
+q = "What does `find /srv -user kim -size +10M` list?"
+right = ["Things that kim owns and that are bigger than 10 MiB"]
+wrong = ["Things that kim owns, or that are bigger than 10 MiB", "The ten biggest things that kim owns", "Things kim can read that are bigger than 10 MiB"]
+why = "Tests next to each other all have to be true. Use `-o` for \"or\"."
+
+[[exams.questions]]
+q = "In Vim you've made a mess of a file and want to leave it as it was. What do you type?"
+right = ["Esc, then `:q!`"]
+wrong = ["Esc, then `:wq`", "Esc, then `:x`", "Esc, then `dd`"]
+why = "`:q!` quits and throws the changes away. `:wq` and `:x` both save."
+
+[[exams.questions]]
+q = "Match each path to what's kept there."
+targets = [
+  { name = "/etc", items = ["Configuration"] },
+  { name = "/var/log", items = ["Log files"] },
+  { name = "/usr/bin", items = ["Commands"] },
+  { name = "/dev", items = ["Disks and devices"] },
+]
+extra = ["Root's home directory"]
+why = "Root's home is `/root`, outside `/home`."
+
+
+# ---------------------------------------------------------------- 4. Users
+
+[[labs]]
+id = "rhcsa-users"
+title = "Set up a team's accounts"
+intro = "The operations team is starting on servera. Create their accounts, decide when passwords expire, and give them only the root access they need."
+consoles = ["servera"]
+
+[labs.servers.servera]
+packages = ["httpd"]
+setup = ['''
+groupadd web
+useradd -G web pat
+useradd old
+echo redhat | passwd --stdin pat > /dev/null
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Create the group ops with the group ID 5000."
+answer = "groupadd -g 5000 ops"
+check = "test $(getent group ops | cut -d: -f3) = 5000"
+
+[[labs.tasks]]
+on = "servera"
+text = "Create the user kim with the user ID 2001 and the comment `Kim Lee`, and put them in ops as an extra group."
+answer = '''
+useradd -u 2001 -c "Kim Lee" -G ops kim
+id kim
+'''
+check = '''
+test $(id -u kim) = 2001
+id -nG kim | grep -qw ops
+test $(id -gn kim) != ops
+test "$(getent passwd kim | cut -d: -f5)" = 'Kim Lee'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Give kim the password `Harbour-22`."
+answer = '''
+passwd kim
+Harbour-22
+Harbour-22
+'''
+check = "echo Harbour-22 | su -s /bin/bash nobody -c 'su kim -c true' 2> /dev/null"
+
+[[labs.tasks]]
+on = "servera"
+text = "Create the user agent, who must never be able to log in. Their shell is `/sbin/nologin`."
+answer = '''
+useradd -s /sbin/nologin agent
+getent passwd agent
+'''
+check = "test $(getent passwd agent | cut -d: -f7) = /sbin/nologin"
+
+[[labs.tasks]]
+on = "servera"
+text = "pat is already in the group web. Add them to ops as well, without taking them out of web."
+answer = '''
+usermod -aG ops pat
+id pat
+'''
+check = '''
+id -nG pat | grep -qw ops
+id -nG pat | grep -qw web
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make kim's password last 60 days, with a warning 10 days before. The account should stop working on 31 December 2027."
+answer = '''
+chage -M 60 -W 10 -E 2027-12-31 kim
+chage -l kim
+'''
+check = '''
+test "$(getent shadow kim | cut -d: -f5,6)" = 60:10
+chage -l kim | grep -q 'Account expires.*Dec 31, 2027'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make pat choose a new password the next time they log in."
+answer = "chage -d 0 pat"
+check = "test $(getent shadow pat | cut -d: -f3) = 0"
+
+[[labs.tasks]]
+on = "servera"
+text = "From now on, new accounts should get a password that lasts 90 days."
+answer = '''
+sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS 90/' /etc/login.defs
+grep ^PASS /etc/login.defs
+'''
+check = "test $(awk '$1 == \"PASS_MAX_DAYS\" {print $2}' /etc/login.defs) = 90"
+
+[[labs.tasks]]
+on = "servera"
+text = "Let everyone in ops restart the httpd service as root with sudo, and nothing else. Use a file in `/etc/sudoers.d`."
+answer = '''
+visudo -f /etc/sudoers.d/ops
+%ops ALL=(root) /usr/bin/systemctl restart httpd
+:wq
+sudo -l -U kim
+'''
+check = '''
+sudo -l -U kim | grep -q '/usr/bin/systemctl restart httpd'
+! sudo -l -U kim | grep -qw ALL$
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Delete the user old, along with their home directory."
+answer = "userdel -r old"
+check = '''
+! getent passwd old
+! test -e /home/old
+'''
+
+[[exams]]
+id = "rhcsa-users"
+topic = "Users, groups and sudo"
+
+[[exams.questions]]
+q = "lee is in the groups `web` and `db`. You run `usermod -G ops lee`. Which extra groups is lee in now?"
+right = ["Only `ops`"]
+wrong = ["`web`, `db` and `ops`", "`web` and `db`", "None, because the command fails"]
+why = "`-G` replaces the whole list. `-aG` adds to it."
+
+[[exams.questions]]
+q = "Which command makes kim's account stop working from 30 June 2027?"
+right = ["`chage -E 2027-06-30 kim`"]
+wrong = ["`chage -M 2027-06-30 kim`", "`chage -I 2027-06-30 kim`", "`passwd -e 2027-06-30 kim`"]
+why = "`-E` is the first day that the account no longer works. `-M` and `-I` take a number of days, and they're about the password."
+
+[[exams.questions]]
+q = "You change `PASS_MAX_DAYS` in `/etc/login.defs`. Who does it apply to?"
+right = ["Accounts created after the change"]
+wrong = ["Every account, straight away", "Every account, after a restart", "Only root"]
+why = "The file holds defaults for new accounts. Use `chage` for the ones that already exist."
+
+[[exams.questions]]
+q = "Which group can run any command with `sudo` on RHEL without you changing anything?"
+right = ["`wheel`"]
+wrong = ["`sudo`", "`admin`", "`root`"]
+why = "`/etc/sudoers` on RHEL has a rule for `%wheel`. Some other distributions use a group called `sudo`."
+
+[[exams.questions]]
+q = "A service needs an account that owns its files. Nobody should log in as it. Which command is best?"
+right = ["`useradd -r -s /sbin/nologin app`"]
+wrong = ["`useradd -L app`", "`useradd -s /bin/false -G wheel app`", "`useradd -p '' app`"]
+why = "`-r` makes a system account, and `/sbin/nologin` turns away anyone who tries to log in."
+
+[[exams.questions]]
+q = "What does this rule allow? `%ops ALL=(root) NOPASSWD: /usr/bin/dnf`"
+right = ["Anyone in the group ops can run `dnf` as root without a password"]
+wrong = ["The user ops can run `dnf` as root without a password", "Anyone in ops can run every command except `dnf`", "Anyone in ops can run `dnf` as any user, with a password"]
+why = "`%` means a group, the name in brackets is who the command runs as, and `NOPASSWD:` skips the password."
+
+[[exams.questions]]
+q = "You put a working rule in `/etc/sudoers.d/team.conf`, but `sudo` ignores it. Why?"
+right = ["The file's name has a full stop in it"]
+wrong = ["Rules have to be in `/etc/sudoers`", "The file has to be executable", "The server has to be restarted"]
+why = "`sudo` skips names in that directory that contain a full stop or end in `~`. Call it `team`."
+
+[[exams.questions]]
+q = "Match each option of `chage` to what it sets."
+targets = [
+  { name = "-M", items = ["How long a password lasts"] },
+  { name = "-W", items = ["When warnings start"] },
+  { name = "-E", items = ["The day the account stops working"] },
+  { name = "-d 0", items = ["A change at the next login"] },
+]
+extra = ["The user's shell"]
+why = "The shell is set with `usermod -s`."
+
+# ---------------------------------------------------------------- 5. Permissions
+
+[[labs]]
+id = "rhcsa-permissions"
+title = "Share a directory, and fix two faults"
+intro = "kim and lee are in the group ops. sam isn't. Give the team a shared directory, then find out why two things don't work."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+groupadd ops
+useradd -G ops kim
+useradd -G ops lee
+useradd sam
+mkdir -p /srv/reports/2027 /srv/tools /srv/drop
+echo 'Sales for January' > /srv/reports/2027/january.txt
+chown -R root:ops /srv/reports
+chmod 750 /srv/reports
+chmod 640 /srv/reports/2027/january.txt
+chmod 700 /srv/reports/2027
+printf '#!/bin/bash\necho all good\n' > /srv/tools/status
+chmod 644 /srv/tools/status
+echo secret > /srv/tools/key
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Create `/srv/ops` for the group ops. Members can do anything in it, and nobody else can get in."
+answer = '''
+mkdir /srv/ops
+chgrp ops /srv/ops
+chmod 770 /srv/ops
+'''
+check = '''
+test $(stat -c %G /srv/ops) = ops
+stat -c %a /srv/ops | grep -Eq '^[0-9]?770$'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make sure that files created in `/srv/ops` always belong to the group ops."
+answer = '''
+chmod g+s /srv/ops
+sudo -u kim touch /srv/ops/notes
+ls -l /srv/ops
+'''
+check = "test -g /srv/ops"
+after = true
+
+[[labs.tasks]]
+on = "servera"
+text = "kim can't read `/srv/reports/2027/january.txt`. Fix it for the whole group ops, without giving anyone else access."
+answer = '''
+sudo -u kim cat /srv/reports/2027/january.txt
+namei -l /srv/reports/2027/january.txt
+chmod g+rx /srv/reports/2027
+sudo -u kim cat /srv/reports/2027/january.txt
+'''
+check = '''
+sudo -u kim cat /srv/reports/2027/january.txt
+! sudo -u sam cat /srv/reports/2027/january.txt
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Everyone should be able to run `/srv/tools/status`, but only root may change it."
+answer = '''
+chmod 755 /srv/tools/status
+sudo -u sam /srv/tools/status
+'''
+check = '''
+sudo -u sam /srv/tools/status
+test $(stat -c %a /srv/tools/status) = 755
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Give `/srv/tools/key` to kim, so that only kim can read and change it."
+answer = '''
+chown kim /srv/tools/key
+chmod 600 /srv/tools/key
+ls -l /srv/tools
+'''
+check = "test \"$(stat -c '%U %a' /srv/tools/key)\" = 'kim 600'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Let everyone put files in `/srv/drop`, but only delete their own."
+answer = '''
+chmod 1777 /srv/drop
+ls -ld /srv/drop
+'''
+check = "test $(stat -c %a /srv/drop) = 1777"
+
+[[labs.tasks]]
+on = "servera"
+text = "When kim logs in, their new files should have the permissions 640 and their new directories 750."
+answer = '''
+echo 'umask 027' >> /home/kim/.bashrc
+su - kim -c umask
+'''
+check = "test $(su - kim -c umask) = 0027"
+
+[[exams]]
+id = "rhcsa-permissions"
+topic = "Permissions and umask"
+
+[[exams.questions]]
+q = "A file is `-rw-r-----. 1 kim ops`. sam is in the group ops. What can sam do with it?"
+right = ["Read it"]
+wrong = ["Read and change it", "Nothing", "Run it"]
+why = "sam isn't the owner but is in the group, so the middle three letters apply: `r--`."
+
+[[exams.questions]]
+q = "A file is `-r--rw-r--. 1 kim ops`, and kim is also in ops. Can kim change it by writing to it?"
+right = ["No, because the owner's permissions apply first"]
+wrong = ["Yes, because the group can write", "Yes, because owners can always write", "No, because files need execute permission too"]
+why = "Linux uses the first set that fits you, and kim is the owner. kim could run `chmod` to change that, though."
+
+[[exams.questions]]
+q = "What do you need to delete a file?"
+right = ["Write and execute permission on the directory it's in"]
+wrong = ["Write permission on the file", "To own the file", "Read permission on the directory"]
+why = "Deleting changes the directory, not the file. A sticky directory adds that you must own the file or the directory."
+
+[[exams.questions]]
+q = "Which command makes new files in `/srv/team` belong to the directory's group?"
+right = ["`chmod g+s /srv/team`"]
+wrong = ["`chmod u+s /srv/team`", "`chmod +t /srv/team`", "`chgrp -R team /srv/team`"]
+why = "Set-group-ID on a directory passes its group on. `chgrp -R` only changes what's there now."
+
+[[exams.questions]]
+q = "The umask is `0027`. What permissions does a new file get?"
+right = ["`640`"]
+wrong = ["`750`", "`027`", "`660`"]
+why = "Files start from 666. Take away write for the group and everything for others, and 640 is left."
+
+[[exams.questions]]
+q = "What does `chmod -R u=rwX,g=rX,o= /srv/data` do with an ordinary text file?"
+right = ["Sets it to `640`"]
+wrong = ["Sets it to `750`", "Sets it to `644`", "Leaves it alone"]
+why = "A capital `X` only adds execute to directories, and to files that already have it for someone."
+
+[[exams.questions]]
+q = "kim can't read `/srv/a/b/file`, though the file is `644`. What do you check next?"
+right = ["Execute permission on `/srv/a` and `/srv/a/b`"]
+wrong = ["Whether kim owns the file", "Whether the file is executable", "The umask kim is using"]
+why = "You need `x` on every directory in the path. `namei -l` shows them all at once."
+
+[[exams.questions]]
+q = "Match each mode to what it's for."
+targets = [
+  { name = "600", items = ["A private key"] },
+  { name = "755", items = ["A command for everyone"] },
+  { name = "2770", items = ["A team's directory"] },
+  { name = "1777", items = ["A directory like /tmp"] },
+]
+extra = ["A file nobody can open"]
+why = "The leading 2 passes on the group, and the leading 1 stops people from deleting each other's files."
+
+# ---------------------------------------------------------------- 6. Scripts
+
+[[labs]]
+id = "rhcsa-scripts"
+title = "Write three short scripts"
+intro = "Write three small scripts on servera. Each one is checked by running it."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+useradd kim
+printf 'ana:web\nbo:db\ncai:web\n' > /root/staff.txt
+mkdir -p /srv/logs
+printf 'one\ntwo\nthree\n' > /srv/logs/a.log
+printf 'one\n' > /srv/logs/b.log
+printf 'not a log\n' > /srv/logs/readme.txt
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Write `/usr/local/bin/whois-here`. It takes one user name and prints `NAME exists` or `NAME is missing`. Make it runnable."
+answer = '''
+cat > /usr/local/bin/whois-here <<'EOF'
+#!/bin/bash
+if id "$1" &> /dev/null; then
+  echo "$1 exists"
+else
+  echo "$1 is missing"
+fi
+EOF
+chmod +x /usr/local/bin/whois-here
+whois-here kim
+whois-here zoe
+'''
+check = '''
+test "$(/usr/local/bin/whois-here kim)" = 'kim exists'
+test "$(/usr/local/bin/whois-here nobody-here)" = 'nobody-here is missing'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make the same script stop with exit status 2, and print its usage, when it isn't given exactly one name."
+answer = '''
+cat > /usr/local/bin/whois-here <<'EOF'
+#!/bin/bash
+if [ $# -ne 1 ]; then
+  echo "Usage: $0 USER" >&2
+  exit 2
+fi
+if id "$1" &> /dev/null; then
+  echo "$1 exists"
+else
+  echo "$1 is missing"
+fi
+EOF
+whois-here
+echo $?
+'''
+check = '''
+/usr/local/bin/whois-here 2> /dev/null; test $? -eq 2
+/usr/local/bin/whois-here a b 2> /dev/null; test $? -eq 2
+/usr/local/bin/whois-here 2>&1 | grep -qi usage
+test "$(/usr/local/bin/whois-here kim)" = 'kim exists'
+'''
+after = true
+
+[[labs.tasks]]
+on = "servera"
+text = "Write `/usr/local/bin/count-logs`. For every .log file in the directory it's given, it prints the path, a space and the number of lines."
+answer = '''
+cat > /usr/local/bin/count-logs <<'EOF'
+#!/bin/bash
+for file in "$1"/*.log; do
+  lines=$(wc -l < "$file")
+  echo "$file $lines"
+done
+EOF
+chmod +x /usr/local/bin/count-logs
+count-logs /srv/logs
+'''
+check = '''
+test "$(/usr/local/bin/count-logs /srv/logs | head -n 1)" = '/srv/logs/a.log 3'
+test $(/usr/local/bin/count-logs /srv/logs | wc -l) -eq 2
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Each line of `/root/staff.txt` is `NAME:GROUP`. Write `/root/add-staff.sh`, which creates each group if it's missing, then each user with that extra group. Run it."
+answer = '''
+cat > /root/add-staff.sh <<'EOF'
+#!/bin/bash
+while IFS=: read -r name group; do
+  if ! getent group "$group" > /dev/null; then
+    groupadd "$group"
+  fi
+  useradd -G "$group" "$name"
+done < /root/staff.txt
+EOF
+bash -n /root/add-staff.sh
+bash /root/add-staff.sh
+id ana
+id bo
+'''
+check = '''
+test -f /root/add-staff.sh
+id -nG ana | grep -qw web
+id -nG bo | grep -qw db
+id -nG cai | grep -qw web
+'''
+
+[[exams]]
+id = "rhcsa-scripts"
+topic = "Shell scripts"
+
+[[exams.questions]]
+q = "What does this print when it's run as `./s red blue`?"
+exhibit = '''
+#!/bin/bash
+echo "$# $2"
+'''
+right = ["`2 blue`"]
+wrong = ["`2 red`", "`3 blue`", "`red blue`"]
+why = "`$#` counts the arguments, and `$2` is the second. The name of the script is `$0` and isn't counted."
+
+[[exams.questions]]
+q = "Running this gives `[5: command not found`. What's wrong with it?"
+exhibit = '''
+#!/bin/bash
+a=5
+if [$a -gt 3]; then
+  echo big
+fi
+'''
+right = ["There are no spaces inside the brackets"]
+wrong = ["`a=5` needs spaces around the `=`", "`-gt` should be `>`", "`then` has to be on its own line"]
+why = "`[` is a command, so it needs a space after it, and `]` needs one before it: `[ $a -gt 3 ]`."
+
+[[exams.questions]]
+q = "Which test is true when `/etc/motd` is an ordinary file that exists?"
+right = ["`[ -f /etc/motd ]`"]
+wrong = ["`[ -d /etc/motd ]`", "`[ -z /etc/motd ]`", "`[ /etc/motd = file ]`"]
+why = "`-f` is for files and `-d` for directories. `-z` checks for an empty piece of text."
+
+[[exams.questions]]
+q = "How do you store the output of `date +%F` in a variable?"
+right = ["`today=$(date +%F)`"]
+wrong = ["`today = $(date +%F)`", "`today=date +%F`", "`$today=$(date +%F)`"]
+why = "`$( )` runs the command and gives you its output. There can't be spaces around `=`, and the name has no `$` when you set it."
+
+[[exams.questions]]
+q = "What does `$?` hold after a command succeeds?"
+right = ["`0`"]
+wrong = ["`1`", "`true`", "The command's output"]
+why = "0 means success. Any other number is a failure of some kind."
+
+[[exams.questions]]
+q = "Which loop runs once for each argument, even when an argument has a space in it?"
+right = ["`for a in \"$@\"; do`"]
+wrong = ["`for a in $@; do`", "`for a in $#; do`", "`for a in \"$*\"; do`"]
+why = "`\"$@\"` keeps each argument whole. Without the quotes they're split at spaces, and `\"$*\"` joins them all into one."
+
+[[exams.questions]]
+q = "How do you check a script for syntax errors without running it?"
+right = ["`bash -n script`"]
+wrong = ["`bash -x script`", "`test script`", "`chmod +x script`"]
+why = "`-n` reads the script but doesn't run anything. `-x` runs it and shows each command."
+
+[[exams.questions]]
+q = "Match each test to what it compares."
+targets = [
+  { name = "-eq", items = ["Two numbers are equal"] },
+  { name = "=", items = ["Two pieces of text are equal"] },
+  { name = "-lt", items = ["One number is less than another"] },
+  { name = "-n", items = ["A piece of text isn't empty"] },
+]
+extra = ["A file is newer than another"]
+why = "Numbers use letters, such as `-eq`, and text uses signs, such as `=`. `-nt` compares the age of two files."
+
+# ---------------------------------------------------------------- 7. Software
+
+[[labs]]
+id = "rhcsa-software"
+title = "Add a repository and install from it"
+intro = "servera has the RHEL repositories. A second one, with the lab's own packages, is on content.lab.example.com."
+consoles = ["servera"]
+
+[labs.servers.servera]
+packages = ["psacct"]
+setup = ['''
+mkdir -p /root/packages
+curl -s -o /root/packages/lab-motd-2.0-1.el10.noarch.rpm http://content.lab.example.com/lab/lab-motd-2.0-1.el10.noarch.rpm
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Set up the repository `http://content.lab.example.com/lab` with the ID `lab`. Packages must be checked with the key `http://content.lab.example.com/RPM-GPG-KEY-lab`."
+answer = '''
+vim /etc/yum.repos.d/lab.repo
+[lab]
+name=Lab packages
+baseurl=http://content.lab.example.com/lab
+enabled=1
+gpgcheck=1
+gpgkey=http://content.lab.example.com/RPM-GPG-KEY-lab
+:wq
+dnf repolist
+'''
+check = '''
+dnf -q repolist --enabled | grep -q '^lab '
+grep -hEq '^gpgcheck *= *(1|yes|true)' /etc/yum.repos.d/*.repo
+! grep -hEiq '^gpgcheck *= *(0|no|false)' /etc/yum.repos.d/*.repo
+grep -hEq '^gpgkey *= *http://content.lab.example.com/RPM-GPG-KEY-lab' /etc/yum.repos.d/*.repo
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Install the package lab-tools from it."
+answer = '''
+dnf install -y lab-tools
+rpm -ql lab-tools
+'''
+check = "rpm -q lab-tools"
+
+[[labs.tasks]]
+on = "servera"
+text = "Find out which package the command `semanage` comes from, and save its name in `/root/answer`. The name alone is enough."
+answer = '''
+dnf provides '*/semanage'
+rpm -qf /usr/sbin/semanage
+rpm -qf /usr/sbin/semanage > /root/answer
+'''
+check = "grep -q '^policycoreutils-python-utils' /root/answer"
+
+[[labs.tasks]]
+on = "servera"
+text = "Install the package file in `/root/packages`."
+answer = '''
+ls /root/packages
+dnf install -y /root/packages/lab-motd-2.0-1.el10.noarch.rpm
+'''
+check = "rpm -q lab-motd"
+
+[[labs.tasks]]
+on = "servera"
+text = "Install the web server httpd, and remove the package psacct."
+answer = '''
+dnf install -y httpd
+dnf remove -y psacct
+'''
+check = '''
+rpm -q httpd
+! rpm -q psacct
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Install Flatpak, and add the remote `http://content.lab.example.com/lab.flatpakrepo` for the whole system. Call it `lab`."
+answer = '''
+dnf install -y flatpak
+flatpak remote-add --if-not-exists lab http://content.lab.example.com/lab.flatpakrepo
+flatpak remotes
+'''
+check = "flatpak remotes --system | grep -qw lab"
+
+[[labs.tasks]]
+on = "servera"
+text = "Install the application Notes from that remote. Find its full name first."
+answer = '''
+flatpak remote-ls lab --app
+flatpak install -y lab org.example.Notes
+flatpak list
+'''
+check = "flatpak info org.example.Notes"
+
+[[exams]]
+id = "rhcsa-software"
+topic = "Packages, repositories and Flatpak"
+
+[[exams.questions]]
+q = "You've written `/etc/yum.repos.d/lab.txt`, and `dnf repolist` doesn't show it. Why?"
+right = ["The file's name has to end in `.repo`"]
+wrong = ["The server has to be restarted", "Repositories have to be in `/etc/dnf/dnf.conf`", "`dnf makecache` has to run first"]
+why = "`dnf` only reads files in that directory that end in `.repo`."
+
+[[exams.questions]]
+q = "What does `baseurl` have to point to?"
+right = ["The directory that contains `repodata`"]
+wrong = ["One package file", "The `.repo` file that's kept on the web server", "The `repodata` directory itself"]
+why = "`dnf` adds `repodata/repomd.xml` to the address to find the index."
+
+[[exams.questions]]
+q = "`setfacl` isn't on your server. Which command tells you the package to install?"
+right = ["`dnf provides '*/setfacl'`"]
+wrong = ["`dnf info setfacl`", "`rpm -qf /usr/bin/setfacl`", "`dnf list --available setfacl`"]
+why = "`dnf provides` searches the files in every package in your repositories. `rpm -qf` only knows about files that are already installed."
+
+[[exams.questions]]
+q = "Why is `dnf install ./app.rpm` better than `rpm -i app.rpm`?"
+right = ["It also installs the packages that app needs"]
+wrong = ["It doesn't need root", "It works without the file", "It updates every other package at the same time"]
+why = "`rpm` stops with an error if something's missing. `dnf` finds it in your repositories."
+
+[[exams.questions]]
+q = "Which command lists the configuration files that came with `httpd`?"
+right = ["`rpm -qc httpd`"]
+wrong = ["`rpm -qf httpd`", "`rpm -qd httpd`", "`rpm -V httpd`"]
+why = "`-c` is configuration and `-d` is documentation. `-f` goes the other way, from a file to its package, and `-V` lists files that have changed."
+
+[[exams.questions]]
+q = "`dnf install` broke something this morning. What's the quickest way to reverse it?"
+right = ["`dnf history undo last`"]
+wrong = ["`dnf remove --all`", "`dnf clean all`", "`rpm -V`"]
+why = "`dnf` keeps a history of every change. `undo last` reverses the latest, so check `dnf history` first."
+
+[[exams.questions]]
+q = "You added a Flatpak remote with `--user`, but `flatpak install --system` can't find it. Why?"
+right = ["Your own remotes and the system's are separate"]
+wrong = ["The remote is empty", "The Flatpak service has to be restarted first", "Remotes only work for root"]
+why = "Use the same option when you add the remote and when you install from it. Without one, Flatpak works on the system."
+
+[[exams.questions]]
+q = "Match each command to its job."
+targets = [
+  { name = "dnf repolist", items = ["List the repositories in use"] },
+  { name = "rpm -ql", items = ["List a package's files"] },
+  { name = "flatpak remotes", items = ["List where Flatpaks come from"] },
+  { name = "rpm --import", items = ["Trust a signing key"] },
+]
+extra = ["Update the kernel"]
+why = "`dnf update kernel` would do the last one."
+
+# ---------------------------------------------------------------- 8. Services
+
+[[labs]]
+id = "rhcsa-services"
+title = "Get a web server running for good"
+intro = "httpd is installed on servera, but it isn't running, and somebody has changed its configuration."
+consoles = ["servera"]
+
+[labs.servers.servera]
+packages = ["httpd"]
+setup = ['''
+echo 'Ready' > /var/www/html/index.html
+sed -i 's/^Listen 80$/Listne 80/' /etc/httpd/conf/httpd.conf
+systemctl -q set-default graphical.target
+systemctl -q mask atd
+systemctl stop atd
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Try to start httpd, and find out why it fails. Fix the mistake in `/etc/httpd/conf/httpd.conf`, then start it."
+answer = '''
+systemctl start httpd
+systemctl status httpd
+httpd -t
+sed -i 's/^Listne 80/Listen 80/' /etc/httpd/conf/httpd.conf
+httpd -t
+systemctl start httpd
+'''
+check = "systemctl -q is-active httpd"
+
+[[labs.tasks]]
+on = "servera"
+text = "Make httpd start whenever the server does."
+answer = '''
+systemctl enable httpd
+systemctl is-enabled httpd
+'''
+check = "systemctl -q is-enabled httpd"
+
+[[labs.tasks]]
+on = "servera"
+text = "atd won't start. Find out why, then start it and make it start at boot."
+answer = '''
+systemctl start atd
+systemctl unmask atd
+systemctl enable --now atd
+systemctl status atd
+'''
+check = '''
+systemctl -q is-active atd
+systemctl -q is-enabled atd
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Stop chronyd now, and stop it from starting at boot."
+answer = '''
+systemctl disable --now chronyd
+systemctl is-active chronyd
+'''
+check = '''
+! systemctl -q is-active chronyd
+! systemctl -q is-enabled chronyd
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make sure httpd is always restarted after it stops by accident. Put `Restart=always` in the `[Service]` section of its unit, without changing the file from the package."
+answer = '''
+systemctl edit httpd
+[Service]
+Restart=always
+:wq
+systemctl cat httpd
+systemctl show httpd -p Restart
+'''
+check = '''
+systemctl show httpd -p Restart | grep -qx Restart=always
+! grep -q ^Restart=always /usr/lib/systemd/system/httpd.service
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "servera boots into the graphical target. Make it use the text one instead."
+answer = '''
+systemctl get-default
+systemctl set-default multi-user.target
+'''
+check = "test $(systemctl get-default) = multi-user.target"
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart the server, then check that httpd came back."
+answer = '''
+systemctl reboot
+systemctl is-active httpd atd
+curl http://localhost
+'''
+check = "curl -s http://localhost | grep -q Ready"
+after = "restart"
+
+[[exams]]
+id = "rhcsa-services"
+topic = "Services and targets"
+
+[[exams.questions]]
+q = "You run `systemctl start httpd`, and it works. After a restart it isn't running. What did you leave out?"
+right = ["`systemctl enable httpd`"]
+wrong = ["`systemctl daemon-reload`", "`systemctl restart httpd`", "`systemctl unmask httpd`"]
+why = "`start` is only for now. `enable` is what makes it start at boot, and `enable --now` does both."
+
+[[exams.questions]]
+q = "What does this tell you about the service?"
+exhibit = '''
+Loaded: loaded (/usr/lib/systemd/system/crond.service; disabled; preset: enabled)
+Active: active (running) since Mon 2027-02-08 09:30:12 UTC; 1min ago
+'''
+right = ["It's running, but isn't set to start at boot"]
+wrong = ["It isn't running, but is set to start at boot", "It's running, and is set to start at boot", "It's blocked from starting"]
+why = "`disabled` is about booting, and `active` is about now. `preset` is only what the distribution suggests."
+
+[[exams.questions]]
+q = "You want to be sure nothing can start `cups`, not even another service. Which command?"
+right = ["`systemctl mask cups`"]
+wrong = ["`systemctl disable cups`", "`systemctl stop cups`", "`systemctl isolate cups`"]
+why = "A masked unit can't be started by anyone until you unmask it. A disabled one can still be started by hand or by another unit."
+
+[[exams.questions]]
+q = "You've put a new unit file in `/etc/systemd/system` with `cp`. What's next?"
+right = ["`systemctl daemon-reload`"]
+wrong = ["`systemctl isolate`", "`systemctl reset-failed`", "`systemctl list-units`"]
+why = "`systemd` has to read its unit files again. `systemctl edit` does that for you, but `cp` doesn't."
+
+[[exams.questions]]
+q = "Which command makes a server boot to a text login from now on?"
+right = ["`systemctl set-default multi-user.target`"]
+wrong = ["`systemctl isolate multi-user.target`", "`systemctl enable multi-user.target`", "`systemctl start multi-user.target`"]
+why = "`set-default` is for future boots. `isolate` changes the target now, and isn't remembered."
+
+[[exams.questions]]
+q = "Why shouldn't you edit `/usr/lib/systemd/system/httpd.service`?"
+right = ["The next update of the package replaces it"]
+wrong = ["Only `systemd` can read it", "The service will refuse to start", "It's only used by the installer"]
+why = "Files in `/etc/systemd/system` belong to you and take priority. `systemctl edit` puts your change there."
+
+[[exams.questions]]
+q = "`httpd` fails to start. Which command shows its full log?"
+right = ["`journalctl -u httpd`"]
+wrong = ["`systemctl cat httpd`", "`systemctl show httpd`", "`tail /etc/httpd/conf/httpd.conf`"]
+why = "`-u` picks out one unit's messages. Add `-e` to jump to the end."
+
+[[exams.questions]]
+q = "Match each target to what it gives you."
+targets = [
+  { name = "graphical.target", items = ["A desktop"] },
+  { name = "multi-user.target", items = ["Text logins and the network"] },
+  { name = "rescue.target", items = ["A root shell, with local file systems"] },
+  { name = "emergency.target", items = ["A root shell, and little else"] },
+]
+extra = ["A shell on another server"]
+why = "The further down the list, the less is started."
+
+# ---------------------------------------------------------------- 9. Boot
+
+[[labs]]
+id = "rhcsa-boot"
+title = "Get back into a server"
+intro = "Nobody knows root's password on servera. You're at its console, where all you can do is restart it. To press Ctrl+Alt+Del, type it at the login prompt."
+consoles = ["servera"]
+locked = true
+
+[labs.servers.servera]
+setup = ['''
+echo 'root:not-this-one-9134' | chpasswd
+grubby --update-kernel=ALL --args='audit=0'
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart servera, stop at the boot menu and get a root shell. Set root's password to `Harbour-22`, and let the server start normally. Log in as root."
+answer = '''
+Ctrl+Alt+Del
+e
+init=/bin/bash
+^X
+mount -o remount,rw /
+passwd root
+Harbour-22
+Harbour-22
+touch /.autorelabel
+exec /usr/lib/systemd/systemd
+root
+Harbour-22
+'''
+check = '''
+echo Harbour-22 | su -s /bin/bash nobody -c 'su root -c true' 2> /dev/null
+test "$(ls -Z /etc/shadow | cut -d: -f3)" = shadow_t
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Somebody added `audit=0` to the kernel options. Remove it from every boot entry."
+answer = '''
+grubby --info=ALL
+grubby --update-kernel=ALL --remove-args="audit=0"
+grubby --info=ALL
+'''
+check = '''
+grubby --info=ALL | grep -q ^args
+! grubby --info=ALL | grep -q 'audit=0'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make the boot menu wait 10 seconds."
+answer = '''
+sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=10/' /etc/default/grub
+grub2-mkconfig -o /boot/grub2/grub.cfg
+'''
+check = '''
+grep -qx GRUB_TIMEOUT=10 /etc/default/grub
+grep -q 'timeout=10' /boot/grub2/grub.cfg
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart, and check that `audit=0` has gone from the options the kernel started with."
+answer = '''
+systemctl reboot
+
+root
+Harbour-22
+cat /proc/cmdline
+'''
+ran = 'cmdline'
+check = "! grep -q 'audit=0' /proc/cmdline"
+after = "restart"
+
+[[exams]]
+id = "rhcsa-boot"
+topic = "Booting and the bootloader"
+
+[[exams.questions]]
+q = "Which key edits an entry in the boot menu?"
+right = ["`e`"]
+wrong = ["`c`", "Enter", "Esc"]
+why = "`e` opens the entry, and Ctrl+X starts it with your changes. Enter starts it as it is."
+
+[[exams.questions]]
+q = "You've started with `init=/bin/bash`, and `passwd` says it can't change the password. What did you forget?"
+right = ["`mount -o remount,rw /`"]
+wrong = ["`chroot /sysroot`", "`touch /.autorelabel`", "`systemctl daemon-reload`"]
+why = "The root file system starts read-only, so nothing can be saved until you change that."
+
+[[exams.questions]]
+q = "What's `/.autorelabel` for after a password reset?"
+right = ["It gives files their right SELinux labels at the next boot"]
+wrong = ["It makes the new password work for root over SSH too", "It unlocks root's account", "It makes the root file system writable at the next boot"]
+why = "SELinux wasn't running when `passwd` wrote the new `/etc/shadow`, so the file has no proper label."
+
+[[exams.questions]]
+q = "You used `rd.break`. Where's the real root file system?"
+right = ["`/sysroot`"]
+wrong = ["`/`", "`/mnt/sysimage`", "`/boot`"]
+why = "`rd.break` stops inside the initramfs, before the real root becomes `/`. Use `chroot /sysroot` to work in it."
+
+[[exams.questions]]
+q = "Which command adds an option to every kernel, and lasts?"
+right = ["`grubby --update-kernel=ALL --args=\"quiet\"`"]
+wrong = ["`grubby --info=ALL --args=\"quiet\"`", "`echo quiet >> /proc/cmdline`", "`grub2-mkconfig --args=\"quiet\"`"]
+why = "`grubby` changes the boot entries themselves. `/proc/cmdline` only shows how the kernel was started."
+
+[[exams.questions]]
+q = "You set `GRUB_TIMEOUT=10` in `/etc/default/grub`, but the menu still waits 5 seconds. Why?"
+right = ["You haven't run `grub2-mkconfig`"]
+wrong = ["The number has to be in quotes", "Only `grubby` can change the menu", "The change needs two restarts"]
+why = "GRUB doesn't read `/etc/default/grub`. `grub2-mkconfig -o /boot/grub2/grub.cfg` writes the settings where it does look."
+
+[[exams.questions]]
+q = "What does adding `systemd.unit=rescue.target` in the boot menu do?"
+right = ["Starts in rescue mode once, and asks for root's password"]
+wrong = ["Starts in rescue mode from now on", "Starts in rescue mode once, and doesn't ask for a password", "Repairs the file systems"]
+why = "Changes in the menu last for one boot. Rescue mode needs root's password, so it's no help when that's what you've lost."
+
+[[exams.questions]]
+q = "Put each step where it belongs when you reset a password with `init=/bin/bash`."
+targets = [
+  { name = "First", items = ["Make / writable"] },
+  { name = "Second", items = ["Run passwd"] },
+  { name = "Third", items = ["Create /.autorelabel"] },
+  { name = "Last", items = ["Start systemd"] },
+]
+extra = ["Mount /sysroot"]
+why = "`/sysroot` is only there with `rd.break`."
+
+# ---------------------------------------------------------------- 10. Processes
+
+[[labs]]
+id = "rhcsa-processes"
+title = "Calm down a busy server"
+intro = "servera has slowed right down. Find what's responsible, deal with it, and set the server up for its job."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+useradd kim
+useradd lee
+printf '#!/bin/bash\nwhile sleep 30; do date > /var/tmp/report; done\n' > /usr/local/bin/report-job
+printf '#!/bin/bash\nwhile :; do :; done\n' > /usr/local/bin/crunch
+chmod 755 /usr/local/bin/crunch /usr/local/bin/report-job
+su - kim -c 'nohup /usr/local/bin/crunch > /dev/null 2>&1 &'
+su - lee -c 'nohup /usr/local/bin/report-job > /dev/null 2>&1 &'
+tuned-adm profile balanced
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Find the process that's using the most CPU, and save its owner's name in `/root/busy`."
+answer = '''
+ps aux --sort=-%cpu | head -n 3
+ps -eo user,pid,%cpu,comm --sort=-%cpu | head -n 3
+echo kim > /root/busy
+'''
+check = "grep -qx kim /root/busy"
+
+[[labs.tasks]]
+on = "servera"
+text = "Stop that process, and nothing else."
+answer = '''
+pgrep -l crunch
+pkill crunch
+pgrep -l crunch
+'''
+check = '''
+! pgrep crunch
+pgrep report-job
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "lee's `report-job` has to keep running, but other work should come first. Give it a nice value of 10."
+answer = '''
+pgrep -u lee -l
+renice -n 10 -p $(pgrep report-job)
+ps -o pid,ni,comm -p $(pgrep report-job)
+'''
+check = "test $(ps -o ni= -p $(pgrep report-job)) -eq 10"
+
+[[labs.tasks]]
+on = "servera"
+text = "Start `sleep 5000` in the background with a nice value of 5."
+answer = '''
+nice -n 5 sleep 5000 &
+jobs
+ps -C sleep -o pid,ni,args
+'''
+check = "ps -eo ni=,args= | grep -Eq '^ *5 sleep 5000'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Switch the server to the tuning profile that tuned recommends, and make sure it stays after a restart."
+answer = '''
+tuned-adm active
+tuned-adm recommend
+tuned-adm profile $(tuned-adm recommend)
+systemctl enable --now tuned
+tuned-adm active
+'''
+check = '''
+test "$(tuned-adm active | cut -d: -f2 | tr -d ' ')" = "$(tuned-adm recommend)"
+systemctl -q is-enabled tuned
+'''
+
+[[exams]]
+id = "rhcsa-processes"
+topic = "Processes, priority and tuning"
+
+[[exams.questions]]
+q = "Which command lists the processes using the most memory first?"
+right = ["`ps aux --sort=-%mem | head`"]
+wrong = ["`ps aux --sort=%mem | head`", "`free -h | head`", "`pgrep -m | head`"]
+why = "The minus sign sorts from high to low. Without it, the smallest comes first. `free` shows totals, not processes."
+
+[[exams.questions]]
+q = "A program ignores `kill 4021`. What do you try next?"
+right = ["`kill -9 4021`"]
+wrong = ["`kill -15 4021`", "`kill -1 4021`", "`renice -n 19 4021`"]
+why = "`kill` already sent 15, TERM. Signal 9, KILL, can't be ignored, because the kernel does the stopping."
+
+[[exams.questions]]
+q = "Which nice value gives a process the most CPU when the server is busy?"
+right = ["`-20`"]
+wrong = ["`0`", "`19`", "`100`"]
+why = "The range is -20 to 19, and lower means less nice to others."
+
+[[exams.questions]]
+q = "kim, who isn't root, started a job with `nice -n 10`. Can kim change it back to 0?"
+right = ["No, only root can lower a nice value"]
+wrong = ["Yes, with `renice`", "Yes, because kim owns the process", "No, a nice value can't be changed while a process runs"]
+why = "Ordinary users can only raise the value of their own processes."
+
+[[exams.questions]]
+q = "You `kill` a web server's process and it comes straight back. What should you have done?"
+right = ["Used `systemctl stop`"]
+wrong = ["Used `kill -9`", "Used `pkill` with its name", "Killed it twice"]
+why = "It's a service, and `systemd` may be set to start it again. Stop it through `systemd`."
+
+[[exams.questions]]
+q = "A server has 8 CPUs, and `uptime` shows a load of 3.9, 4.1, 4.0. What does that tell you?"
+right = ["It has about half as much work as it could handle, and it's steady"]
+wrong = ["It's badly overloaded", "It's getting busier quickly", "It's using 4% of its CPU"]
+why = "The three numbers cover 1, 5 and 15 minutes. A load of 8 is about as much as 8 CPUs can handle. Processes waiting for a disk count too."
+
+[[exams.questions]]
+q = "Which command shows the tuning profile in use?"
+right = ["`tuned-adm active`"]
+wrong = ["`tuned-adm recommend`", "`tuned-adm list --active`", "`systemctl status tuned-adm`"]
+why = "`recommend` shows the one that tuned thinks fits, which may not be the one in use."
+
+[[exams.questions]]
+q = "Match each signal to what it does."
+targets = [
+  { name = "TERM", items = ["Asks a process to finish"] },
+  { name = "KILL", items = ["Ends it at once"] },
+  { name = "HUP", items = ["Often reloads settings"] },
+  { name = "STOP", items = ["Pauses it"] },
+]
+extra = ["Raises its priority"]
+why = "Priority is changed with `renice`, not with a signal."
+
+# ---------------------------------------------------------------- 11. Logs and time
+
+[[labs]]
+id = "rhcsa-logs"
+title = "Find the cause, and keep the evidence"
+intro = "Somebody has been guessing passwords on servera. Find out who they tried, then set up logs and time properly."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+useradd dana
+for i in 1 2 3 4; do logger -t sshd -p authpriv.info "Failed password for dana from 192.168.50.66 port 5120$i ssh2"; done
+logger -t sshd -p authpriv.info 'Failed password for root from 192.168.50.70 port 40022 ssh2'
+logger -t backup -p user.err 'Backup of /srv failed: disk is full'
+rm -rf /var/log/journal
+systemctl restart systemd-journald
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Four of the failed logins in `/var/log/secure` came from one address. Save the address in `/root/address`."
+answer = '''
+grep 'Failed password' /var/log/secure
+echo 192.168.50.66 > /root/address
+'''
+check = "grep -qx 192.168.50.66 /root/address"
+
+[[labs.tasks]]
+on = "servera"
+text = "Keep the journal on disk, so that it's still there after a restart."
+answer = '''
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/persistent.conf <<'EOF'
+[Journal]
+Storage=persistent
+EOF
+systemctl restart systemd-journald
+journalctl --flush
+ls /var/log/journal
+'''
+check = "ls /var/log/journal/*/system.journal"
+
+[[labs.tasks]]
+on = "servera"
+text = "Send every message of level err or worse to `/var/log/errors` as well. Then send a test message with logger."
+answer = '''
+echo '*.err /var/log/errors' > /etc/rsyslog.d/errors.conf
+systemctl restart rsyslog
+logger -p user.err 'This is a test'
+cat /var/log/errors
+'''
+check = '''
+test -s /var/log/errors
+grep -rhEq '^\*\.err' /etc/rsyslog.conf /etc/rsyslog.d
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Set the time zone to `Australia/Brisbane`."
+answer = '''
+timedatectl set-timezone Australia/Brisbane
+timedatectl
+'''
+check = "readlink /etc/localtime | grep -q 'Australia/Brisbane$'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Make classroom.lab.example.com the only time server that chrony uses."
+answer = '''
+sed -i 's/^pool/#pool/' /etc/chrony.conf
+echo 'server classroom.lab.example.com iburst' >> /etc/chrony.conf
+systemctl restart chronyd
+chronyc sources
+'''
+check = '''
+grep -Eq '^server +classroom.lab.example.com' /etc/chrony.conf
+! grep -Eq '^pool' /etc/chrony.conf
+chronyc -n sources | grep -q 192.168.50.5
+systemctl -q is-enabled chronyd
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart the server, then list the journal's boots. There should be more than one."
+answer = '''
+systemctl reboot
+journalctl --list-boots
+'''
+ran = 'list-boots'
+check = "test $(journalctl --list-boots -q | grep -cE '^ *-?[0-9]') -ge 2"
+after = "restart"
+
+[[exams]]
+id = "rhcsa-logs"
+topic = "Logs, journals and time"
+
+[[exams.questions]]
+q = "Which command shows only errors from `httpd` since the last start?"
+right = ["`journalctl -b -u httpd -p err`"]
+wrong = ["`journalctl -k -u httpd`", "`journalctl -b -1 -u httpd -p err`", "`journalctl -f httpd err`"]
+why = "`-b` is the current boot, `-u` the service, and `-p` the level. `-b -1` would be the boot before."
+
+[[exams.questions]]
+q = "Why does the journal disappear when a server restarts?"
+right = ["`/var/log/journal` doesn't exist, so it's kept in memory"]
+wrong = ["`rsyslog` deletes it", "`logrotate` clears `/var/log/journal` at every start", "The journal can't be saved"]
+why = "With the usual settings, the journal goes to `/run` unless that directory exists."
+
+[[exams.questions]]
+q = "Where do you look for failed SSH logins?"
+right = ["`/var/log/secure`"]
+wrong = ["`/var/log/boot.log`", "`/var/log/cron`", "`/var/log/dnf.log`"]
+why = "Security messages go to `/var/log/secure`. `journalctl -u sshd` has them too."
+
+[[exams.questions]]
+q = "What does `^*` mean in the output of `chronyc sources`?"
+right = ["This is the server being used"]
+wrong = ["This server isn't answering", "This server's time is wrong", "This entry is a comment"]
+why = "`^` marks a server, and `*` the one that's selected. `^?` means it can't be used yet, because there's been no answer or too few."
+
+[[exams.questions]]
+q = "Which line belongs in `/etc/chrony.conf` to use one time server?"
+right = ["`server time.example.com iburst`"]
+wrong = ["`ntp = time.example.com`", "`pool: time.example.com`", "`NTPServer time.example.com`"]
+why = "`server` is for one machine, and `pool` is for a name that leads to several."
+
+[[exams.questions]]
+q = "You added a rule in `/etc/rsyslog.d`, and nothing has changed. What did you forget?"
+right = ["`systemctl restart rsyslog`"]
+wrong = ["`journalctl --flush`", "`systemctl daemon-reload`", "`logrotate -f`"]
+why = "`rsyslog` reads its rules when it starts. Send a message with `logger` afterwards to test them."
+
+[[exams.questions]]
+q = "What does the rule `*.err /var/log/errors` collect?"
+right = ["Messages of level err and anything more serious"]
+wrong = ["Only messages of level err", "Messages from any program with the word err in them", "Everything except errors"]
+why = "A level includes everything above it. To get only one level, you'd write `*.=err`."
+
+[[exams.questions]]
+q = "Match each option of `journalctl` to what it picks."
+targets = [
+  { name = "-u", items = ["One service"] },
+  { name = "-k", items = ["Kernel messages"] },
+  { name = "-f", items = ["New messages as they come"] },
+  { name = "-n 20", items = ["The last 20 lines"] },
+]
+extra = ["Messages from another server"]
+why = "By default, the journal only has messages from its own server."
+
+# ---------------------------------------------------------------- 12. Scheduling
+
+[[labs]]
+id = "rhcsa-scheduling"
+title = "Schedule four jobs"
+intro = "Set up jobs on servera with each of the three tools. The script /usr/local/bin/backup.sh is already there."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+useradd kim
+useradd sam
+printf '#!/bin/bash\ndate >> /var/log/backup.log\n' > /usr/local/bin/backup.sh
+chmod 755 /usr/local/bin/backup.sh
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Run `/usr/local/bin/backup.sh` once, two hours from now."
+answer = '''
+echo /usr/local/bin/backup.sh | at now + 2 hours
+atq
+'''
+check = "at -c $(atq | tail -n 1 | cut -f1) | grep -q '^/usr/local/bin/backup.sh'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Run `/usr/local/bin/backup.sh` as root at 02:30 every day from Monday to Friday, using root's crontab."
+answer = '''
+crontab -e
+30 2 * * 1-5 /usr/local/bin/backup.sh
+:wq
+crontab -l
+'''
+check = "crontab -l | grep -Eiq '^30[[:space:]]+0?2[[:space:]]+[*][[:space:]]+[*][[:space:]]+(1-5|mon-fri|1,2,3,4,5)[[:space:]]+/usr/local/bin/backup.sh'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Every 15 minutes, kim should run logger with the message `still here`. Use kim's own crontab."
+answer = '''
+crontab -e -u kim
+*/15 * * * * logger 'still here'
+:wq
+crontab -l -u kim
+'''
+check = "crontab -l -u kim | grep -Eq '^([*]/15|0,15,30,45)[[:space:]]+[*][[:space:]]+[*][[:space:]]+[*][[:space:]]+[*][[:space:]].*logger .*still here'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Stop sam from using crontab. Everyone else should still be able to."
+answer = '''
+echo sam >> /etc/cron.deny
+su - sam -c 'crontab -l'
+'''
+check = '''
+su - sam -c 'crontab -l' 2>&1 | grep -q 'not allowed'
+! su - kim -c 'crontab -l' 2>&1 | grep -q 'not allowed'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Create `nightly.service`, which runs `/usr/local/bin/backup.sh` once whenever it's started. Start it to test it."
+answer = '''
+cat > /etc/systemd/system/nightly.service <<'EOF'
+[Unit]
+Description=Back up the website
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup.sh
+EOF
+systemctl daemon-reload
+systemctl start nightly.service
+journalctl -u nightly.service -n 3
+'''
+check = '''
+systemctl cat nightly.service | grep -q '^ExecStart=.*/usr/local/bin/backup.sh'
+test -s /var/log/backup.log
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Create `nightly.timer`, which starts that service at 23:15 every day. Make it run after a restart too."
+answer = '''
+cat > /etc/systemd/system/nightly.timer <<'EOF'
+[Unit]
+Description=Back up the website every night
+
+[Timer]
+OnCalendar=*-*-* 23:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now nightly.timer
+systemctl list-timers nightly.timer
+'''
+check = '''
+systemctl -q is-enabled nightly.timer
+systemctl -q is-active nightly.timer
+systemctl list-timers nightly.timer | grep -q ' 23:15'
+'''
+
+[[exams]]
+id = "rhcsa-scheduling"
+topic = "at, cron and timers"
+
+[[exams.questions]]
+q = "When does this job run? `0 */6 * * 0 /usr/local/bin/sync`"
+right = ["Every six hours on Sundays"]
+wrong = ["At 6 in the morning on Sundays", "Every six minutes on Sundays", "Every six hours, every day"]
+why = "The fields are minute, hour, day of the month, month and day of the week. `*/6` in the second is every sixth hour, and 0 in the last is Sunday."
+
+[[exams.questions]]
+q = "This line in `/etc/cron.d/report` doesn't work: `0 4 * * * /usr/local/sbin/report`. Why?"
+right = ["The user to run it as is missing"]
+wrong = ["The file has to be executable", "`crond` has to be restarted", "Files there can't use `*`"]
+why = "`/etc/crontab` and the files in `/etc/cron.d` have a user between the time and the command. A user's own crontab doesn't."
+
+[[exams.questions]]
+q = "You've written `backup.service` and `backup.timer`. Which do you enable?"
+right = ["`backup.timer`"]
+wrong = ["`backup.service`", "Both", "Neither, because timers are always on"]
+why = "The timer starts the service when it's time. Enabling the service would run it at boot."
+
+[[exams.questions]]
+q = "Which command deletes the job that `atq` lists as number 4?"
+right = ["`atrm 4`"]
+wrong = ["`at -c 4`", "`crontab -r 4`", "`atq -d 4`"]
+why = "`at -c` shows what the job will run. `crontab -r` would delete your whole crontab."
+
+[[exams.questions]]
+q = "`/etc/cron.allow` exists and only has `kim` in it. Who can use `crontab`?"
+right = ["kim and root"]
+wrong = ["Everyone except kim", "Only kim", "Everyone, unless they're in `/etc/cron.deny`"]
+why = "When `cron.allow` exists, it's the only list that counts, and root is always allowed."
+
+[[exams.questions]]
+q = "What does `Persistent=true` do in a timer?"
+right = ["Runs a job that was missed while the server was off"]
+wrong = ["Keeps the service running all the time", "Makes the timer start at boot", "Saves the job's output"]
+why = "It remembers when it last ran, and catches up at the next start. Starting at boot comes from enabling it."
+
+[[exams.questions]]
+q = "How do you check what `OnCalendar=Mon..Fri 08:00` means?"
+right = ["`systemd-analyze calendar 'Mon..Fri 08:00'`"]
+wrong = ["`systemctl list-timers 'Mon..Fri 08:00'`", "`at -t 'Mon..Fri 08:00'`", "`date -d 'Mon..Fri 08:00'`"]
+why = "It shows how the time is understood, and when it comes round next."
+
+[[exams.questions]]
+q = "Choose the best tool for each job."
+targets = [
+  { name = "at", items = ["Once, tonight at 11"] },
+  { name = "crontab", items = ["Every Monday, as an ordinary user"] },
+  { name = "A systemd timer", items = ["5 minutes after each start"] },
+]
+extra = ["Whenever a file changes"]
+why = "`at` runs once. `cron` can't count from the last start in minutes, but `OnBootSec` can. For a file that changes, `systemd` has path units."
+
+# ---------------------------------------------------------------- 13. Partitions
+
+[[labs]]
+id = "rhcsa-partitions"
+title = "Put a new disk to work"
+intro = "servera has an empty 10 GiB disk, /dev/vdb. Divide it up, format it, and make sure everything is still mounted after a restart."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+true
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Give `/dev/vdb` a GPT partition table, with a first partition called `data` that starts at 1 MiB and ends at 1 GiB."
+answer = '''
+lsblk
+parted /dev/vdb mklabel gpt
+parted /dev/vdb mkpart data xfs 1MiB 1GiB
+parted /dev/vdb print
+'''
+check = '''
+parted -sm /dev/vdb print | grep -q ':gpt:'
+parted -sm /dev/vdb print | grep -Eq '^1:.*:data:'
+test $(lsblk -bnro SIZE /dev/vdb1) -gt 1000000000
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Format it as XFS, and mount it on `/data` at every boot. Use its UUID in `/etc/fstab`."
+answer = '''
+mkfs.xfs /dev/vdb1
+mkdir /data
+echo "UUID=$(blkid -s UUID -o value /dev/vdb1) /data xfs defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+mount -a
+findmnt /data
+'''
+check = '''
+findmnt -no FSTYPE /data | grep -qx xfs
+grep -Eq "^UUID=\"?$(blkid -s UUID -o value /dev/vdb1)\"?[[:space:]]+/data[[:space:]]+xfs" /etc/fstab
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Add a second partition of 512 MiB called `docs`. Format it as ext4 with the label `docs`, and use that label to mount it on `/docs` at every boot."
+answer = '''
+parted /dev/vdb mkpart docs ext4 1GiB 1536MiB
+udevadm settle
+mkfs.ext4 -L docs /dev/vdb2
+mkdir /docs
+echo 'LABEL=docs /docs ext4 defaults 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount -a
+findmnt /docs
+'''
+check = '''
+findmnt -no FSTYPE /docs | grep -qx ext4
+blkid -s LABEL -o value /dev/vdb2 | grep -qx docs
+grep -Eq '^LABEL="?docs"?[[:space:]]+/docs[[:space:]]+ext4' /etc/fstab
+test $(lsblk -bnro SIZE /dev/vdb2) -ge 500000000
+test $(lsblk -bnro SIZE /dev/vdb2) -le 560000000
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Add a third partition of 512 MiB as swap, on now and after every restart."
+answer = '''
+parted /dev/vdb mkpart swap linux-swap 1536MiB 2GiB
+udevadm settle
+mkswap /dev/vdb3
+echo "UUID=$(blkid -s UUID -o value /dev/vdb3) none swap defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+swapon -a
+swapon --show
+'''
+check = '''
+swapon --show=NAME --noheadings | grep -qx /dev/vdb3
+grep -Eq '^(UUID="?[-0-9a-f]+"?|/dev/vdb3|LABEL=.*)[[:space:]]+(none|swap)[[:space:]]+swap' /etc/fstab
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Add a fourth partition of 256 MiB as VFAT, and mount it on `/mnt/usb` for now. It doesn't have to be there after a restart."
+answer = '''
+parted /dev/vdb mkpart usb fat32 2GiB 2304MiB
+udevadm settle
+mkfs.vfat /dev/vdb4
+mkdir /mnt/usb
+mount /dev/vdb4 /mnt/usb
+lsblk -f /dev/vdb
+'''
+check = "findmnt -no SOURCE,FSTYPE /mnt/usb | grep -Eq '^/dev/vdb4 +vfat'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart the server, then check that `/data`, `/docs` and the swap are all there."
+answer = '''
+systemctl reboot
+findmnt /data
+findmnt /docs
+swapon --show
+'''
+ran = 'findmnt|lsblk|swapon|df'
+check = '''
+findmnt /data
+findmnt /docs
+swapon --show=NAME --noheadings | grep -qx /dev/vdb3
+'''
+after = "restart"
+
+[[exams]]
+id = "rhcsa-partitions"
+topic = "Partitions, file systems and swap"
+
+[[exams.questions]]
+q = "Why should `/etc/fstab` use a UUID and not `/dev/vdb1`?"
+right = ["Disk names can change, and a UUID doesn't"]
+wrong = ["`mount` doesn't accept disk names at start-up", "A UUID mounts faster", "XFS needs a UUID"]
+why = "Add or remove a disk, and `/dev/vdb` can become `/dev/vdc`. The UUID stays with the file system."
+
+[[exams.questions]]
+q = "You've added a line to `/etc/fstab`. How do you test it without a restart?"
+right = ["`mount -a`"]
+wrong = ["`fstab --test`", "`systemctl restart fstab`", "`mount /etc/fstab`"]
+why = "It mounts everything in the file that isn't mounted yet, so mistakes show up while you can still fix them. `findmnt --verify` also checks the file."
+
+[[exams.questions]]
+q = "What does this do? `parted /dev/vdb mkpart data xfs 1MiB 1GiB`"
+right = ["Creates a partition, with no file system on it yet"]
+wrong = ["Creates a partition formatted as XFS", "Creates a 1 GiB file called data", "Mounts an XFS partition called data"]
+why = "The type is only a note in the partition table. You still need `mkfs.xfs`."
+
+[[exams.questions]]
+q = "Which command creates an ext4 file system with the label backup?"
+right = ["`mkfs.ext4 -L backup /dev/vdb2`"]
+wrong = ["`mkfs.ext4 -n backup /dev/vdb2`", "`mkfs.ext4 --name=backup /dev/vdb2`", "`e2label backup /dev/vdb2`"]
+why = "`-L` sets a label for XFS and ext4. `-n` is the option for VFAT, and `e2label` needs a file system that's already there, with the device first."
+
+[[exams.questions]]
+q = "Which line turns on swap at every boot?"
+right = ["`UUID=0c1d2e3f-... none swap defaults 0 0`"]
+wrong = ["`UUID=0c1d2e3f-... /swap xfs defaults 0 0`", "`swapon UUID=0c1d2e3f-...`", "`UUID=0c1d2e3f-... swap none defaults 0 0`"]
+why = "Swap has no mount point, so the second field is `none`, and the type is `swap`."
+
+[[exams.questions]]
+q = "`umount /data` says the target is busy. What do you do?"
+right = ["Find who's using it with `lsof +f -- /data`, and stop that"]
+wrong = ["Delete its line in `/etc/fstab`, and run `mount -a`", "Run `mkfs` on it again", "Remove the directory `/data`"]
+why = "It could be your own shell, if you're in the directory. `fuser -vm /data` shows the same."
+
+[[exams.questions]]
+q = "After a restart, a server stops and asks for root's password for maintenance. The last change was to `/etc/fstab`. What now?"
+right = ["Log in, fix the line, and restart"]
+wrong = ["Install the server again", "Run `mkfs` on the disk, and restart", "Wait for it to time out"]
+why = "That's emergency mode. The rest of the system is fine, and only the line has to be corrected."
+
+[[exams.questions]]
+q = "Match each file system to what's true about it."
+targets = [
+  { name = "XFS", items = ["Can grow, but not shrink"] },
+  { name = "ext4", items = ["Can grow, and shrink while unmounted"] },
+  { name = "VFAT", items = ["Has no owners or permissions"] },
+]
+extra = ["Can only be used for swap"]
+why = "Swap isn't a file system. It has its own format, which `mkswap` writes."
+
+# ---------------------------------------------------------------- 14. LVM
+
+[[labs]]
+id = "rhcsa-lvm"
+title = "Build a volume, then outgrow it"
+intro = "servera has two empty disks, /dev/vdb and /dev/vdc. Build storage from them, then make it bigger while it's in use."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+true
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Create a volume group called vgdata from the whole of `/dev/vdb`, with 16 MiB extents."
+answer = '''
+pvcreate /dev/vdb
+vgcreate -s 16M vgdata /dev/vdb
+vgs -o vg_name,vg_extent_size,vg_free
+'''
+check = '''
+test $(vgs --noheadings --units m --nosuffix -o vg_extent_size vgdata) = 16.00
+pvs --noheadings -o pv_name,vg_name | grep -Eq '/dev/vdb +vgdata'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "In vgdata, create a logical volume called lvweb with 60 extents."
+answer = '''
+lvcreate -n lvweb -l 60 vgdata
+lvs
+'''
+check = "test $(lvs --noheadings --units m --nosuffix -o lv_size vgdata/lvweb) = 960.00"
+
+[[labs.tasks]]
+on = "servera"
+text = "Format lvweb as XFS, and mount it on `/srv/web` at every boot."
+answer = '''
+mkfs.xfs /dev/vgdata/lvweb
+mkdir -p /srv/web
+echo '/dev/vgdata/lvweb /srv/web xfs defaults 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount -a
+df -h /srv/web
+'''
+check = '''
+findmnt -no FSTYPE /srv/web | grep -qx xfs
+grep -Eq '^[^#[:space:]]+[[:space:]]+/srv/web[[:space:]]+xfs' /etc/fstab
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Extend lvweb to 2 GiB, with its file system, while it's mounted."
+answer = '''
+vgs vgdata
+lvextend -r -L 2G /dev/vgdata/lvweb
+df -h /srv/web
+'''
+check = '''
+test $(lvs --noheadings --units m --nosuffix -o lv_size vgdata/lvweb) = 2048.00
+test $(df -m --output=size /srv/web | tail -n 1) -gt 1900
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Add `/dev/vdc` to vgdata."
+answer = '''
+vgextend vgdata /dev/vdc
+pvs
+'''
+check = "pvs --noheadings -o pv_name,vg_name | grep -Eq '/dev/vdc +vgdata'"
+
+[[labs.tasks]]
+on = "servera"
+text = "Create a 512 MiB logical volume called lvswap, and use it as swap now and after every restart."
+answer = '''
+lvcreate -n lvswap -L 512M vgdata
+mkswap /dev/vgdata/lvswap
+echo '/dev/vgdata/lvswap none swap defaults 0 0' >> /etc/fstab
+systemctl daemon-reload
+swapon -a
+swapon --show
+'''
+check = '''
+test $(lvs --noheadings --units m --nosuffix -o lv_size vgdata/lvswap) = 512.00
+swapon --show=NAME --noheadings | grep -qx $(readlink -f /dev/vgdata/lvswap)
+grep -Eq '^[^#[:space:]]+[[:space:]]+(none|swap)[[:space:]]+swap' /etc/fstab
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Somebody created a test volume by mistake. First create it, with `lvcreate -n lvtest -L 1G vgdata`. Then remove it."
+answer = '''
+lvcreate -n lvtest -L 1G vgdata
+lvremove -y /dev/vgdata/lvtest
+lvs
+'''
+ran = 'lvremove'
+check = "! lvs vgdata/lvtest"
+
+[[exams]]
+id = "rhcsa-lvm"
+topic = "LVM"
+
+[[exams.questions]]
+q = "Which order builds storage with LVM?"
+right = ["`pvcreate`, `vgcreate`, `lvcreate`, `mkfs`"]
+wrong = ["`lvcreate`, `vgcreate`, `pvcreate`, `mkfs`", "`mkfs`, `pvcreate`, `vgcreate`, `lvcreate`", "`vgcreate`, `pvcreate`, `mkfs`, `lvcreate`"]
+why = "Disks become physical volumes, those make a group, and a logical volume is cut from the group. Then you format it."
+
+[[exams.questions]]
+q = "`lvs` shows 5 GiB, but `df -h` still shows 3 GiB for the same XFS volume. What was forgotten?"
+right = ["Growing the file system, with `-r` or `xfs_growfs`"]
+wrong = ["Running `mount -a`", "Running `pvresize`", "Restarting the server"]
+why = "`lvextend` on its own only grows the volume. `lvextend -r` does both."
+
+[[exams.questions]]
+q = "A task says to extend `lvweb` to 5 GiB. It's 3 GiB now. Which is right?"
+right = ["`lvextend -r -L 5G /dev/vgdata/lvweb`"]
+wrong = ["`lvextend -r -L +5G /dev/vgdata/lvweb`", "`lvextend -r -l 5 /dev/vgdata/lvweb`", "`vgextend -L 5G vgdata`"]
+why = "Without a plus, `-L` sets the size. `+5G` would make it 8 GiB, and `-l 5` means 5 extents."
+
+[[exams.questions]]
+q = "A volume group has 8 MiB extents. How big is a volume made with `-l 100`?"
+right = ["800 MiB"]
+wrong = ["100 MiB", "8 GiB", "All of the group"]
+why = "`-l` counts extents, so it's 100 × 8 MiB. All of the free space would be `-l 100%FREE`."
+
+[[exams.questions]]
+q = "`vgdata` is full. `/dev/vdd` is a new, empty disk. How do you add it?"
+right = ["`vgextend vgdata /dev/vdd`"]
+wrong = ["`vgcreate vgdata /dev/vdd`", "`lvextend vgdata /dev/vdd`", "`pvmove /dev/vdd vgdata`"]
+why = "It also prepares the disk as a physical volume, if you haven't."
+
+[[exams.questions]]
+q = "You need to make a logical volume with XFS on it smaller. How?"
+right = ["You can't. Back up the data, and make a new, smaller one"]
+wrong = ["`lvreduce -r`", "`xfs_growfs -D` with a smaller size, then `lvreduce`", "Unmount it, then `lvreduce -r`"]
+why = "XFS can grow and not shrink. ext4 can be made smaller while it's unmounted."
+
+[[exams.questions]]
+q = "Which command removes a logical volume?"
+right = ["`lvremove /dev/vgdata/lvtest`"]
+wrong = ["`rm /dev/vgdata/lvtest`", "`vgreduce vgdata lvtest`", "`lvreduce -L 0 /dev/vgdata/lvtest`"]
+why = "Unmount it first, and take its line out of `/etc/fstab`."
+
+[[exams.questions]]
+q = "Match each command to what it lists."
+targets = [
+  { name = "pvs", items = ["Disks and partitions given to LVM"] },
+  { name = "vgs", items = ["Pools of space, and how much is free"] },
+  { name = "lvs", items = ["The volumes you format and mount"] },
+]
+extra = ["Which directories are mounted"]
+why = "For what's mounted, use `findmnt`, `lsblk` or `df`."
+
+# ---------------------------------------------------------------- 15. NFS and autofs
+
+[[labs]]
+id = "rhcsa-nfs"
+title = "Use serverb's files on servera"
+intro = "serverb shares two directories. Mount one for good, and let autofs look after the rest. You only need to change servera."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+useradd -u 2001 -M -d /homes/kim kim
+useradd -u 2002 -M -d /homes/lee lee
+''']
+
+[labs.servers.serverb]
+packages = ["nfs-utils"]
+setup = ['''
+useradd -u 2001 -M kim
+useradd -u 2002 -M lee
+mkdir -p /srv/docs /srv/homes/kim /srv/homes/lee
+echo 'Welcome to the shared documents.' > /srv/docs/readme.txt
+echo 'Notes for kim' > /srv/homes/kim/notes.txt
+echo 'Notes for lee' > /srv/homes/lee/notes.txt
+chmod 1777 /srv/docs
+chown -R kim:kim /srv/homes/kim
+chown -R lee:lee /srv/homes/lee
+chmod 700 /srv/homes/kim /srv/homes/lee
+printf '/srv/docs 192.168.50.0/24(rw,sync)\n/srv/homes 192.168.50.0/24(rw,sync)\n' > /etc/exports
+systemctl enable -q --now nfs-server
+exportfs -r
+firewall-cmd -q --permanent --add-service=nfs --add-service=mountd --add-service=rpc-bind
+firewall-cmd -q --reload
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Install what's needed to use NFS and autofs, then list what serverb shares."
+answer = '''
+dnf install -y nfs-utils autofs
+showmount -e serverb
+'''
+ran = 'showmount|mount '
+check = "rpm -q nfs-utils autofs"
+
+[[labs.tasks]]
+on = "servera"
+text = "Mount `serverb:/srv/docs` on `/docs` now and at every boot."
+answer = '''
+mkdir /docs
+echo 'serverb:/srv/docs /docs nfs defaults,_netdev 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount -a
+findmnt /docs
+cat /docs/readme.txt
+'''
+check = '''
+findmnt -no SOURCE,FSTYPE /docs | grep -Eq '^serverb[^ ]*:/srv/docs +nfs'
+grep -Eq '^serverb[^[:space:]]*:/srv/docs[[:space:]]+/docs[[:space:]]+nfs' /etc/fstab
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Set up autofs so that the home directories of kim and lee, `serverb:/srv/homes/kim` and `serverb:/srv/homes/lee`, appear under `/homes` when they're needed."
+answer = '''
+echo '/homes /etc/auto.homes' > /etc/auto.master.d/homes.autofs
+echo '* -rw,sync serverb:/srv/homes/&' > /etc/auto.homes
+systemctl enable --now autofs
+su - kim -c 'cat notes.txt'
+su - lee -c 'cat notes.txt'
+'''
+check = '''
+su - kim -c 'cat /homes/kim/notes.txt' | grep -q 'Notes for kim'
+su - lee -c 'cat /homes/lee/notes.txt' | grep -q 'Notes for lee'
+findmnt -no FSTYPE /homes/kim | grep -q nfs
+systemctl -q is-enabled autofs
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Also mount `serverb:/srv/docs` on exactly `/mnt/library` when somebody uses it. Use a direct map."
+answer = '''
+echo '/- /etc/auto.direct' > /etc/auto.master.d/direct.autofs
+echo '/mnt/library -ro serverb:/srv/docs' > /etc/auto.direct
+systemctl restart autofs
+cat /mnt/library/readme.txt
+findmnt /mnt/library
+'''
+check = '''
+cat /mnt/library/readme.txt | grep -q Welcome
+findmnt -t nfs,nfs4 -no SOURCE /mnt/library | grep -q ':/srv/docs'
+grep -rhEq '^/-[[:space:]]+' /etc/auto.master /etc/auto.master.d
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Restart servera, then read kim's notes and the shared readme again."
+answer = '''
+systemctl reboot
+cat /docs/readme.txt
+su - kim -c 'cat notes.txt'
+'''
+ran = 'cat|ls'
+check = '''
+grep -q Welcome /docs/readme.txt
+su - kim -c 'cat /homes/kim/notes.txt' | grep -q 'Notes for kim'
+'''
+after = "restart"
+
+[[exams]]
+id = "rhcsa-nfs"
+topic = "NFS and autofs"
+
+[[exams.questions]]
+q = "Which line mounts an NFS share at every boot?"
+right = ["`serverb:/srv/docs /docs nfs defaults,_netdev 0 0`"]
+wrong = ["`/docs serverb:/srv/docs nfs defaults 0 0`", "`nfs://serverb/srv/docs /docs auto defaults 0 0`", "`serverb/srv/docs /docs nfs defaults 0 0`"]
+why = "What to mount comes first, as the server, a colon and the directory. `_netdev` says that it needs the network."
+
+[[exams.questions]]
+q = "`/etc/auto.master.d/data.autofs` has `/data /etc/auto.data`, and `/etc/auto.data` has `reports -rw serverb:/srv/reports`. Where do you find the files?"
+right = ["`/data/reports`"]
+wrong = ["`/reports`", "`/etc/auto.data/reports`", "`/data/srv/reports`"]
+why = "It's an indirect map: the directory in the master map, then the key."
+
+[[exams.questions]]
+q = "What does `/-` in a master map mean?"
+right = ["The keys in that map are whole paths"]
+wrong = ["The map is switched off", "Everything is mounted on `/`", "The mount is read-only"]
+why = "That's a direct map. In an indirect map, the keys are only the last part of the path."
+
+[[exams.questions]]
+q = "In the map line `* -rw serverb:/srv/homes/&`, what does the `&` stand for?"
+right = ["The name that matched the asterisk"]
+wrong = ["Run in the background", "Every directory at once", "The user who's logged in"]
+why = "Ask for `/homes/kim`, and `*` matches kim, so `&` becomes kim too."
+
+[[exams.questions]]
+q = "You save a master map as `/etc/auto.master.d/shares.conf` and nothing works. Why?"
+right = ["The name has to end in `.autofs`"]
+wrong = ["It has to be executable", "Master maps can't be in that directory", "`mount -a` has to be run first"]
+why = "`autofs` only reads files there with that ending. Restart the service after you rename it."
+
+[[exams.questions]]
+q = "`ls /shares` shows nothing, although `autofs` is running. What should you try?"
+right = ["`ls /shares/docs`"]
+wrong = ["`mkdir /shares/docs`", "`mount -a`", "`systemctl disable autofs`"]
+why = "Shares are only mounted when somebody uses them, so ask for the full path. `autofs` makes the directories itself."
+
+[[exams.questions]]
+q = "Which package do you need to mount an NFS share?"
+right = ["`nfs-utils`"]
+wrong = ["`nfs-server`", "`samba-client`", "`autofs`, always"]
+why = "`nfs-server` is the name of a service, in the same package. `autofs` is only for mounting when needed."
+
+[[exams.questions]]
+q = "Match each file to its job."
+targets = [
+  { name = "/etc/fstab", items = ["Mounts at every boot"] },
+  { name = "/etc/auto.master.d/x.autofs", items = ["Says which directory autofs looks after"] },
+  { name = "/etc/auto.x", items = ["Says which share each key leads to"] },
+]
+extra = ["Says which directories this server shares"]
+why = "What a server shares is in `/etc/exports` on that server."
+
+# ---------------------------------------------------------------- 16. Networking
+
+[[labs]]
+id = "rhcsa-networking"
+title = "Set up a server's network"
+intro = "You're at servera's own console, so you can change its address without losing the connection."
+consoles = ["servera"]
+
+[labs.servers.servera]
+setup = ['''
+true
+''']
+
+[labs.servers.serverb]
+
+[[labs.tasks]]
+on = "servera"
+text = "Find the name of the network card and of the active connection. Save the connection's name in `/root/connection`."
+answer = '''
+ip -br addr
+nmcli con show
+echo enp1s0 > /root/connection
+'''
+check = "grep -qx \"$(nmcli -g NAME,TYPE con show --active | grep ethernet | cut -d: -f1)\" /root/connection"
+
+[[labs.tasks]]
+on = "servera"
+text = "Give servera a second IPv4 address, 10.20.0.10/24, on the same connection. It has to be there after a restart, and the first address has to stay."
+answer = '''
+nmcli con mod enp1s0 +ipv4.addresses 10.20.0.10/24
+nmcli con up enp1s0
+ip -4 addr show enp1s0
+'''
+check = '''
+ip -4 addr show enp1s0 | grep -q '10.20.0.10/24'
+ip -4 addr show enp1s0 | grep -q '192.168.50.10/24'
+nmcli -g ipv4.addresses con show enp1s0 | grep -q '10.20.0.10/24'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Give it the IPv6 address 2001:db8:50::10/64 with the gateway 2001:db8:50::1."
+answer = '''
+nmcli con mod enp1s0 ipv6.method manual ipv6.addresses 2001:db8:50::10/64 ipv6.gateway 2001:db8:50::1
+nmcli con up enp1s0
+ip -6 addr show enp1s0
+'''
+check = '''
+ip -6 addr show enp1s0 | grep -q '2001:db8:50::10/64'
+ip -6 route | grep -q 'default via 2001:db8:50::1'
+nmcli -g ipv6.method con show enp1s0 | grep -qx manual
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Change the hostname to web1.lab.example.com."
+answer = '''
+hostnamectl hostname web1.lab.example.com
+hostnamectl hostname
+'''
+check = '''
+hostname | grep -qx web1.lab.example.com
+grep -qx web1.lab.example.com /etc/hostname
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Make the name files lead to serverb's address, 192.168.50.11, on this server only."
+answer = '''
+echo '192.168.50.11 files.lab.example.com files' >> /etc/hosts
+getent hosts files
+'''
+check = "getent hosts files | grep -q '^192.168.50.11 '"
+
+[[labs.tasks]]
+on = "servera"
+text = "List the TCP ports that servera listens on, and save the list in `/root/ports`."
+answer = '''
+ss -tlnp
+ss -tlnp > /root/ports
+'''
+check = "grep -Eq 'LISTEN.*:22 ' /root/ports"
+
+[[exams]]
+id = "rhcsa-networking"
+topic = "Networking"
+
+[[exams.questions]]
+q = "You run `nmcli con mod enp1s0 ipv4.addresses 10.0.0.5/24 ipv4.method manual`, and the address hasn't changed. Why?"
+right = ["The connection has to be activated with `nmcli con up enp1s0`"]
+wrong = ["The server has to be restarted for a manual address", "`nmcli` only shows settings", "You have to edit `/etc/sysconfig` too"]
+why = "`con mod` saves the setting. `con up` puts it to use."
+
+[[exams.questions]]
+q = "You set an address with `nmcli`, but the server also has one from DHCP. What did you leave out?"
+right = ["`ipv4.method manual`"]
+wrong = ["`ipv4.gateway`", "`connection.autoconnect yes`", "`ipv4.dns`"]
+why = "The method is still `auto`, so it asks for an address as well."
+
+[[exams.questions]]
+q = "Which command changes the hostname for good?"
+right = ["`hostnamectl hostname web1.lab.example.com`"]
+wrong = ["`hostname web1.lab.example.com`", "`echo web1 >> /etc/hosts`", "`nmcli con mod enp1s0 hostname web1`"]
+why = "`hostname` with a name only lasts until the restart."
+
+[[exams.questions]]
+q = "`getent hosts files` finds an address, and `dig files` doesn't. Where's the name?"
+right = ["In `/etc/hosts`"]
+wrong = ["In `/etc/resolv.conf`", "On the DNS server", "In `/etc/hostname`"]
+why = "`dig` only asks DNS. `getent` looks where other programs do, starting with `/etc/hosts`."
+
+[[exams.questions]]
+q = "You added a DNS server to `/etc/resolv.conf`. After a restart it's gone. What should you do?"
+right = ["Set `ipv4.dns` on the connection with `nmcli`"]
+wrong = ["Make the file read-only with `chmod 444`", "Add it to `/etc/hosts`", "Disable NetworkManager"]
+why = "NetworkManager writes that file from the connection's settings."
+
+[[exams.questions]]
+q = "What does `+` do in `nmcli con mod enp1s0 +ipv4.addresses 10.0.0.9/24`?"
+right = ["Adds an address and keeps the others"]
+wrong = ["Applies the change at once, without `nmcli con up`", "Adds one to the last address", "Makes the address permanent"]
+why = "Without it, the new address takes the place of the old ones."
+
+[[exams.questions]]
+q = "`ss -tlnp` shows `127.0.0.1:3306` for a database. Who can connect?"
+right = ["Only programs on this server"]
+wrong = ["Everybody on the local network", "Everybody, if the firewall is open", "Only root"]
+why = "`127.0.0.1` is the server itself. `0.0.0.0` or `*` would mean every address."
+
+[[exams.questions]]
+q = "Match each check to the problem it finds."
+targets = [
+  { name = "ip -br addr", items = ["No address on the card"] },
+  { name = "ip route", items = ["No default gateway"] },
+  { name = "getent hosts serverb", items = ["Names don't work"] },
+  { name = "ss -tlnp", items = ["Nothing is listening on a port"] },
+]
+extra = ["A file has the wrong owner"]
+why = "Work from the address outwards. File owners are a job for `ls -l`."
+
+# ---------------------------------------------------------------- 17. SSH
+
+[[labs]]
+id = "rhcsa-ssh"
+title = "Log in without a password"
+intro = "kim works on servera and needs files on serverb. kim's password is redhat on both."
+consoles = ["servera", "serverb"]
+
+[labs.servers.servera]
+packages = ["rsync"]
+setup = ['''
+useradd kim
+echo redhat | passwd --stdin kim > /dev/null
+mkdir -p /srv/web
+echo '<h1>Hello</h1>' > /srv/web/index.html
+echo 'body { margin: 0; }' > /srv/web/site.css
+chmod 640 /srv/web/site.css
+chgrp kim /srv/web/site.css
+touch -d '2026-03-01 08:00' /srv/web/site.css
+''']
+
+[labs.servers.serverb]
+packages = ["rsync"]
+setup = ['''
+useradd kim
+echo redhat | passwd --stdin kim > /dev/null
+echo 'Quarterly figures' > /home/kim/figures.txt
+chown kim: /home/kim/figures.txt
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "As kim, create an SSH key with no passphrase and set it up so that kim can log in to serverb without a password."
+answer = '''
+su - kim
+ssh-keygen -N '' -f ~/.ssh/id_ed25519
+ssh-copy-id kim@serverb
+yes
+redhat
+ssh kim@serverb hostname
+exit
+'''
+check = "su - kim -c 'ssh -o BatchMode=yes kim@serverb true'"
+
+[[labs.tasks]]
+on = "servera"
+text = "As kim, copy the file `figures.txt` from kim's home directory on serverb to kim's home directory here."
+answer = '''
+su - kim
+scp kim@serverb:figures.txt .
+exit
+'''
+check = "grep -q Quarterly /home/kim/figures.txt"
+
+[[labs.tasks]]
+on = "servera"
+text = "As kim, use rsync to copy everything in `/srv/web` to a directory called web in kim's home directory on serverb. Permissions and times should stay the same."
+answer = '''
+su - kim
+rsync -av /srv/web/ kim@serverb:web/
+exit
+'''
+check = '''
+@serverb test -f /home/kim/web/index.html
+@serverb test -f /home/kim/web/site.css
+@serverb stat -c '%a %y' /home/kim/web/site.css | grep -q '^640 2026-03-01 08:00'
+@serverb ! test -e /home/kim/web/web
+'''
+
+[[labs.tasks]]
+on = "serverb"
+text = "On serverb, stop root from logging in with SSH. Put the setting in a file of its own in `/etc/ssh/sshd_config.d`."
+answer = '''
+echo 'PermitRootLogin no' > /etc/ssh/sshd_config.d/10-lab.conf
+sshd -t
+systemctl reload sshd
+sshd -T | grep -i permitrootlogin
+'''
+check = '''
+@serverb sshd -T | grep -qx 'permitrootlogin no'
+@serverb grep -rqi '^PermitRootLogin no' /etc/ssh/sshd_config.d
+'''
+
+[[labs.tasks]]
+on = "serverb"
+text = "Stop everyone from using a password for SSH on serverb, then check from servera that kim's key still works."
+answer = '''
+echo 'PasswordAuthentication no' >> /etc/ssh/sshd_config.d/10-lab.conf
+sshd -t
+systemctl reload sshd
+'''
+check = '''
+@serverb sshd -T | grep -qx 'passwordauthentication no'
+@servera su - kim -c 'ssh -o BatchMode=yes kim@serverb true'
+'''
+
+[[exams]]
+id = "rhcsa-ssh"
+topic = "SSH and copying files"
+
+[[exams.questions]]
+q = "Which file do you copy to another server so you can log in with your key?"
+right = ["`~/.ssh/id_ed25519.pub`"]
+wrong = ["`~/.ssh/id_ed25519`", "`~/.ssh/known_hosts`", "`~/.ssh/config`"]
+why = "The one that ends in `.pub` is the public part. The other is private, and never leaves your server."
+
+[[exams.questions]]
+q = "Where does the public key go on the server you log in to?"
+right = ["`~/.ssh/authorized_keys` of the user you log in as"]
+wrong = ["`/etc/ssh/sshd_config`", "`~/.ssh/known_hosts` of the user you log in as", "`/etc/ssh/keys`"]
+why = "`ssh-copy-id` puts it there with the right permissions."
+
+[[exams.questions]]
+q = "The key is in place, but the server still asks for a password. `~/.ssh` has mode 777. What do you do?"
+right = ["`chmod 700 ~/.ssh`"]
+wrong = ["`chmod 777 ~/.ssh/authorized_keys`", "Create a new key", "Restart the server"]
+why = "`sshd` ignores keys that other people could have changed."
+
+[[exams.questions]]
+q = "What does `scp notes.txt kim@serverb` do?"
+right = ["Makes a local copy called `kim@serverb`"]
+wrong = ["Copies the file to kim's home directory on serverb", "Copies it to `/tmp` on serverb", "Asks where to put it"]
+why = "There's no colon, so `scp` treats it as a file name. It should be `kim@serverb:`."
+
+[[exams.questions]]
+q = "What's different with a slash at the end, in `rsync -a /srv/web/ serverb:/srv/web/`?"
+right = ["It copies what's in the directory, not the directory itself"]
+wrong = ["It copies faster", "It deletes files on serverb that servera doesn't have", "It follows links"]
+why = "Without the slash on the source, you'd get `/srv/web/web`."
+
+[[exams.questions]]
+q = "How do you check changes to the SSH server's settings before you use them?"
+right = ["`sshd -t`"]
+wrong = ["`ssh -t`", "`systemctl test sshd`", "`ssh-keygen -t`"]
+why = "It says nothing if everything's fine. Then reload the service, and try a new login before you close the old one."
+
+[[exams.questions]]
+q = "SSH says that a server's identification has changed. You know it was installed again this morning. What do you run?"
+right = ["`ssh-keygen -R serverb`"]
+wrong = ["`ssh-copy-id serverb`", "`rm ~/.ssh/authorized_keys`", "`ssh -f serverb`"]
+why = "It removes the old fingerprint from `known_hosts`. If you didn't know why it changed, find out first."
+
+[[exams.questions]]
+q = "Match each command to what it's best for."
+targets = [
+  { name = "scp", items = ["Copying one file quickly"] },
+  { name = "sftp", items = ["Looking around, then fetching files"] },
+  { name = "rsync", items = ["Keeping two directories the same"] },
+]
+extra = ["Copying files without any login"]
+why = "All three use SSH, so you have to log in with a password or a key."
+
+# ---------------------------------------------------------------- 18. firewalld
+
+[[labs]]
+id = "rhcsa-firewall"
+title = "Let the right people in"
+intro = "servera runs a website, but nobody else can reach it. Open what's needed, and nothing more. You can test from serverb."
+consoles = ["servera", "serverb"]
+
+[labs.servers.servera]
+packages = ["httpd"]
+setup = ['''
+echo 'Hello from servera' > /var/www/html/index.html
+systemctl enable -q --now httpd
+''']
+
+[labs.servers.serverb]
+
+[[labs.tasks]]
+on = "serverb"
+text = "From serverb, try to open `http://servera` with curl. It should fail."
+answer = "curl http://servera"
+ran = 'curl .*servera'
+
+[[labs.tasks]]
+on = "servera"
+text = "On servera, open the http service in the default zone, now and after a restart."
+answer = '''
+firewall-cmd --list-all
+firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+firewall-cmd --list-services
+'''
+check = '''
+firewall-cmd --query-service=http
+firewall-cmd --permanent --query-service=http
+'''
+
+[[labs.tasks]]
+on = "serverb"
+text = "Check from serverb that the website opens now."
+answer = "curl http://servera"
+ran = 'curl .*servera'
+check = "@serverb curl -s http://servera | grep -q 'Hello from servera'"
+after = "ready"
+
+[[labs.tasks]]
+on = "servera"
+text = "Open TCP port 8080 in the default zone too, now and after a restart."
+answer = '''
+firewall-cmd --permanent --add-port=8080/tcp
+firewall-cmd --reload
+firewall-cmd --list-ports
+'''
+check = '''
+firewall-cmd --query-port=8080/tcp
+firewall-cmd --permanent --query-port=8080/tcp
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Put the network 10.20.0.0/24 in the zone internal, and allow the service mysql in that zone only."
+answer = '''
+firewall-cmd --permanent --zone=internal --add-source=10.20.0.0/24
+firewall-cmd --permanent --zone=internal --add-service=mysql
+firewall-cmd --reload
+firewall-cmd --zone=internal --list-all
+'''
+check = '''
+firewall-cmd --permanent --zone=internal --query-source=10.20.0.0/24
+firewall-cmd --permanent --zone=internal --query-service=mysql
+firewall-cmd --zone=internal --query-service=mysql
+! firewall-cmd --query-service=mysql
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "cockpit isn't used here. Close it in the default zone, now and after a restart."
+answer = '''
+firewall-cmd --permanent --remove-service=cockpit
+firewall-cmd --reload
+firewall-cmd --list-services
+'''
+check = '''
+! firewall-cmd --query-service=cockpit
+! firewall-cmd --permanent --query-service=cockpit
+systemctl -q is-enabled firewalld
+'''
+
+[[exams]]
+id = "rhcsa-firewall"
+topic = "firewalld"
+
+[[exams.questions]]
+q = "You run `firewall-cmd --add-service=https`. It works, but not after a restart. Why?"
+right = ["It only changed the rules in use, not the saved ones"]
+wrong = ["`https` needs its port number as well, with `--add-port`", "`firewalld` was reloaded", "The zone was wrong"]
+why = "Add `--permanent` and then reload, or keep what works with `--runtime-to-permanent`."
+
+[[exams.questions]]
+q = "You run `firewall-cmd --permanent --add-port=8080/tcp`, and the port is still closed. What's missing?"
+right = ["`firewall-cmd --reload`"]
+wrong = ["`systemctl enable firewalld`", "`--zone=public`", "`firewall-cmd --save`"]
+why = "`--permanent` changes only the saved rules. The reload puts them in use."
+
+[[exams.questions]]
+q = "From another server, `curl -v http://servera` says `No route to host`, but `ping` works. What's likely?"
+right = ["The firewall on servera isn't open for http"]
+wrong = ["servera is switched off", "DNS is broken", "httpd isn't running"]
+why = "That's what you see when `firewalld` turns something away. With the port open and nothing listening, it would be `Connection refused`."
+
+[[exams.questions]]
+q = "How do you see which ports the service nfs opens?"
+right = ["`firewall-cmd --info-service=nfs`"]
+wrong = ["`firewall-cmd --list-ports=nfs`", "`systemctl show nfs`", "`ss -p nfs`"]
+why = "`--get-services` lists all of the names, and `--info-service` describes one."
+
+[[exams.questions]]
+q = "A connection comes from 10.20.0.7. The zone internal has the source 10.20.0.0/24, and the network card is in public. Which zone's rules apply?"
+right = ["internal"]
+wrong = ["public", "Both", "The default zone"]
+why = "A source address comes before the network card, and the default zone comes last."
+
+[[exams.questions]]
+q = "Which command changes the default zone, now and for good?"
+right = ["`firewall-cmd --set-default-zone=home`"]
+wrong = ["`firewall-cmd --zone=home`", "`firewall-cmd --default=home --reload`", "`firewall-cmd --change-zone=home`"]
+why = "It's one of the few commands that changes both sets of rules at once."
+
+[[exams.questions]]
+q = "A website opens with `curl localhost` on the server, but not from other servers. What does that tell you about the firewall?"
+right = ["Nothing yet. It never blocks the server from itself"]
+wrong = ["It's open", "It's turned off", "It lets `http` in, but only from the zone trusted"]
+why = "Always test from another server. `curl localhost` only shows that the web server is running."
+
+[[exams.questions]]
+q = "Match each zone to what it does."
+targets = [
+  { name = "public", items = ["The default. Only what you open gets in"] },
+  { name = "trusted", items = ["Lets everything in"] },
+  { name = "drop", items = ["Ignores everything, with no answer"] },
+]
+extra = ["Allows only SSH keys"]
+why = "Keys are a setting of `sshd`. Zones only deal with addresses, ports and services."
+
+# ---------------------------------------------------------------- 19. SELinux
+
+[[labs]]
+id = "rhcsa-selinux"
+title = "Fix a website that SELinux blocks"
+intro = "Somebody moved servera's website to /srv/site and port 82, then turned SELinux down because it didn't work. Put it right without turning SELinux off."
+consoles = ["servera"]
+
+[labs.servers.servera]
+packages = ["httpd"]
+setup = ['''
+mkdir -p /srv/site
+echo 'The site is back' > /srv/site/index.html
+echo 'Old page' > /root/about.html
+mv /root/about.html /var/www/html/about.html
+printf 'Listen 82\nDocumentRoot "/srv/site"\n<Directory "/srv/site">\n  Require all granted\n</Directory>\n' > /etc/httpd/conf.d/site.conf
+setenforce 0
+sed -i 's/^SELINUX=.*/SELINUX=permissive/' /etc/selinux/config
+''']
+
+[[labs.tasks]]
+on = "servera"
+text = "Put SELinux in enforcing mode, now and after a restart."
+answer = '''
+getenforce
+setenforce 1
+vim /etc/selinux/config
+:%d
+SELINUX=enforcing
+SELINUXTYPE=targeted
+:wq
+getenforce
+'''
+check = '''
+getenforce | grep -qx Enforcing
+grep -qx 'SELINUX=enforcing' /etc/selinux/config
+grep -qx 'SELINUXTYPE=targeted' /etc/selinux/config
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Give `/srv/site` and everything in it the type a website needs, in a way that restorecon won't undo."
+answer = '''
+ls -Zd /var/www/html /srv/site
+semanage fcontext -a -t httpd_sys_content_t '/srv/site(/.*)?'
+restorecon -Rv /srv/site
+ls -Z /srv/site
+'''
+check = '''
+ls -Z /srv/site/index.html | grep -q ':httpd_sys_content_t:'
+matchpathcon -V /srv/site/index.html | grep -q verified
+matchpathcon -n /srv/site/new.html | grep -q ':httpd_sys_content_t:'
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "Let httpd listen on port 82, then start it and make it start at boot. `http://localhost:82` should answer."
+answer = '''
+systemctl start httpd
+ausearch -m AVC -ts recent | tail -n 3
+semanage port -l | grep -w http_port_t
+semanage port -a -t http_port_t -p tcp 82
+systemctl enable --now httpd
+curl http://localhost:82
+'''
+check = '''
+semanage port -l | grep -E '^http_port_t ' | grep -qw 82
+curl -s http://localhost:82 | grep -q 'The site is back'
+systemctl -q is-enabled httpd
+'''
+
+[[labs.tasks]]
+on = "servera"
+text = "`/var/www/html/about.html` was moved there from root's home directory. Give it back the type it should have."
+answer = '''
+ls -Z /var/www/html/about.html
+restorecon -v /var/www/html/about.html
+'''
+check = "ls -Z /var/www/html/about.html | grep -q ':httpd_sys_content_t:'"
+
+[[labs.tasks]]
+on = "servera"
+text = "The website will use a database on another server. Turn on the Boolean `httpd_can_network_connect_db`, so that it stays on after a restart."
+answer = '''
+getsebool -a | grep httpd_can_network
+setsebool -P httpd_can_network_connect_db on
+semanage boolean -l | grep httpd_can_network_connect_db
+'''
+check = '''
+getsebool httpd_can_network_connect_db | grep -q 'on$'
+semanage boolean -l | grep -E '^httpd_can_network_connect_db ' | grep -Eq '\(on +, +on\)'
+'''
+
+[[exams]]
+id = "rhcsa-selinux"
+topic = "SELinux"
+
+[[exams.questions]]
+q = "Which part of `system_u:object_r:httpd_sys_content_t:s0` decides what Apache can do with a file?"
+right = ["`httpd_sys_content_t`"]
+wrong = ["`system_u`", "`object_r`", "`s0`"]
+why = "That's the type. SELinux compares it with the type the program runs as, `httpd_t`."
+
+[[exams.questions]]
+q = "You ran `semanage fcontext -a -t httpd_sys_content_t '/srv/site(/.*)?'` and `ls -Z` shows no change. What's next?"
+right = ["`restorecon -Rv /srv/site`"]
+wrong = ["`setenforce 1`", "`chcon -R /srv/site`", "`semanage fcontext -r /srv/site`"]
+why = "`semanage` only writes the rule. `restorecon` puts it on the files."
+
+[[exams.questions]]
+q = "What's wrong with using `chcon` for a permanent fix?"
+right = ["The next `restorecon` undoes it"]
+wrong = ["It only works in permissive mode", "It changes the file's owner", "It needs a restart"]
+why = "`chcon` changes the file but not the rules. `restorecon`, or a full relabel, goes by the rules."
+
+[[exams.questions]]
+q = "How do you make sure SELinux is enforcing after a restart?"
+right = ["Set `SELINUX=enforcing` in `/etc/selinux/config`"]
+wrong = ["Run `setenforce 1`", "Run `setsebool -P selinux_enforcing on` as root", "Run `restorecon -R /`"]
+why = "`setenforce` only lasts until the restart."
+
+[[exams.questions]]
+q = "Apache won't start after you change it to port 8899, and the log says `Permission denied` for the address. What do you run?"
+right = ["`semanage port -a -t http_port_t -p tcp 8899`"]
+wrong = ["`firewall-cmd --add-port=8899/tcp`", "`semanage fcontext -a -t http_port_t 8899`", "`setsebool -P httpd_port 8899`"]
+why = "SELinux has a list of the ports each service may use. The firewall only decides who can reach it afterwards."
+
+[[exams.questions]]
+q = "What does `-P` do in `setsebool -P httpd_can_network_connect on`?"
+right = ["Keeps the change after a restart"]
+wrong = ["Prints the old value", "Applies it to every process", "Puts SELinux in permissive mode"]
+why = "Without it, the Boolean goes back to its saved value at the next start."
+
+[[exams.questions]]
+q = "Why does a file that you `mv` from `/root` to `/var/www/html` give `Forbidden`, when a copied one works?"
+right = ["A moved file keeps its old type"]
+wrong = ["A moved file loses its owner", "`mv` takes away everyone's read permission", "Apache only reads copies"]
+why = "`cp` makes a new file, which gets its type from the directory. Fix a moved one with `restorecon`."
+
+[[exams.questions]]
+q = "Match each problem to the command that fixes it."
+targets = [
+  { name = "restorecon", items = ["A page in `/var/www/html` has the wrong type"] },
+  { name = "semanage port", items = ["A service can't listen on a new port"] },
+  { name = "setsebool", items = ["A website can't reach a database elsewhere"] },
+]
+extra = ["A file belongs to the wrong user"]
+why = "A wrong owner has nothing to do with SELinux. That's `chown`."
+
+# ---------------------------------------------------------------- Practice exams
+
+[[papers]]
+id = "rhcsa-paper-1"
+title = "Practice exam 1"
+intro = "You're root on both servers, and root's password is redhat. Everything you do has to be there after a restart, and SELinux and the firewall have to stay on."
+minutes = 120
+consoles = ["servera", "serverb"]
+
+[papers.servers.servera]
+packages = ["httpd", "nfs-utils"]
+setup = ['''
+rm -f /etc/yum.repos.d/*.repo
+useradd -u 3001 oldstaff
+mkdir -p /opt/archive/a /opt/archive/b /etc/httpd/conf.d
+echo one > /opt/archive/a/one.txt
+echo two > /opt/archive/b/two.txt
+echo three > /opt/archive/three.txt
+chown oldstaff: /opt/archive/a/one.txt /opt/archive/b/two.txt
+touch -d '2026-03-01 08:00' /opt/archive/a/one.txt /opt/archive/b/two.txt
+echo 'Exam website' > /var/www/html/index.html
+sed -i 's/^Listen 80$/Listen 82/' /etc/httpd/conf/httpd.conf
+mkdir -p /srv/share/reports
+echo 'Figures for January' > /srv/share/reports/january.txt
+chmod -R a+rX /srv/share
+echo '/srv/share 192.168.50.0/24(ro,sync)' > /etc/exports
+systemctl enable -q --now nfs-server
+exportfs -r
+firewall-cmd -q --permanent --add-service=nfs --add-service=mountd --add-service=rpc-bind
+firewall-cmd -q --reload
+''']
+
+[papers.servers.serverb]
+packages = ["nfs-utils", "autofs"]
+setup = ['''
+pvcreate -q /dev/vdc > /dev/null
+vgcreate -q vgold /dev/vdc > /dev/null
+lvcreate -q -n lvlogs -L 500M vgold > /dev/null
+mkfs.ext4 -q /dev/vgold/lvlogs
+mkdir -p /srv/logs
+echo '/dev/vgold/lvlogs /srv/logs ext4 defaults 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount /srv/logs
+echo 'keep me' > /srv/logs/important.log
+tuned-adm profile powersave
+systemctl set-default graphical.target 2> /dev/null
+''']
+
+[[papers.tasks]]
+on = "servera"
+topic = "Software"
+text = '''
+Give servera two repositories. Both check packages with the key in `/etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release`.
+`http://content.lab.example.com/rhel10/BaseOS`
+`http://content.lab.example.com/rhel10/AppStream`
+'''
+answer = '''
+cat > /etc/yum.repos.d/exam.repo <<'EOF'
+[baseos]
+name=BaseOS
+baseurl=http://content.lab.example.com/rhel10/BaseOS
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release
+
+[appstream]
+name=AppStream
+baseurl=http://content.lab.example.com/rhel10/AppStream
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release
+EOF
+dnf repolist
+'''
+check = '''
+test $(dnf -q repolist --enabled | tail -n +2 | wc -l) -ge 2
+grep -rhEq '^baseurl *= *http://content.lab.example.com/rhel10/BaseOS/?$' /etc/yum.repos.d
+grep -rhEq '^baseurl *= *http://content.lab.example.com/rhel10/AppStream/?$' /etc/yum.repos.d
+! grep -rhEq '^gpgcheck *= *(0|no|false)' /etc/yum.repos.d
+dnf -q list --available zsh
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Networking"
+text = "Add the IPv4 address 10.30.0.10/24 to servera's network connection. Keep the address it has."
+answer = '''
+nmcli con show
+nmcli con mod enp1s0 +ipv4.addresses 10.30.0.10/24
+nmcli con up enp1s0
+'''
+check = '''
+ip -4 addr show enp1s0 | grep -q '10.30.0.10/24'
+ip -4 addr show enp1s0 | grep -q '192.168.50.10/24'
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Users and groups"
+text = '''
+Create a group and three users.
+The group is editors, with the ID 4000.
+mia and theo have editors as an extra group, and the password `Lantern-58`.
+robot can't log in to a shell.
+'''
+answer = '''
+groupadd -g 4000 editors
+useradd -G editors mia
+useradd -G editors theo
+useradd -s /sbin/nologin robot
+echo 'mia:Lantern-58' | chpasswd
+echo 'theo:Lantern-58' | chpasswd
+id mia
+'''
+check = '''
+getent group editors | grep -q ':4000:'
+id -nG mia | grep -qw editors
+id -nG theo | grep -qw editors
+getent passwd robot | grep -Eq '(/sbin/nologin|/bin/false)$'
+echo Lantern-58 | su -s /bin/bash nobody -c 'su mia -c true' 2> /dev/null
+echo Lantern-58 | su -s /bin/bash nobody -c 'su theo -c true' 2> /dev/null
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Permissions"
+text = '''
+Create `/srv/editors` for the group editors.
+Its members can read, write and delete there.
+Nobody else can get in.
+New files belong to the group editors.
+'''
+answer = '''
+mkdir /srv/editors
+chgrp editors /srv/editors
+chmod 2770 /srv/editors
+ls -ld /srv/editors
+'''
+check = '''
+stat -c '%a %G' /srv/editors | grep -qx '2770 editors'
+su -s /bin/bash mia -c 'touch /srv/editors/check'
+stat -c %G /srv/editors/check | grep -qx editors
+rm -f /srv/editors/check
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Users and groups"
+text = "Let everyone in the group editors run any command as root with sudo. They have to give their password."
+answer = '''
+visudo -f /etc/sudoers.d/editors
+%editors ALL=(ALL) ALL
+:wq
+sudo -l -U mia
+'''
+check = '''
+sudo -l -U mia | grep -Eq '\((ALL|root|ALL : ALL)\) ALL'
+! sudo -l -U mia | grep -q NOPASSWD
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Scheduling"
+text = "Every day at 14:25, mia should run `/usr/bin/logger exam-job`. Use mia's own crontab."
+answer = '''
+crontab -e -u mia
+25 14 * * * /usr/bin/logger exam-job
+:wq
+crontab -l -u mia
+'''
+check = '''
+crontab -l -u mia | grep -Eq "^25[[:space:]]+14[[:space:]]+[*][[:space:]]+[*][[:space:]]+[*][[:space:]]+/usr/bin/logger[[:space:]]+[\"']?exam-job"
+systemctl -q is-enabled crond
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "SELinux"
+text = '''
+httpd is set up to use port 82, but it won't start. Fix that without changing its settings.
+It starts at boot.
+Other servers can open `http://servera:82`.
+'''
+answer = '''
+systemctl start httpd
+journalctl -u httpd -n 5
+semanage port -a -t http_port_t -p tcp 82
+systemctl enable --now httpd
+firewall-cmd --permanent --add-port=82/tcp
+firewall-cmd --reload
+'''
+check = '''
+getenforce | grep -qx Enforcing
+systemctl -q is-active httpd
+grep -q '^Listen 82' /etc/httpd/conf/httpd.conf
+curl -s http://localhost:82 | grep -q 'Exam website'
+firewall-cmd --query-port=82/tcp
+@serverb curl -s http://servera:82 | grep -q 'Exam website'
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Files"
+text = "Find every file in `/opt/archive` that belongs to oldstaff, and copy them to `/root/oldstaff` with their owner and times."
+answer = '''
+mkdir /root/oldstaff
+find /opt/archive -type f -user oldstaff -exec cp -p {} /root/oldstaff/ \;
+ls -l /root/oldstaff
+'''
+check = '''
+test "$(find /root/oldstaff -type f -user oldstaff | wc -l)" -eq 2
+test "$(find /root/oldstaff -type f | wc -l)" -eq 2
+grep -rq two /root/oldstaff
+test "$(find /root/oldstaff -type f ! -newer /opt/archive/b/two.txt | wc -l)" -eq 2
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Files"
+text = "Create `/root/ssh-settings.tar.bz2`, an archive of `/etc/ssh` compressed with bzip2."
+answer = '''
+dnf install -y bzip2
+tar -cjf /root/ssh-settings.tar.bz2 /etc/ssh
+tar -tf /root/ssh-settings.tar.bz2 | head -n 3
+'''
+check = '''
+bzip2 -t /root/ssh-settings.tar.bz2
+tar -tjf /root/ssh-settings.tar.bz2 | grep -q 'ssh/sshd_config$'
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Scripts"
+text = '''
+Write the script `/usr/local/bin/homeof`.
+Given a user name, it prints that user's home directory.
+If the user doesn't exist, it prints `No such user` and stops with status 1.
+'''
+answer = '''
+vim /usr/local/bin/homeof
+#!/bin/bash
+if ! id "$1" > /dev/null 2>&1; then
+  echo "No such user"
+  exit 1
+fi
+getent passwd "$1" | cut -d: -f6
+:wq
+chmod 755 /usr/local/bin/homeof
+homeof mia
+'''
+check = '''
+test -x /usr/local/bin/homeof
+/usr/local/bin/homeof root | grep -qx /root
+/usr/local/bin/homeof oldstaff | grep -qx /home/oldstaff
+/usr/local/bin/homeof nobody-here | grep -qi 'no such user'
+! /usr/local/bin/homeof nobody-here
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Logs and time"
+text = "Make classroom.lab.example.com the only time server that servera uses."
+answer = '''
+sed -i 's/^pool/#pool/' /etc/chrony.conf
+echo 'server classroom.lab.example.com iburst' >> /etc/chrony.conf
+systemctl enable --now chronyd
+systemctl restart chronyd
+chronyc sources
+'''
+check = '''
+grep -Eq '^(server|pool) +classroom.lab.example.com' /etc/chrony.conf
+test $(grep -Ec '^(server|pool) ' /etc/chrony.conf) -eq 1
+systemctl -q is-enabled chronyd
+systemctl -q is-active chronyd
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "Partitions and swap"
+text = "On serverb's empty disk `/dev/vdb`, create a 512 MiB partition and use it as extra swap. Later tasks use the rest of the disk."
+answer = '''
+lsblk
+parted /dev/vdb mklabel gpt
+parted /dev/vdb mkpart swap linux-swap 1MiB 513MiB
+udevadm settle
+mkswap /dev/vdb1
+echo "UUID=$(blkid -s UUID -o value /dev/vdb1) none swap defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+swapon -a
+swapon --show
+'''
+check = '''
+swapon --show=NAME --noheadings | grep -Eq '^/dev/vdb[0-9]+$'
+test $(lsblk -bnro SIZE $(swapon --show=NAME --noheadings | grep '^/dev/vdb')) -ge 500000000
+test $(lsblk -bnro SIZE $(swapon --show=NAME --noheadings | grep '^/dev/vdb')) -le 560000000
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "LVM"
+text = '''
+On the same disk, create a volume group and a logical volume.
+The group is vgapp, with extents of 8 MiB.
+The volume is lvapp, with 60 of those extents.
+Format it as XFS, and mount it on `/srv/app` at every boot, by its UUID.
+'''
+answer = '''
+parted /dev/vdb mkpart lvm xfs 513MiB 3GiB
+parted /dev/vdb set 2 lvm on
+udevadm settle
+vgcreate -s 8M vgapp /dev/vdb2
+lvcreate -n lvapp -l 60 vgapp
+mkfs.xfs /dev/vgapp/lvapp
+mkdir /srv/app
+echo "UUID=$(blkid -s UUID -o value /dev/vgapp/lvapp) /srv/app xfs defaults 0 0" >> /etc/fstab
+systemctl daemon-reload
+mount -a
+df -h /srv/app
+'''
+check = '''
+test $(vgs --noheadings --units m --nosuffix -o vg_extent_size vgapp) = 8.00
+test $(lvs --noheadings --units m --nosuffix -o lv_size vgapp/lvapp) = 480.00
+findmnt -no FSTYPE /srv/app | grep -qx xfs
+grep -Eq '^UUID=[^[:space:]]+[[:space:]]+/srv/app[[:space:]]+xfs' /etc/fstab
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "LVM"
+text = "`/srv/logs` will need more room. Extend its logical volume to 1200 MiB, with the file system, and don't lose what's in it."
+answer = '''
+df -h /srv/logs
+lvs
+lvextend -r -L 1200M /dev/vgold/lvlogs
+df -h /srv/logs
+'''
+check = '''
+test $(lvs --noheadings --units m --nosuffix -o lv_size vgold/lvlogs) = 1200.00
+test $(df -m --output=size /srv/logs | tail -n 1) -gt 1050
+grep -q 'keep me' /srv/logs/important.log
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "NFS and autofs"
+text = "servera shares `/srv/share`. Set up autofs on serverb so that it's mounted on `/net-files/share` when somebody uses it."
+answer = '''
+showmount -e servera
+echo '/net-files /etc/auto.netfiles' > /etc/auto.master.d/netfiles.autofs
+echo 'share -ro servera:/srv/share' > /etc/auto.netfiles
+systemctl enable --now autofs
+ls /net-files/share/reports
+'''
+check = '''
+grep -q January /net-files/share/reports/january.txt
+findmnt -no FSTYPE /net-files/share | grep -q nfs
+systemctl -q is-enabled autofs
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "Processes and tuning"
+text = "Use the tuning profile that tuned recommends for serverb."
+answer = '''
+tuned-adm recommend
+tuned-adm profile $(tuned-adm recommend)
+tuned-adm active
+'''
+check = '''
+test "$(tuned-adm active | cut -d: -f2 | tr -d ' ')" = "$(tuned-adm recommend)"
+systemctl -q is-enabled tuned
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "Services and targets"
+text = "Make serverb start in text mode, without a graphical desktop."
+answer = '''
+systemctl get-default
+systemctl set-default multi-user.target
+'''
+check = "systemctl get-default | grep -qx multi-user.target"
+
+[[papers]]
+id = "rhcsa-paper-2"
+title = "Practice exam 2"
+intro = "You're root on servera. Nobody knows root's password on serverb, so you have to break in from its console first: type Ctrl+Alt+Del at the login prompt to restart it. Everything has to be there after a restart, with SELinux and the firewall still on."
+minutes = 120
+consoles = ["servera", "serverb"]
+
+[papers.servers.servera]
+packages = ["httpd", "flatpak"]
+setup = ['''
+useradd nora
+echo 'nora:Lantern-58' | chpasswd
+useradd omar
+mkdir -p /srv/portal /root/data
+echo 'New home' > /srv/portal/index.html
+printf 'DocumentRoot "/srv/portal"\n<Directory "/srv/portal">\n  Require all granted\n</Directory>\n' > /etc/httpd/conf.d/site.conf
+printf 'alpha 10\nbeta 20 ERROR\ngamma 30\n\ndelta 40 ERROR\nepsilon 50 error\n' > /root/data/results.txt
+printf '#!/bin/bash\ndate >> /var/log/cleanup.log\n' > /usr/local/bin/cleanup.sh
+chmod 755 /usr/local/bin/cleanup.sh
+rm -rf /var/log/journal
+systemctl restart systemd-journald
+''']
+
+[papers.servers.serverb]
+locked = true
+setup = ['''
+echo 'root:nobody-knows-7781' | chpasswd
+useradd nora
+echo 'nora:Lantern-58' | chpasswd
+pvcreate -q /dev/vdb > /dev/null
+vgcreate -q vgdb /dev/vdb > /dev/null
+lvcreate -q -n lvdb -L 1G vgdb > /dev/null
+mkfs.xfs -q /dev/vgdb/lvdb
+mkdir -p /srv/db
+echo '/dev/vgdb/lvdb /srv/db xfs defaults 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount /srv/db
+echo 'customer list' > /srv/db/customers.db
+''']
+
+[[papers.tasks]]
+on = "serverb"
+topic = "Booting"
+text = "Get in to serverb, and change root's password to `Harbour-22`."
+answer = '''
+Ctrl+Alt+Del
+e
+init=/bin/bash
+^X
+mount -o remount,rw /
+passwd root
+Harbour-22
+Harbour-22
+touch /.autorelabel
+exec /usr/lib/systemd/systemd
+root
+Harbour-22
+'''
+check = '''
+su - nora -c 'echo Harbour-22 | su -c true'
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "Booting"
+text = "Make serverb's kernel start with the option `audit_backlog_limit=8192`, for every kernel that's installed."
+answer = '''
+grubby --update-kernel=ALL --args='audit_backlog_limit=8192'
+grubby --info=ALL
+'''
+check = '''
+grubby --info=ALL | grep '^args' | grep -q 'audit_backlog_limit=8192'
+! grubby --info=ALL | grep '^args' | grep -qv 'audit_backlog_limit=8192'
+grep -q 'audit_backlog_limit=8192' /proc/cmdline
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "LVM"
+text = '''
+`/srv/db` needs more room than its volume group has. Keep what's in it.
+Add the disk `/dev/vdc` to the volume group.
+Make the logical volume 11 GiB, with its file system.
+'''
+answer = '''
+vgs
+lvs
+vgextend vgdb /dev/vdc
+lvextend -r -L 11G /dev/vgdb/lvdb
+df -h /srv/db
+'''
+check = '''
+pvs --noheadings -o pv_name,vg_name | grep -Eq '/dev/vdc +vgdb'
+test $(lvs --noheadings --units g --nosuffix -o lv_size vgdb/lvdb) = 11.00
+test $(df -m --output=size /srv/db | tail -n 1) -gt 11000
+grep -q customer /srv/db/customers.db
+'''
+
+[[papers.tasks]]
+on = "serverb"
+topic = "SSH"
+text = "Stop root from logging in to serverb with SSH."
+answer = '''
+echo 'PermitRootLogin no' > /etc/ssh/sshd_config.d/10-exam.conf
+sshd -t
+systemctl reload sshd
+'''
+check = "sshd -T | grep -qx 'permitrootlogin no'"
+
+[[papers.tasks]]
+on = "servera"
+topic = "SSH"
+text = "nora has the password `Lantern-58` on both servers. Let nora log in from servera to serverb with a key and no password."
+answer = '''
+su - nora
+ssh-keygen -N '' -f ~/.ssh/id_ed25519
+ssh-copy-id serverb
+yes
+Lantern-58
+exit
+'''
+check = "su - nora -c 'ssh -o BatchMode=yes serverb true'"
+
+[[papers.tasks]]
+on = "servera"
+topic = "Networking"
+text = "Give servera the IPv6 address 2001:db8:77::10/64, and the hostname exam.lab.example.com."
+answer = '''
+nmcli con mod enp1s0 ipv6.method manual ipv6.addresses 2001:db8:77::10/64
+nmcli con up enp1s0
+hostnamectl hostname exam.lab.example.com
+'''
+check = '''
+ip -6 addr show enp1s0 | grep -q '2001:db8:77::10/64'
+hostname | grep -qx exam.lab.example.com
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "SELinux"
+text = '''
+The website has moved to `/srv/portal`, and httpd is set up for that.
+httpd is running, and starts at boot.
+The files have the right SELinux type, in a way that lasts.
+Other servers can open it on port 80.
+'''
+answer = '''
+semanage fcontext -a -t httpd_sys_content_t '/srv/portal(/.*)?'
+restorecon -Rv /srv/portal
+systemctl enable --now httpd
+firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+curl http://localhost
+'''
+check = '''
+getenforce | grep -qx Enforcing
+matchpathcon -n /srv/portal/new.html | grep -q ':httpd_sys_content_t:'
+curl -s http://localhost | grep -q 'New home'
+systemctl -q is-enabled httpd
+firewall-cmd --query-service=http || firewall-cmd --query-port=80/tcp
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "SELinux"
+text = "Allow httpd to read users' home directories, with the SELinux Boolean made for that."
+answer = '''
+getsebool -a | grep httpd_enable
+setsebool -P httpd_enable_homedirs on
+'''
+check = "getsebool httpd_enable_homedirs | grep -q 'on$'"
+
+[[papers.tasks]]
+on = "servera"
+topic = "Firewall"
+text = "Allow the service postgresql on servera, but only for computers in 10.40.0.0/24. Use the zone internal."
+answer = '''
+firewall-cmd --permanent --zone=internal --add-source=10.40.0.0/24
+firewall-cmd --permanent --zone=internal --add-service=postgresql
+firewall-cmd --reload
+'''
+check = '''
+firewall-cmd --zone=internal --query-source=10.40.0.0/24
+firewall-cmd --zone=internal --query-service=postgresql
+! firewall-cmd --zone=public --query-service=postgresql
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Software"
+text = '''
+Add a Flatpak remote, and install an application from it, both for the whole system.
+The remote is `http://content.lab.example.com/lab.flatpakrepo`. Call it `lab`.
+The application is `org.example.Sketch`.
+'''
+answer = '''
+flatpak remote-add --if-not-exists lab http://content.lab.example.com/lab.flatpakrepo
+flatpak install -y lab org.example.Sketch
+flatpak list
+'''
+check = '''
+flatpak remotes --system | grep -qw lab
+flatpak info org.example.Sketch
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Users and groups"
+text = "Omar has to change password every 60 days, with 5 days' warning. The account stops working on 31 December 2030."
+answer = '''
+chage -M 60 -W 5 -E 2030-12-31 omar
+chage -l omar
+'''
+check = '''
+getent shadow omar | cut -d: -f5 | grep -qx 60
+getent shadow omar | cut -d: -f6 | grep -qx 5
+getent shadow omar | cut -d: -f8 | grep -qx 22279
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Permissions"
+text = '''
+Change the permissions that nora's new files get. Make it last for every login.
+nora can read and write them.
+The group can read them.
+Everyone else is kept out.
+New directories follow the same rule.
+'''
+answer = '''
+echo 'umask 027' >> /home/nora/.bashrc
+su - nora -c umask
+'''
+check = '''
+su - nora -c 'umask' | grep -qx 0027
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Text and links"
+text = "Save the lines of `/root/data/results.txt` that contain `ERROR`, in capitals, as `/root/errors.txt`. Then make `/root/latest` a symbolic link to that file."
+answer = '''
+grep ERROR /root/data/results.txt > /root/errors.txt
+ln -s /root/errors.txt /root/latest
+cat /root/latest
+'''
+check = '''
+test "$(cat /root/errors.txt)" = "$(printf 'beta 20 ERROR\ndelta 40 ERROR')"
+test -L /root/latest
+test /root/latest -ef /root/errors.txt
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Scheduling"
+text = '''
+Create two units.
+`cleanup.service` runs `/usr/local/bin/cleanup.sh`.
+`cleanup.timer` starts it every day at 03:45, also after a restart.
+'''
+answer = '''
+cat > /etc/systemd/system/cleanup.service <<'EOF'
+[Unit]
+Description=Clean up
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cleanup.sh
+EOF
+cat > /etc/systemd/system/cleanup.timer <<'EOF'
+[Unit]
+Description=Clean up every night
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now cleanup.timer
+systemctl list-timers cleanup.timer
+'''
+check = '''
+systemctl cat cleanup.service | grep -q '^ExecStart=.*/usr/local/bin/cleanup.sh'
+systemctl -q is-enabled cleanup.timer
+systemctl list-timers cleanup.timer | grep -q ' 03:45'
+'''
+
+[[papers.tasks]]
+on = "servera"
+topic = "Logs and time"
+text = "Keep the journal on servera after a restart, and set the time zone to `Australia/Brisbane`."
+answer = '''
+mkdir -p /var/log/journal
+systemctl restart systemd-journald
+journalctl --flush
+timedatectl set-timezone Australia/Brisbane
+'''
+check = '''
+ls /var/log/journal/*/system.journal
+readlink /etc/localtime | grep -q 'Australia/Brisbane$'
+'''

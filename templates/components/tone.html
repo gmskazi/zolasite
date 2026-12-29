@@ -7,7 +7,7 @@
 {%- component tone(name="", page={}, @config) -%}
   {%- set found = config.extra.colours[name] | default(value=0) -%}
   {%- if not found and page.extra.area -%}
-    {%- for area in config.extra.areas -%}
+    {%- for area in config.extra.areas[page.extra.series] -%}
       {%- if area == page.extra.area -%}{%- set_global found = loop.index -%}{%- endif -%}
     {%- endfor -%}
     {%- if not found -%}{{ throw(message=page.title ~ " has an area that isn't in zola.toml: " ~ page.extra.area) }}{%- endif -%}

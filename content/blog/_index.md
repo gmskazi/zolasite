@@ -1,8 +1,8 @@
 ---
 title: "Guides"
-description: "Step-by-step guides to terminal tools, Mac apps, Git, Python and Cisco networking, with simulated CCNA labs and practice tests."
+description: "Step-by-step guides to terminal tools, Mac apps, Git, Python, Cisco networking and Red Hat Linux, with simulated CCNA and RHCSA labs."
 extra:
-  search_title: "Guides to the terminal, Mac, Python and networking"
+  search_title: "Guides to the terminal, Mac, networking and Linux"
 sort_by: "date"
 template: "section.html"
 ---

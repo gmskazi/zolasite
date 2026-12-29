@@ -2,8 +2,6 @@
 
 {% block content %}
   {% set blog_section = get_section(path="blog/_index.md") %}
-  {% set data = load_data(path="data/labs.toml") %}
-  {% set exam = get_page(path="blog/2026/ccna_practice_exam.md") %}
 
   <div class="shell-main">
     <div class="page-head" data-tone="{{ <tone name="Network" /> }}">
@@ -11,28 +9,44 @@
       <p>{{ section.description }}</p>
     </div>
 
-    <a class="big-key" href="{{ exam.permalink | replace(from=config.base_url, to='') }}"><span>Full practice exam</span><span>Questions and labs, against the clock</span></a>
-
-    {% include "partials/areas.html" %}
-
-    {# Each lab is wherever a guide shows it, so nothing here needs changing when one is added. #}
-    <ul class="lab-index">
-      {% for post in blog_section.pages %}
-        {% for lab in data.labs %}
-          {% set anchor = "lab-" ~ lab.id %}
-          {% set marker = 'id="' ~ anchor ~ '"' %}
-          {% if post.content is containing(pat=marker) %}
-            <li>
-              <a class="list-row" href="{{ post.permalink | replace(from=config.base_url, to='') }}#{{ anchor }}">
-                <span class="cap" data-tone="{{ <tone page={post} /> }}" aria-hidden="true">{{ post.title | split(pat=" - ") | first | split(pat=" ") | last }}</span>
-                <span>{{ lab.title }}<span class="list-note">{{ post.title }}</span></span>
-                <span class="list-note">{{ lab.tasks | length }} tasks</span>
-              </a>
-            </li>
-          {% endif %}
-        {% endfor %}
+    <nav class="lab-jump" aria-label="Labs on this page">
+      {% for track in section.extra.tracks %}
+        <a class="btn" href="#{{ track.series | lower }}">{{ track.series }}</a>
       {% endfor %}
-    </ul>
+    </nav>
+
+    {% for track in section.extra.tracks %}
+      {% set series = track.series %}
+      {% set data = load_data(path=track.labs) %}
+      {% set exam = get_page(path=track.exam) %}
+      <section class="lab-track" aria-labelledby="{{ series | lower }}">
+        <h2 id="{{ series | lower }}">{{ track.title }}</h2>
+        <a class="big-key" href="{{ exam.permalink | replace(from=config.base_url, to='') }}"><span>{{ track.exam_title }}</span><span>{{ track.exam_note }}</span></a>
+
+        {% include "partials/areas.html" %}
+
+        {# Each lab is wherever a guide shows it, so nothing here needs changing when one is added. #}
+        <ul class="lab-index">
+          {% for post in blog_section.pages %}
+            {% if post.extra.series is defined and post.extra.series == series %}
+              {% for lab in data.labs %}
+                {% set anchor = "lab-" ~ lab.id %}
+                {% set marker = 'id="' ~ anchor ~ '"' %}
+                {% if post.content is containing(pat=marker) %}
+                  <li>
+                    <a class="list-row" href="{{ post.permalink | replace(from=config.base_url, to='') }}#{{ anchor }}">
+                      <span class="cap" data-tone="{{ <tone page={post} /> }}" aria-hidden="true">{{ post.title | split(pat=" - ") | first | split(pat=" ") | last }}</span>
+                      <span>{{ lab.title }}<span class="list-note">{{ post.title }}</span></span>
+                      <span class="list-note">{{ lab.tasks | length }} tasks</span>
+                    </a>
+                  </li>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
   </div>
 
   <aside class="side">

@@ -1,19 +1,21 @@
-{# A list of guides, with what phones add above it. Expects `pages` and `list_title`. Set `brief` where only
-   phones show the list, to leave out what they'd hide. #}
+{# A list of guides, with what phones add above it. Expects `pages` and `list_title`. post_row.html explains
+   `brief`. #}
 {% include "partials/topic_chips.html" %}
 <a class="big-key" href="/blog/" data-resume hidden><span>Carry on reading</span><span data-resume-title></span></a>
 
 <section class="post-list post-list--grouped" aria-label="{{ list_title }}">
-  {# On phones a series is one row that leads to its own list. #}
+  {# A series takes one key, or one row on phones, that leads to its own list. Its guides would fill the page. #}
   {% set series = [] %}
+  <div class="series-list">
   {% for page in pages %}
     {% if page.extra.series and page.extra.series not in series %}
       {% set_global series = [...series, page.extra.series] %}
       {% set posts = [one for one in pages if one.extra.series is defined and one.extra.series == page.extra.series] %}
-      <a class="list-row post-series" href="{{ get_taxonomy_url(kind='tags', term=page.extra.series) | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone name={page.extra.series} page={page} /> }}" aria-hidden="true"></span><span>{{ page.extra.series }} study guides</span><span class="list-note">{{ posts | length }} guides</span></a>
+      <a class="list-row post-series" href="{{ get_taxonomy_url(kind='tags', term=page.extra.series) | replace(from=config.base_url, to='') }}" data-tone="{{ <tone name={page.extra.series} page={page} /> }}"><span class="swatch-key" aria-hidden="true"></span><span>{{ page.extra.series }} study guides</span><span class="list-note">{{ posts | length }} guides</span></a>
     {% endif %}
   {% endfor %}
+  </div>
   {% for page in pages %}
-    {% if not brief or not page.extra.series %}{% include "partials/post_row.html" %}{% endif %}
+    {% if not page.extra.series %}{% include "partials/post_row.html" %}{% endif %}
   {% endfor %}
 </section>

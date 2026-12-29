@@ -14,7 +14,7 @@
 {% component sections(content, layout) %}
   {% for part in content | split(pat="<h2") %}
     {% if part | trim | length > 0 %}
-      {% if part is containing(pat='class="lab"') or part is containing(pat='class="exam"') %}
+      {% if part is containing(pat='class="lab"') or part is containing(pat='class="exam') %}
         {% set kind = "wide" %}
       {% elif part is containing(pat="<pre") or part is containing(pat="<table") %}
         {% set kind = layout %}

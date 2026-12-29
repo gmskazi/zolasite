@@ -34,6 +34,7 @@
       "minutes": {{ minutes }},
       "count": {{ count }},
       "most": {{ data.full_labs }},
+      "note": "Every question counts the same here, and labs and matching can earn part of a mark. Cisco doesn't publish how it scores the real exam or what the pass mark is.",
       "versions": {% if id == "all" %}{{ data.versions | json_encode | safe }}{% else %}[]{% endif %},
       "exams": {{ exams | json_encode | safe }},
       "labs": { {% for name in needed %}{% set found = [one for one in data.labs if one.id == name] %}{% if found | length == 0 %}{{ throw(message="No exam lab called " ~ name ~ " in data/exams.toml") }}{% endif %}{% if not loop.first %}, {% endif %}{{ name | json_encode | safe }}: {{ <lab_json lab={found | first} setups={labs.setups} /> }}{% endfor %} }

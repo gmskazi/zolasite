@@ -1,12 +1,14 @@
-// The practice terminal in the CCNA guides. lab-session.js runs the lab; this draws its consoles and task
-// list. exam.js uses the same terminal for its labs. Nothing typed here is saved or sent anywhere.
+// The practice terminal in the CCNA and Red Hat guides. lab-session.js runs the Cisco labs and rhel-session.js
+// the Linux ones, and both are used the same way. This draws the consoles and the task list. exam.js and
+// paper.js use the same terminal. Nothing typed in a lab is saved or sent anywhere.
 //
 // On phones a lab fills the screen, one task at a time, and commands are built by tapping: the words that can
 // come next, or a number pad. The phone's own keyboard only opens for names.
 (function () {
   "use strict";
 
-  const { IOS } = window;
+  // Which kind of lab this is. A Red Hat lab has `setups`, and a Cisco one has `setup`.
+  const session = (data, options) => new (data.setups ? window.RHEL : window.IOS).Session(data, options);
   const phone = window.phone.query;
 
   function make(tag, className, text) {
@@ -38,16 +40,19 @@
   // Draws a terminal for a lab session in `area`, and gives { open, restart }. Options:
   //   now      an element to show under the device names
   //   changed  called when a command finishes a task, and when the lab starts again
+  //   typed    called after everything that's typed
   //   ticks    true to say in the terminal when a task is done, on phones
+  //   kept     true when what's typed is saved, which leaves out "Start again"
   function terminal(area, session, options) {
     const { lab } = session;
+    const { ways } = session.constructor;
     const changed = options.changed || function () {};
 
     // ---- Parts of the terminal
 
     const tabs = make("div", "lab-tabs");
     tabs.setAttribute("role", "group");
-    tabs.setAttribute("aria-label", "Devices");
+    tabs.setAttribute("aria-label", ways.machines);
     const screens = make("div", "lab-screens");
     const form = make("form", "lab-line");
     const prompt = make("label", "lab-prompt");
@@ -60,18 +65,19 @@
     form.append(prompt, input);
 
     const keys = make("div", "lab-keys");
-    function button(label, about, action) {
-      const node = make("button", "btn", label);
+    function button(label, about, action, className) {
+      const node = make("button", "btn" + (className ? " " + className : ""), label);
       node.type = "button";
       if (about) node.setAttribute("aria-label", about);
       node.addEventListener("click", action);
       keys.append(node);
       return node;
     }
-    button("?", "List what can come next", function () { help(); input.focus(); });
+    if (ways.help) button("?", "List what can come next", function () { help(); input.focus(); });
     button("Tab", "Finish this word", function () { finish(); input.focus(); });
     button("↑", "Previous command", function () { recall(-1); input.focus(); });
-    clears(button("Start again", "", function () {}), session, function () {
+    if (session.stop) button("Ctrl+C", "Stop this command", function () { stop(); input.focus(); });
+    if (!options.kept) clears(button("Start again", "", function () {}, "lab-again"), session, function () {
       restart();
       ready();
     });
@@ -79,14 +85,33 @@
     // Phones: what to tap next, and the keys that are always there.
     const next = make("div", "lab-next");
     const taps = make("div", "lab-taps");
-    const tapUndo = tapKey("Undo", "", function () { put(IOS.Session.undo(input.value)); });
+    const tapUndo = tapKey("Undo", "", function () { put(session.constructor.undo(input.value)); });
     const tapLast = tapKey("Last", "Previous command", function () { recall(-1); });
     const tapSpace = tapKey("Space", "", function () { put(input.value + " "); });
     const tapRun = tapKey("Run", "", function () { form.requestSubmit(); });
     taps.append(tapUndo, tapLast, tapSpace, tapRun);
 
-    const about = make("p", "lab-about", "Press Enter to run a command, ? to see what can come next, Tab to finish a word, and Esc to clear the line. It only knows the commands in these guides, and it resets when you reload the page.");
-    area.replaceChildren(tabs, ...(options.now ? [options.now] : []), screens, form, next, taps, keys, about);
+    const about = make("p", "lab-about", ways.about + (options.kept ? " What you type is kept until the exam ends." : " It resets when you reload the page."));
+
+    // Where a file is edited, in place of the command line.
+    const editor = make("form", "lab-editor");
+    const editing = make("label", "lab-editing");
+    const page = make("textarea");
+    page.id = "lab-editor-" + lab.id;
+    editing.htmlFor = page.id;
+    Object.assign(page, { spellcheck: false, rows: 12, wrap: "off" });
+    page.setAttribute("autocapitalize", "none");
+    page.setAttribute("autocorrect", "off");
+    page.setAttribute("autocomplete", "off");
+    const editorKeys = make("div", "lab-editor-keys");
+    const keep = make("button", "btn btn--main", "Save and close");
+    const leave = make("button", "btn", "Close without saving");
+    leave.type = "button";
+    editorKeys.append(keep, leave);
+    editor.append(editing, page, editorKeys);
+    editor.hidden = true;
+
+    area.replaceChildren(tabs, ...(options.now ? [options.now] : []), screens, form, editor, next, taps, keys, about);
 
     // ---- The consoles, and switching between them
 
@@ -111,7 +136,7 @@
         screen.append(make("div", "lab-note", session.welcome(name)));
         tabs.append(tab);
         screens.append(screen);
-        views[name] = { tab, screen, draft: "" };
+        views[name] = { tab, screen, draft: "", page: null };
       });
       input.value = "";
       open(lab.consoles[0]);
@@ -125,11 +150,11 @@
 
     // Ready to type. On a phone that would open its keyboard over the ones here.
     function ready() {
-      if (!phone.matches) input.focus({ preventScroll: true });
+      if (!phone.matches) (editor.hidden ? input : page).focus({ preventScroll: true });
     }
 
     function open(name) {
-      if (current) views[current].draft = input.value;
+      if (current) Object.assign(views[current], { draft: input.value, page: editor.hidden ? null : page.value });
       current = name;
       for (const [key, view] of Object.entries(views)) {
         view.screen.hidden = key !== name;
@@ -141,9 +166,26 @@
       screen.scrollTop = screen.scrollHeight;
     }
 
-    // The prompt changes with the mode, and a password isn't shown.
+    // The prompt changes with the mode, and a password isn't shown. An editor takes the command line's place.
     function renew() {
       const asked = session.asking(current);
+      const edits = Boolean(asked && asked.edit !== undefined);
+      if (edits && (editor.hidden || editing.dataset.of !== current + asked.edit)) {
+        editing.textContent = asked.boot ? "Boot entry" : "Editing " + asked.edit;
+        editing.dataset.of = current + asked.edit;
+        page.value = views[current].page === null ? asked.text : views[current].page;
+        if (views[current].page === null && asked.at !== undefined) page.setSelectionRange(asked.at, asked.at);
+        keep.textContent = asked.boot ? "Start with these options" : "Save and close";
+        leave.textContent = asked.boot ? "Back to the menu" : "Close without saving";
+        editor.hidden = false;
+        ready();
+      } else if (!edits && !editor.hidden) {
+        const had = editor.contains(document.activeElement);
+        editor.hidden = true;
+        views[current].page = null;
+        if (had) ready();
+      }
+      area.classList.toggle("is-editing", edits);
       const secret = Boolean(asked && asked.secret);
       prompt.textContent = session.prompt(current);
       input.classList.toggle("is-secret", secret);
@@ -197,7 +239,7 @@
       }
 
       next.replaceChildren(...words.map(function (word) {
-        return tapKey(word, "", function () { put(IOS.Session.add(input.value, word)); });
+        return tapKey(word, "", function () { put(session.constructor.add(input.value, word)); });
       }));
       if (digits) next.append(tapKey("123", "Type a number", function () { suggest(true); }));
       if (typed || asked) next.append(letters);
@@ -215,7 +257,7 @@
 
     // ---- Printing
 
-    function print(before, line, out, tick) {
+    function print(before, line, out, tick, note) {
       const { screen } = views[current];
       const entry = make("div", "lab-entry");
       const typed = make("div");
@@ -223,6 +265,7 @@
       entry.append(typed);
       // A sentence can wrap on a phone. Tables can't, or their columns wouldn't line up.
       if (out) entry.append(make("div", out.includes("\n") ? "lab-out" : "lab-out is-sentence", out));
+      if (note) entry.append(make("div", "lab-note", note));
       if (tick) entry.append(make("div", "lab-tick", tick));
       screen.append(entry);
       screen.scrollLeft = 0;
@@ -241,11 +284,23 @@
     }).observe(screens);
 
     function run(line) {
-      const result = session.run(current, line);
+      show(session.run(current, line));
+    }
+
+    // Ctrl+C. On an ordinary line it only drops what's typed.
+    function stop() {
+      if (session.asking(current)) show(session.stop(current));
+      else print(session.prompt(current), input.value + "^C", "");
+      put("");
+    }
+
+    function show(result) {
       if (result.error) console.error(result.error);
+      if (result.clear) views[current].screen.replaceChildren();
       const tick = options.ticks && phone.matches && result.ticked.map((index) => "Task " + (index + 1) + " done.").join(" ");
-      print(result.prompt, result.text, result.out, tick);
+      if (!result.clear) print(result.prompt, result.text, result.out, tick, result.note);
       if (result.ticked.length) changed();
+      if (options.typed) options.typed();
       renew();
     }
 
@@ -258,7 +313,12 @@
     }
 
     function finish() {
-      put(session.complete(current, input.value));
+      const text = input.value;
+      const whole = session.complete(current, text);
+      put(whole);
+      // As in a real shell, Tab lists what fits when it can't finish the word.
+      const fits = whole === text && session.choices ? session.choices(current, text) : [];
+      if (fits.length > 1) print(session.prompt(current), text, fits.slice(0, 60).map((one) => one.replace(/(.)\/$/, "$1/").split("/").slice(one.endsWith("/") ? -2 : -1).join("/")).join("  "));
     }
 
     function recall(step) {
@@ -275,9 +335,24 @@
       run(text);
     });
 
+    editor.addEventListener("submit", function (event) {
+      event.preventDefault();
+      show(session.save(current, page.value.replace(/([^\n])$/, "$1\n")));
+    });
+    leave.addEventListener("click", function () { show(session.save(current, null)); });
+    // A new line starts where the last one did, as vim does it in YAML.
+    page.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" || event.isComposing || event.shiftKey || event.metaKey || event.ctrlKey) return;
+      const [indent] = /^ *$|^ *(?=\S)/.exec(page.value.slice(page.value.lastIndexOf("\n", page.selectionStart - 1) + 1, page.selectionStart)) || [""];
+      if (!indent) return;
+      event.preventDefault();
+      page.setRangeText("\n" + indent, page.selectionStart, page.selectionEnd, "end");
+      page.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
     // "?" answers straight away, as on a real device. An input event also catches phone keyboards.
     input.addEventListener("input", function () {
-      const at = input.value.indexOf("?");
+      const at = ways.help ? input.value.indexOf("?") : -1;
       if (at < 0 || session.asking(current)) {
         suggest();
         return;
@@ -298,7 +373,15 @@
         finish();
       } else if (event.key === "Escape") {
         put("");
-      } else if (event.key.toLowerCase() === "z" && event.ctrlKey && !event.metaKey && prompt.textContent.includes("(")) {
+      } else if (session.stop && event.ctrlKey && !event.metaKey && !event.altKey && /^[cdl]$/i.test(event.key)) {
+        const key = event.key.toLowerCase();
+        // Ctrl+C still copies when something is selected.
+        if (key === "c" && (input.selectionStart !== input.selectionEnd || String(window.getSelection()))) return;
+        if (key === "d" && input.value) return;
+        event.preventDefault();
+        if (key === "c") stop();
+        else run(key === "l" ? "clear" : session.asking(current) ? "^D" : "exit");
+      } else if (!session.stop && event.key.toLowerCase() === "z" && event.ctrlKey && !event.metaKey && prompt.textContent.includes("(")) {
         event.preventDefault();
         input.value = "";
         run("end");
@@ -310,7 +393,7 @@
       const text = event.clipboardData.getData("text");
       if (!text.includes("\n")) return;
       event.preventDefault();
-      const lines = IOS.Session.lines(text);
+      const lines = session.constructor.lines(text);
       const last = lines.pop();
       lines.forEach(run);
       put(last);
@@ -318,16 +401,43 @@
 
     phone.addEventListener("change", function () { suggest(); });
     draw();
-    return { open, restart };
+    return { open, restart, ready };
   }
 
-  Object.assign(IOS, { make, terminal });
+  // Adds text to a node, with `this` in the data drawn as code.
+  function rich(node, text) {
+    text.split("`").forEach(function (part, index) {
+      if (part) node.append(index % 2 ? make("code", "", part) : part);
+    });
+    return node;
+  }
+
+  // What to do in a task, as nodes. The first line says what it's about, and every line after it is one thing
+  // that's needed. templates/components/task_text.html does the same without JavaScript.
+  function describe(text, className) {
+    const [lead, ...points] = text.trim().split("\n");
+    const nodes = [rich(make("p", className), lead)];
+    if (points.length) {
+      const list = make("ul", "task-points");
+      points.forEach((point) => list.append(rich(make("li"), point)));
+      nodes.push(list);
+    }
+    return nodes;
+  }
+
+  // The same as one line, for a screen reader's status.
+  function plain(text) {
+    return text.trim().replace(/`/g, "").split("\n").join(" ");
+  }
+
+  window.Lab = { make, terminal, session, rich, describe, plain };
 
   // ---- The practice labs
 
   document.querySelectorAll(".lab").forEach(function (root) {
-    const session = new IOS.Session(JSON.parse(root.querySelector("script").textContent));
+    const session = window.Lab.session(JSON.parse(root.querySelector("script").textContent));
     const { tasks } = session.lab;
+    const { ways } = session.constructor;
     const progress = root.querySelector("[data-lab-progress]");
     const items = [...root.querySelectorAll(".lab-tasks > li")];
     const now = make("p", "lab-now");
@@ -355,10 +465,10 @@
       progress.textContent = count === done.length
         ? "All " + count + " done. For more practice, start again and don't open the answers."
         : count + " of " + done.length + " done";
-      now.textContent = next < 0 ? "All done." : "Task " + (next + 1) + ", on " + tasks[next].on + ": " + tasks[next].text;
+      now.textContent = next < 0 ? "All done." : "Task " + (next + 1) + ", on " + tasks[next].on + ": " + plain(tasks[next].text);
       start.textContent = count && next >= 0 ? "Carry on with the lab" : "Open the lab";
       again.hidden = session.untouched;
-      note.textContent = count ? (next < 0 ? "All " + count : count + " of " + done.length) + " done" : done.length + " tasks on simulated devices";
+      note.textContent = count ? (next < 0 ? "All " + count : count + " of " + done.length) + " done" : done.length + " tasks on " + ways.gear;
       full.show();
     }
 
@@ -384,7 +494,7 @@
     count.setAttribute("role", "status");
     const reveal = make("button", "chip", "Show me");
     const close = make("button", "chip", "Close");
-    const text = make("p", "lab-task-text");
+    const text = make("div", "lab-task-text");
     const answer = make("pre");
     answer.id = "lab-answer-" + id;
     answer.tabIndex = 0;
@@ -409,7 +519,7 @@
       shown = next;
       reveal.hidden = next < 0;
       count.textContent = next < 0 ? "Finished" : "Task " + (next + 1) + " of " + tasks.length + ", on " + tasks[next].on;
-      text.textContent = next < 0 ? "All " + tasks.length + " tasks are done. Close the lab to go back to the guide." : tasks[next].text;
+      text.replaceChildren(...describe(next < 0 ? "All " + tasks.length + " tasks are done. Close the lab to go back to the guide." : tasks[next].text));
       answer.textContent = next < 0 ? "" : tasks[next].answer.trim();
     }
 

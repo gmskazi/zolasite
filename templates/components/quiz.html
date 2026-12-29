@@ -1,0 +1,29 @@
+{# A short test at the end of a Red Hat lesson, from data/rhcsa.toml:
+   {{ <quiz id="rhcsa-users" /> }}. static/js/exam.js runs it. As in lab.html, there can't be a blank line here. #}
+{%- component quiz(id, @config) %}
+{%- set track = id | split(pat="-") | first %}
+{%- set data = load_data(path="data/" ~ track ~ ".toml") %}
+{%- set exams = [one for one in data.exams if one.id == id] %}
+{%- if exams | length == 0 %}{{ throw(message="No test called " ~ id ~ " in data/" ~ track ~ ".toml") }}{% endif %}
+{%- set found = exams | first %}
+{%- set count = found.questions | length %}
+{%- set minutes = (count * data.seconds / 60) | round | int %}
+<div class="exam" id="exam-{{ id }}">
+  <p><strong>{{ count }} questions in {{ minutes }} minutes.</strong> The real exam has no questions like these, only tasks on real servers. They check that you know why the commands work. You can't go back to a question, and you don't see your score or the answers until the end.</p>
+  <div data-exam-start><p>Turn on JavaScript to take the test.</p></div>
+  <p class="exam-more">For tasks against the clock, take a <a href="{{ get_url(path=data.exam_page) | replace(from=config.base_url, to="") }}">{{ track | upper }} practice exam</a>.</p>
+  <script type="application/json">
+    {
+      "id": {{ id | json_encode | safe }},
+      "title": {{ found.topic | json_encode | safe }},
+      "minutes": {{ minutes }},
+      "count": {{ count }},
+      "most": 0,
+      "note": "Every question counts the same, and matching can earn part of a mark.",
+      "versions": [],
+      "exams": {{ exams | json_encode | replace(from="</", to="<\/") | safe }},
+      "labs": {}
+    }
+  </script>
+</div>
+{%- endcomponent quiz %}
