@@ -1,3 +1,18 @@
 # Findings that are not secrets, by commit, file, rule and line.
 # This one is the shortcut Shift+Cmd+enter.
 c250390bb0358e8b885eef32687460b4ab77d03c:data/shortcuts.toml:generic-api-key:68
+# These are the made-up logins and keys in the CCNA Automation labs, and values from practice captures.
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:content/blog/2026/ccna_automation_rest_apis.md:curl-auth-header:83
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:content/blog/2026/ccna_automation_yang_restconf.md:curl-auth-user:200
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-header:599
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-header:616
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-header:624
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-header:646
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:1007
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:1039
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:635
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:636
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:966
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:973
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:data/ccnaauto.toml:curl-auth-user:980
+03a141ab2b0ce7767c7a73fecd1c8dbb9db25b99:static/js/soc-captures.js:generic-api-key:3
