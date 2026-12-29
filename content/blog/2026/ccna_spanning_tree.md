@@ -66,7 +66,7 @@ If two paths cost the same, the lowest neighbour bridge ID wins, then the lowest
 | 1 Gbps | 4 | 20,000 |
 | 10 Gbps | 2 | 2,000 |
 
-Add up the cost of each link on the way to the root. Many switches still use the short values by default. `show spanning-tree summary` tells you which method yours uses.
+Add up the cost of each link on the way to the root. Older switches use the short values by default. Catalyst 9000 switches use the long ones from IOS XE 17.6. Use the same method on every switch. `show spanning-tree summary` tells you which method yours uses.
 
 ## Port roles and states
 
@@ -75,15 +75,15 @@ Add up the cost of each link on the way to the root. Many switches still use the
 | Root | This switch's best way to the root | Forwarding |
 | Designated | The best way to the root for this link | Forwarding |
 | Alternate | A spare for the root port | Discarding |
-| Backup | A spare for a designated port on the same shared link. Rare | Discarding |
+| Backup | A spare for a designated port on the same shared link | Discarding |
 
 A port moves through three states: **discarding**, **learning**, then **forwarding**. Cisco's output shows the first as `BLK`.
 
-Older spanning tree took 30 to 50 seconds to recover from a failure. Rapid PVST+ usually takes about a second, because an alternate port can take over straight away.
+Older spanning tree took 30 to 50 seconds to recover from a failure. Rapid PVST+ can do it in less than a second, because an alternate port can take over straight away.
 
 ## Choose the root yourself
 
-All switches start with the same priority, 32768. If you leave it there, the lowest MAC address wins, and that's often the oldest switch you own.
+All switches start with the same priority, 32768. If you leave it there, the lowest MAC address wins, whichever switch that happens to be.
 
 Pick a switch near the middle of the network. On SW1:
 
@@ -148,7 +148,7 @@ interface range f0/1 - 12
  spanning-tree bpduguard enable
 ```
 
-**PortFast** skips the waiting, so a PC gets a DHCP address as soon as it's plugged in. **BPDU guard** turns the port off if it hears another switch. Never use PortFast on a normal link between switches. Newer software may show it as `portfast edge`.
+**PortFast** skips the waiting, so a PC gets a DHCP address as soon as it's plugged in. **BPDU guard** turns the port off if it hears another switch. Never use PortFast on a normal link between switches. Some switches save it as `portfast edge`.
 
 Four features sound alike. Each one answers a different question.
 
@@ -157,7 +157,7 @@ Four features sound alike. Each one answers a different question.
 | BPDU guard | Ports for PCs | Port goes to `err-disabled` |
 | Root guard | Ports to switches that must never become the root | Port is blocked until the better BPDUs stop |
 | Loop guard | Root and alternate ports | Port is blocked if BPDUs stop arriving |
-| BPDU filter (v1.1 only) | Rarely needed | Stops BPDUs, which can hide a loop |
+| BPDU filter (v1.1 only) | Ports that shouldn't send BPDUs | Stops BPDUs, which can hide a loop |
 
 A BPDU is the message switches send each other to run spanning tree.
 
@@ -232,6 +232,7 @@ Group  Port-channel  Protocol    Ports
 | `U` | In use. This is what you want |
 | `D` | Down |
 | `P` | This port is in the bundle |
+| `w` | Waiting to join. Look again in a few seconds |
 | `s` | Suspended, because its settings don't match |
 | `I` | Working alone. The other side isn't running LACP |
 
@@ -263,3 +264,7 @@ There are two labs here: one for spanning tree, and one for EtherChannel.
 ## Next
 
 That's switching done. [Guide 7, routing tables and static routes](@/blog/2026/ccna_static_routes.md), covers how a router chooses where to send a packet.
+
+## Sources
+
+- Cisco: [Rapid Spanning Tree](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html), [spanning tree design](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/10556-16.html), [loops on Catalyst 9000 switches](https://www.cisco.com/c/en/us/support/docs/switches/catalyst-9200-series-switches/221191-troubleshoot-layer-2-loops.html), [root guard](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/10588-74.html), [loop guard](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol-stp-8021d/218321-configure-stp-with-loop-guard-and-bpdu-s.html), [bringing back an err-disabled port](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/69980-errdisable-recovery.html) and [EtherChannels](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html)

@@ -31,7 +31,7 @@ This is EX294, for the certification called RHCE in Ansible. The other RHCE, in 
 | What do you do? | Set up Ansible, then write playbooks that do ordinary admin jobs. |
 | How is it marked? | Your playbooks are run on freshly installed systems, and the results are checked. |
 | Can you use the internet or notes? | No. For most exams, the documentation that ships with the product is there. |
-| Which version? | The objectives are for Ansible Automation Platform 2.6. |
+| Which version? | The exam page doesn't say. Red Hat's course for it uses RHEL 10 and `ansible-core` 2.16, in line with Ansible Automation Platform 2.6. |
 
 The marking changes how you should work. Fixing a server by hand earns nothing, because the marker's servers have never seen your fix. If it isn't in a playbook, it didn't happen.
 
@@ -41,7 +41,7 @@ You also need everything from RHCSA. A playbook can only do a job that you could
 
 The **control node** has Ansible on it. The servers it looks after are **managed nodes**. They don't need Ansible: only SSH, Python and a user who can become root.
 
-When you run a playbook, Ansible logs in to each server with SSH, copies a small program there for each task, runs it, and reads what comes back. Each program is a **module**. Most modules check first and only change what's wrong, so running a playbook twice is safe.
+When you run a playbook, Ansible logs in to each server with SSH, copies a small program there for each task, runs it, and reads what comes back. Each program is a **module**. Most modules check first and only change what's wrong, so a well-written playbook can run twice and change nothing the second time.
 
 On RHEL, install it from the usual repositories:
 
@@ -125,7 +125,7 @@ ansible-config dump --only-changed
 ansible-config init --disabled -t all > example.cfg
 ```
 
-The first lists what you've changed. The second writes a file with every setting in it and a comment for each, which is the quickest way to look up a name in the exam.
+The first lists what you've changed. The second writes a file with every setting in it and a comment for each, so you can look up a name without the internet.
 
 ## Give it root on the managed nodes
 
@@ -200,6 +200,6 @@ Ansible's `ping` isn't a network ping. It logs in and checks that Python works, 
 
 ## Sources
 
-- Red Hat: [EX294 objectives](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux), [RHCE in Ansible](https://www.redhat.com/en/services/certification/red-hat-certified-engineer-in-ansible), [the exams each certification needs](https://www.redhat.com/en/services/certifications), [preparing a managed node](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-preparing_a_managed_node) and [exam objectives by version](https://training-lms.redhat.com/public_content/redhat/training/Red%20Hat%20Certification%20Exam%20Objectives%20by%20Version.pdf)
+- Red Hat: [EX294 objectives](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux), [the course that goes with it](https://www.redhat.com/en/services/training/au294-red-hat-linux-automation-with-ansible), [RHCE in Ansible](https://www.redhat.com/en/services/certification/red-hat-certified-engineer-in-ansible), [the exams each certification needs](https://www.redhat.com/en/services/certifications), [preparing a managed node](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-preparing_a_managed_node) and [exam objectives by version](https://training-lms.redhat.com/public_content/redhat/training/Red%20Hat%20Certification%20Exam%20Objectives%20by%20Version.pdf)
 - Ansible: [Configuration settings](https://docs.ansible.com/projects/ansible-core/2.16/reference_appendices/config.html), [building an inventory](https://docs.ansible.com/projects/ansible-core/2.16/inventory_guide/intro_inventory.html), [patterns](https://docs.ansible.com/projects/ansible-core/2.16/inventory_guide/intro_patterns.html), [ad hoc commands](https://docs.ansible.com/projects/ansible-core/2.16/command_guide/intro_adhoc.html) and [privilege escalation](https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/playbooks_privilege_escalation.html)
 - On the control node: `man ansible`, `man ansible-config`, `man ansible-inventory`

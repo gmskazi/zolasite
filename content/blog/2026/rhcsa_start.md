@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Command line'
 +++
 
-The RHCSA exam doesn't ask questions. It gives you Linux servers and a list of jobs, and what counts is how the servers work afterwards. So the way to pass is to do each job until you don't have to think about it, and that's what these guides are for.
+The RHCSA exam doesn't ask questions. It gives you Linux servers and a list of jobs, and what counts is how the servers work afterwards. These guides let you practice each job until you don't have to look it up.
 
 **Exam objectives:** Understand and use essential tools: find and read `man`, `info` and `/usr/share/doc`.
 
@@ -28,17 +28,17 @@ The exam code is EX200, and it's based on Red Hat Enterprise Linux 10. These are
 | Question | Answer |
 | --- | --- |
 | What do you do? | Real tasks on running systems. There's no multiple choice. |
-| How long is it? | Red Hat's exam page doesn't say. Check the time on your own booking. |
+| How long is it? | Red Hat's exam page doesn't say, so ask Red Hat before you book. |
 | Can you use the internet or notes? | No internet, books or notes of any kind. |
 | Is there any help? | For most exams, yes: the documentation that ships with the product. |
-| What makes a task count? | It has to still work after a restart, with nobody helping. |
+| What makes a task count? | The server has to end up right, and still be right after a restart. Which commands you used doesn't matter. |
 | How long does it last? | Your certification is current for three years. |
 
-Red Hat doesn't publish a pass mark on the exam page. Other sites give one, but treat it as hearsay and aim to finish everything.
+Red Hat's exam page doesn't give a pass mark, so aim to finish everything.
 
 ## Pick the right RHCE before you go on
 
-There are two RHCE certifications now, and both need RHCSA first. Check which one your employer means before you book the second exam.
+Two RHCE certifications start with RHCSA. Red Hat has others, for OpenShift and cloud-native applications, that don't. Check which one your employer means before you book the second exam.
 
 | Certification | Exams | What it's about |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ Take a snapshot when they're fresh. You can then break one, go back, and start a
 
 ## Find a command when you've forgotten it
 
-You can't look anything up online in the exam, so get used to the manual now. Search the page titles with `man -k` when you don't know the command's name. It prints every page that mentions the word. For `passwd`, these are the two that matter:
+You can't look anything up online in the exam, so get used to the manual now. Use `man -k` when you don't know the command's name. It prints every page with the word in its name or its one-line description. For `passwd`, these are the two that matter:
 
 ```bash
 man -k passwd
@@ -111,11 +111,11 @@ rpm -qd chrony
 
 ## Work so the marks count
 
-Three habits matter more than any single command:
+Practice these three habits:
 
 1. **Read the whole task first.** Names, sizes and paths have to match exactly.
 2. **Check the result, not the command.** After `useradd`, run `id`. After a mount, run `findmnt`.
-3. **Restart before you finish.** A service you started but didn't enable, or a mistake in `/etc/fstab`, only shows up after a reboot. Leave yourself time to fix it.
+3. **Restart before you finish.** A restart shows up a service you started but didn't enable, or a mistake in `/etc/fstab`. Leave yourself time to fix it.
 
 ## The guides
 
@@ -143,6 +143,7 @@ When you've done them all, take the [practice exams](@/blog/2026/rhcsa_practice_
 ## Sources
 
 - Red Hat: [EX200 exam page and objectives](https://www.redhat.com/en/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam)
+- Red Hat: [the certification guide](https://docs.redhat.com/en/documentation/red_hat_learning_subscription/1-latest/html-single/red_hat_certification_program_guide/index), which says how exams are run and marked
 - Red Hat: [all certifications, and the exams each one needs](https://www.redhat.com/en/services/certifications)
 - Red Hat: [training and certification questions](https://www.redhat.com/en/services/training-and-certification/faq)
 - Red Hat: [RHCE in Ansible](https://www.redhat.com/en/services/certification/red-hat-certified-engineer-in-ansible) and [RHCE in Enterprise Linux](https://www.redhat.com/en/services/certification/red-hat-certified-engineer-in-enterprise-linux)

@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Storage'
 +++
 
-NFS lets one server use a directory on another as if it were its own. Mounting one takes a line. `autofs` takes two small files, and people get stuck because the two look so alike.
+NFS lets one server use a directory on another as if it were its own. Mounting one takes a line. `autofs` takes two small files that look alike, so keep track of which is which.
 
 **Exam objectives:** Mount and unmount network file systems using NFS, and configure `autofs`.
 

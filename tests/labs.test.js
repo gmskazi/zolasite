@@ -68,6 +68,18 @@ test("every lab in the data files is on a page", () => {
   assert.deepEqual(idsIn("exams.toml").sort(), [...examLabs.keys()].sort());
 });
 
+// The message is the one IOS 15.9 gives in Cisco Modeling Labs. Cisco's documentation leaves the command off Catalyst switches.
+test("a minimum password length works on a router, and a switch doesn't have the command", () => {
+  const session = new IOS.Session({ lab: { devices: { R1: "router", SW1: "switch" }, cables: [], hosts: {}, consoles: ["R1", "SW1"], tasks: [] }, setup: {} });
+  const run = (device, line) => session.run(device, line).out;
+  for (const device of ["R1", "SW1"]) { run(device, "enable"); run(device, "configure terminal"); }
+  assert.equal(run("R1", "security passwords min-length 12"), "");
+  assert.match(run("R1", "enable secret tooshort"), /^% Invalid Password length - must contain 12 to 25 characters\. Password configuration failed$/);
+  assert.match(run("R1", "enable secret ThisOneIsFarTooLongForTheRouter"), /^% Invalid Password length/);
+  assert.equal(run("R1", "enable secret LongEnoughForThis"), "");
+  assert.match(run("SW1", "security passwords min-length 12"), REJECTED);
+});
+
 // ---- Phones, where a command is built by tapping what `offers` gives
 
 // The parts of an answer nobody can offer, because they're made up, looked for, or on another machine.

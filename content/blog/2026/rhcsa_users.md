@@ -17,13 +17,13 @@ series = 'RHCSA'
 area = 'Users and security'
 +++
 
-Account tasks are quick marks if you know the options, because every one comes down to a single command. The danger is in the small print, such as the option that quietly takes someone out of all their groups.
+Most of the jobs here come down to a single command, so it's the options you need to know. The danger is in the small print, such as the option that quietly takes someone out of all their groups.
 
 **Exam objectives:** Manage users and groups: local accounts, passwords and their ageing, groups, and privileged access.
 
 ## See who's who
 
-Accounts are lines in text files. You rarely edit them by hand, but you'll read them all the time:
+Accounts are lines in text files. Read them here, and change them with the commands below:
 
 ```bash
 getent passwd kim

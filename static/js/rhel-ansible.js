@@ -1260,7 +1260,7 @@
       const kind = task.module.split(".").pop();
       const heads = kind === "copy" ? ["before" + (before ? ": " + path : ""), "after" + (task.args.src ? ": " + (this.near.flatMap((dir) => [dir + "/files/" + task.args.src, dir + "/" + task.args.src]).find((one) => this.sh.m.files.has(one)) || task.args.src) : ": " + path)] : kind === "template" ? ["before" + (before ? ": " + path : ""), "after: " + this.sh.vars.get("HOME") + "/.ansible/tmp/ansible-local-4021k2v8xw/tmp" + this.sh.world.hex(8) + "/" + String(task.args.src).split("/").pop()] : ["before: " + path + " (content)", "after: " + path + " (content)"];
       const [a, b] = [lines(before), lines(after)];
-      return "--- " + heads[0] + "\n+++ " + heads[1] + "\n" + unified(a, b) + "\n";
+      return "--- " + heads[0] + "\n+++ " + heads[1] + "\n" + RHEL.unified(a, b) + "\n";
     }
 
     // ---- Tasks, in order, on every server at once
@@ -1657,35 +1657,6 @@
       this.out("\n");
       return status;
     }
-  }
-
-  // The lines that changed, with three around them.
-  function unified(a, b) {
-    const table = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-    for (let i = a.length - 1; i >= 0; i -= 1) for (let j = b.length - 1; j >= 0; j -= 1) table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-    const rows = [];
-    let [i, j] = [0, 0];
-    while (i < a.length || j < b.length) {
-      if (i < a.length && j < b.length && a[i] === b[j]) rows.push([" ", a[i++], j++][0] === " " ? [" ", a[i - 1], i, j] : null);
-      else if (i < a.length && (j >= b.length || table[i + 1][j] >= table[i][j + 1])) rows.push(["-", a[i++], i, j]);
-      else rows.push(["+", b[j++], i, j]);
-    }
-    const near = rows.map((row, at) => rows.slice(Math.max(0, at - 3), at + 4).some((one) => one[0] !== " "));
-    let out = "";
-    for (let at = 0; at < rows.length; at += 1) {
-      if (!near[at]) continue;
-      let end = at;
-      while (end < rows.length && near[end]) end += 1;
-      const part = rows.slice(at, end);
-      const olds = part.filter((row) => row[0] !== "+").length;
-      const news = part.filter((row) => row[0] !== "-").length;
-      const before = rows.slice(0, at);
-      const from = before.filter((row) => row[0] !== "+").length + (olds ? 1 : 0);
-      const to = before.filter((row) => row[0] !== "-").length + (news ? 1 : 0);
-      out += "@@ -" + from + (olds === 1 ? "" : "," + olds) + " +" + to + (news === 1 ? "" : "," + news) + " @@\n" + part.map((row) => row[0] + row[1] + "\n").join("");
-      at = end;
-    }
-    return out;
   }
 
   // ---------------------------------------------------------------- The commands
@@ -2111,5 +2082,5 @@
   command("ansible-config", ["-c", "--config", "-t", "--type", "-f", "--format"], config);
   command("ansible-vault", [...vaultFlags, "--encrypt-vault-id", "--output", "-n", "--name", "--stdin-name", "--new-vault-password-file", "--new-vault-id"], vault);
 
-  Object.assign(RHEL, { ansible: { Stop, Run, Player, Reader, Inventory, settings, inventory, command, version, prepare, playbook, stockCommand, warning, wrap, dump, opt, SHARED, tidy, dirname, unlock, lock, HEAD, parse, unified } });
+  Object.assign(RHEL, { ansible: { Stop, Run, Player, Reader, Inventory, settings, inventory, command, version, prepare, playbook, stockCommand, warning, wrap, dump, opt, SHARED, tidy, dirname, unlock, lock, HEAD, parse } });
 })(typeof globalThis === "undefined" ? window : globalThis);

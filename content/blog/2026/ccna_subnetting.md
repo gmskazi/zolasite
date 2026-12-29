@@ -36,9 +36,9 @@ links = [
 ]
 +++
 
-Subnetting is splitting one block of addresses into smaller networks. It comes up in almost every CCNA topic, and you do it without a calculator, so speed matters.
+Subnetting is splitting one block of addresses into smaller networks.
 
-There are lots of ways to do it. This guide teaches one, the block size method, because it needs the least writing.
+There are lots of ways to do it. This guide teaches one, the block size method.
 
 **Exam topics:** 1.3 and 1.6 in v2.0. 1.6, 1.7 and 1.10 in v1.1.
 
@@ -57,7 +57,7 @@ So a network with `h` host bits has `2^h − 2` usable addresses.
 
 ## Learn this table
 
-Everything else comes from it. You can rebuild it in a minute: each mask adds the next value from 128, 64, 32, 16, 8, 4, and each block is half the one before.
+Everything else comes from it. You can rebuild it in a minute: each mask adds the next value from 128, 64, 32, 16, 8, 4, 2, 1, and each block is half the one before.
 
 | Prefix | Last octet of mask | Block size | Usable hosts |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Remember that the router's own address counts as a host. A `/27` has room for 30
 
 ## Private and special ranges
 
-These come up constantly, so know them by sight.
+Know these by sight.
 
 | Range | Used for |
 | --- | --- |
@@ -133,7 +133,7 @@ Private addresses aren't routed on the internet. They need NAT to get there, whi
 
 ## Put an address on a router
 
-Router interfaces are shut down by default, so the last line is the one people forget. This is the R1 side of the link to R2:
+Router interfaces are shut down by default, so don't leave out the last line. This is the R1 side of the link to R2:
 
 ```text
 interface g0/1
@@ -169,7 +169,7 @@ You want `up` in both columns. `administratively down` means it still needs `no 
 
 ## Check the client
 
-The exam expects you to read these settings on all three systems.
+Cisco's topics list all three systems, so know where to find these settings on each.
 
 | System | Address and mask | Gateway |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ macOS shows the mask in hexadecimal, so `/24` appears as `0xffffff00`.
 | The address starts with `169.254` | The PC asked for an address and no DHCP server answered |
 | The connection comes and goes | Two devices have the same address |
 
-A wrong mask is easy to miss, because half the network still works. A PC with a `/25` on a `/24` network thinks the other half is somewhere else, and sends that traffic to the gateway. The gateway often passes it back, so it can seem fine until the gateway is down, or is in the other half itself.
+A wrong mask is easy to miss, because half the network still works. A PC with a `/25` on a `/24` network thinks the other half is somewhere else, and sends that traffic to the gateway. The gateway can pass it back, so it can seem fine until the gateway is down, or is in the other half itself.
 
 ## Practice lab
 
@@ -205,3 +205,8 @@ Put addresses on a simulated router's interfaces.
 ## Next
 
 IPv6 has far more addresses and much less arithmetic. That's [guide 3, IPv6 addressing](@/blog/2026/ccna_ipv6.md).
+
+## Sources
+
+- Cisco: [IP addresses and subnets](https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html)
+- Internet standards: [RFC 1918, private addresses](https://www.rfc-editor.org/rfc/rfc1918.html), [RFC 3021, /31 links](https://www.rfc-editor.org/rfc/rfc3021.html), [RFC 3927, 169.254 addresses](https://www.rfc-editor.org/rfc/rfc3927.html) and [RFC 4632, prefix lengths](https://www.rfc-editor.org/rfc/rfc4632.html)

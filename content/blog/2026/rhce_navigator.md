@@ -151,7 +151,7 @@ ansible-navigator inventory -i test.yml --graph -m stdout
 | --- | --- |
 | `No container engine could be found` | Install `podman`, or set `enabled: false` |
 | It tries to download an image and can't | Set `pull: policy: missing`, and check the image's name with `podman images` |
-| `couldn't resolve module/action` | The collection isn't in the image or the project. [Guide 9](@/blog/2026/rhce_collections.md) installs them. |
+| `couldn't resolve module/action` | Check the module's name. If it's right, the collection isn't in the image or the project. [Guide 9](@/blog/2026/rhce_collections.md) installs them. |
 | It never asks for a password that it needs | Add `--ep --ask-vault-pass`, or `--ep -K` for the `sudo` password. `--ep` allows prompts, by printing plain text and not saving an artifact. |
 
 ## Practice lab

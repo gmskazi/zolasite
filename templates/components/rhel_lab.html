@@ -1,5 +1,5 @@
-{# A Linux practice lab from data/rhcsa.toml or data/rhce.toml: {{ <rhel_lab id="rhcsa-users" /> }}. The start of
-   the ID says which file. The tasks and answers work without JavaScript. static/js/lab.js adds the terminal,
+{# A practice lab on the Linux simulator: {{ <rhel_lab id="rhcsa-users" /> }}. The start of the ID says which file
+   it's in, so that one is in data/rhcsa.toml. The tasks and answers work without JavaScript. static/js/lab.js adds the terminal,
    and static/js/rhel-session.js checks the tasks.
 
    As in lab.html, there can't be a blank line here. #}
@@ -12,8 +12,8 @@
 <div class="lab" id="lab-{{ lab.id }}">
   <div class="lab-head">
     <h3>{{ lab.title | escape_html }}</h3>
-    <p>{{ lab.intro | escape_html }}</p>
-    <p class="lab-cables">These servers are simulated in your browser. They don't run Red Hat Enterprise Linux{% if track == "rhce" %} or the real Ansible{% endif %}.</p>
+    <p>{{ lab.intro | escape_html | regex_replace(pattern="`([^`]+)`", rep="<code>$1</code>") | safe }}</p>
+    <p class="lab-cables">{{ lab.note | default(value=data.lab_note) }}</p>
   </div>
   <div class="lab-terminal" data-lab-terminal>
     <p>Turn on JavaScript to use the practice terminal. The tasks and answers still work without it.</p>
@@ -32,6 +32,7 @@
       {%- endfor %}
     </ol>
   </div>
-  <script type="application/json">{ "lab": {{ lab | json_encode | replace(from="</", to="<\/") | safe }}, "setups": {{ data.setups | json_encode | replace(from="</", to="<\/") | safe }} }</script>
+  {#- `needs` names the parts of the simulator this lab uses, which tells page.html what to load. #}
+  <script type="application/json"{% for need in lab.needs | default(value=[]) %} data-needs-{{ need }}{% endfor %}>{ "lab": {{ lab | json_encode | replace(from="</", to="<\\/") | safe }}, "setups": {{ data.setups | json_encode | replace(from="</", to="<\\/") | safe }} }</script>
 </div>
 {%- endcomponent rhel_lab %}

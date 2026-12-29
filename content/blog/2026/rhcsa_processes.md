@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Running systems'
 +++
 
-A slow server usually has one process to blame. Finding it takes one command, and the rest is knowing how to deal with it without making things worse.
+When a server is slow, start by finding out which process is using it. That takes one command. The rest is knowing how to deal with it without making things worse.
 
 **Exam objectives:** Identify CPU and memory intensive processes and kill processes, adjust process scheduling, and manage tuning profiles.
 

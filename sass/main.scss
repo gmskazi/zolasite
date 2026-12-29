@@ -2289,6 +2289,26 @@ button.bench-name:hover,
   display: none;
 }
 
+// The button that fetches Python, above the terminal in labs that use it.
+.lab-load {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 12px 14px 4px;
+}
+
+.lab-load[hidden] {
+  display: none;
+}
+
+:is(.content, .lab-dialog) .lab-load p {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+
 .lab-screens,
 .lab-line {
   font-family: var(--font-mono);
@@ -3038,6 +3058,16 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
 .content pre span[style*="#51597D"] {
   color: var(--panel-muted) !important;
+}
+
+// Colours in the theme that are too dark to read on --panel: lines taken out in a diff, `=` in XML, XML brackets, and
+// keywords in Bash. tests/colours.test.js finds any others.
+.content pre span:is([style*="#914C54"], [style*="#DE5971"]) {
+  color: #f7768e !important;
+}
+
+.content pre span:is([style*="#BA3C97"], [style*="#9D7CD8"]) {
+  color: #bb9af7 !important;
 }
 
 .content pre:focus-visible {
@@ -4486,6 +4516,11 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   .lab-dialog .lab-terminal {
     flex: 1;
     min-height: 0;
+  }
+
+  // Above the output here, not inside the terminal's own dark panel.
+  .lab-dialog .lab-load p {
+    color: var(--muted);
   }
 
   .lab-dialog .lab-taps {

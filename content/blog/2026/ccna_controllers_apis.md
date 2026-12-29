@@ -36,7 +36,7 @@ links = [
 ]
 +++
 
-Logging in to one switch is fine. Logging in to two hundred, to change the same line, takes days and guarantees a typo. This guide covers the other ways to do it.
+Logging in to one switch is fine. Logging in to two hundred, to change the same line, is slow, and it's easy to make a mistake. This guide covers the other ways to do it.
 
 There's no programming here. You need to know what each approach is for, and to read a request and its answer.
 
@@ -52,7 +52,7 @@ There's no programming here. You need to know what each approach is for, and to 
 | Automation-based | Tools such as Ansible run the same steps on many devices | Repeated jobs across a mix of equipment | Someone has to write and look after the steps |
 | Infrastructure as code | The settings live in files, and a tool makes the network match them | Teams that want a history and a review of every change | Changes made by hand get overwritten |
 
-They overlap. Infrastructure as code is usually automation, plus a rule: **the files are the truth**. If you want to know how the network should be, read the files. If you want to change it, change the files.
+They overlap. Infrastructure as code is automation, plus a rule: **the files are the truth**. If you want to know how the network should be, read the files. If you want to change it, change the files.
 
 The files are kept in **Git**, so you can see who changed what, when and why, and go back.
 
@@ -119,7 +119,7 @@ Think of the controller in the middle of the page, with programs above it and de
 | Overlay | A virtual network of tunnels on top. People's traffic goes here, often in VXLAN |
 | Fabric | The two together, run as one system |
 
-The underlay is simple and rarely changes. You can add a network to the overlay without touching it.
+The underlay is kept simple. You can add a network to the overlay without touching it.
 
 ### Cisco's controllers
 
@@ -134,7 +134,7 @@ Older study material uses the older names.
 
 ## REST APIs
 
-An **API** is a way for one program to ask another to do something. **REST** is the most common style, and it uses HTTP, just like a browser.
+An **API** is a way for one program to ask another to do something. **REST** is a style of API that uses HTTP, just like a browser.
 
 It's **stateless**: the server doesn't remember your last request. Each one has to carry everything it needs, including proof of who you are.
 
@@ -192,7 +192,7 @@ Treat keys and tokens like passwords. Never put them in a script that you share.
 
 ## JSON
 
-JSON is how most APIs write data. This describes one router:
+JSON is a way to write data as text. The request above asks for it. This describes one router:
 
 ```json
 {
@@ -248,3 +248,8 @@ There's no lab in this guide. The next one has you change two switches from a sc
 ## Next
 
 [Guide 20, Ansible, Terraform and AI](@/blog/2026/ccna_ansible_terraform_ai.md), puts automation to work on the switches from earlier guides.
+
+## Sources
+
+- Internet standards: [RFC 9110, HTTP](https://www.rfc-editor.org/rfc/rfc9110.html), [RFC 5789, PATCH](https://www.rfc-editor.org/rfc/rfc5789.html), [RFC 8259, JSON](https://www.rfc-editor.org/rfc/rfc8259.html) and [RFC 6241, NETCONF](https://www.rfc-editor.org/rfc/rfc6241.html)
+- Cisco: [northbound and southbound](https://developer.cisco.com/docs/nx-os/controller-layer/), [SD-Access](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html), [the Catalyst Center request](https://developer.cisco.com/docs/catalyst-center/get-device-list/), [SD-WAN Manager's new name](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/release/notes/controllers-20-12/rel-notes-controllers-20-12.html) and [and Catalyst Center's](https://blogs.cisco.com/developer/cisco-dna-center-has-a-new-name-and-new-features)

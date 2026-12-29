@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Running systems'
 +++
 
-The word that's easiest to forget is `enable`. A service you only start is gone after a restart, and Red Hat says that what you set up has to still be there after one.
+Don't forget `enable`. A service you only start is gone after a restart, and Red Hat says that what you set up has to still be there after one.
 
 **Exam objectives:** Start, stop and check services, start them at boot, boot into different targets, and boot, restart and shut down normally.
 
@@ -73,7 +73,7 @@ systemctl status httpd
 journalctl -xeu httpd
 ```
 
-`status` shows the last few lines of the log. `journalctl -u` has all of them. The usual causes are a mistake in a configuration file, a port that's already taken, or SELinux. Many services can check their own files, such as `httpd -t` and `sshd -t`.
+`status` shows the last few lines of the log. `journalctl -u` has all of them. Three things to check are the configuration file, whether something else has the port, and SELinux. Many services can check their own files, such as `httpd -t` and `sshd -t`.
 
 ## Change how a service runs
 
@@ -110,7 +110,7 @@ A target is a group of units, used as a state for the whole system.
 
 | Target | What you get |
 | --- | --- |
-| `multi-user.target` | Text logins and the network. Usual for servers. |
+| `multi-user.target` | Text logins and the network, with no desktop |
 | `graphical.target` | The same, plus a desktop |
 | `rescue.target` | One root shell, with local file systems mounted |
 | `emergency.target` | One root shell and almost nothing else |

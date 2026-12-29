@@ -7,8 +7,9 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
 
-const RHEL = ["files", "shell", "text", "selinux", "machine", "users", "software", "storage", "network", "services", "yaml", "modules", "ansible", "roles", "git", "session"].map((name) => "rhel-" + name);
-for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, "exam-sitting", "paper-sitting", "shortcuts", "practice"]) require(path.join(ROOT, "static/js", name + ".js"));
+const RHEL = ["files", "shell", "text", "selinux", "machine", "users", "software", "storage", "network", "services", "yaml", "modules", "ansible", "roles", "git"].map((name) => "rhel-" + name);
+const EXTRAS = ["dev-web", "dev-restconf", "dev-docker", "dev-python", "soc-captures", "soc-packets", "rhel-session"];
+for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, ...EXTRAS, "exam-sitting", "paper-sitting", "shortcuts", "practice"]) require(path.join(ROOT, "static/js", name + ".js"));
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
@@ -30,16 +31,27 @@ function dataIn(html, marker) {
 
 const text = (html) => html.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x2F;/g, "/").replace(/&amp;/g, "&");
 
-// `labs` and `exams` are the Cisco ones. The Red Hat guides have `linuxLabs`, `quizzes` and `papers`.
-const redHat = (url) => /^\/blog\/\d+\/rhc(?:sa|e)-/.test(url);
+// `labs` and `exams` are from the CCNA guides, and run on simulated switches and routers. The labs in the other
+// series run on simulated servers. They have `linuxLabs`, `quizzes`, `papers` and `fullExams`.
+const SERIES = { rhcsa: "rhcsa-", rhce: "rhce-", ccnaauto: "ccna-automation-", ccnacbr: "ccna-cybersecurity-" };
+const trackOf = (url) => Object.keys(SERIES).find((track) => /^\/blog\/\d+\/(.*)$/.exec(url)?.[1].startsWith(SERIES[track]));
 const onPages = (marker) => pages.flatMap(({ url, html }) => dataIn(html, marker).map((data) => ({ url, data })));
 const allLabs = onPages('class="lab"').map(({ url, data }) => ({ url, ...data }));
 const allExams = onPages('class="exam"');
-const labs = allLabs.filter(({ url }) => !redHat(url));
-const linuxLabs = allLabs.filter(({ url }) => redHat(url));
-const exams = allExams.filter(({ url }) => !redHat(url));
-const quizzes = allExams.filter(({ url }) => redHat(url));
+const labs = allLabs.filter(({ url }) => !trackOf(url));
+const linuxLabs = allLabs.filter(({ url }) => trackOf(url));
+const exams = allExams.filter(({ url }) => !trackOf(url));
+const quizzes = allExams.filter(({ url, data }) => trackOf(url) && !SERIES[data.id]);
+const fullExams = allExams.filter(({ data }) => SERIES[data.id]);
 const papers = onPages('class="exam paper"');
+
+// Starts the real Python that some labs run, from the files in static/python. Tests that need it wait for this.
+let python = null;
+function loadPython() {
+  const folder = path.join(ROOT, "static", globalThis.RHEL.python.path);
+  python ||= globalThis.RHEL.python.load(folder, async (name) => new Uint8Array(fs.readFileSync(path.join(folder, name))));
+  return python;
+}
 
 // A repeatable stand-in for Math.random.
 function seeded(seed) {
@@ -53,6 +65,6 @@ function seeded(seed) {
 }
 
 module.exports = {
-  read, pages, page, dataIn, text, labs, exams, linuxLabs, quizzes, papers, seeded,
+  ROOT, read, pages, page, dataIn, text, labs, exams, linuxLabs, quizzes, papers, fullExams, SERIES, trackOf, loadPython, seeded,
   IOS: globalThis.IOS, RHEL: globalThis.RHEL, Exam: globalThis.Exam, Paper: globalThis.Paper, Shortcuts: globalThis.Shortcuts, Practice: globalThis.Practice,
 };

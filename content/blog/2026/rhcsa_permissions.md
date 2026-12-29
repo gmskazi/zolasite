@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Users and security'
 +++
 
-When someone can't open a file, the reason is nearly always in one line of `ls -l`. Learn to read that line properly and you can fix most access problems in a few seconds.
+When someone can't open a file, start with `ls -l`. This guide shows how to read that line, and where to look next.
 
 **Exam objectives:** Set standard ugo/rwx permissions, manage default file permissions, and diagnose and correct file permission problems.
 
@@ -97,7 +97,7 @@ These are the three special ones:
 | `2000`, `g+s` | Set-group-ID | New files in a directory take its group |
 | `1000`, `+t` | Sticky | In a shared directory, you can only delete your own files |
 
-`/tmp` uses the sticky one, which is why it's `drwxrwxrwt`. A capital `S` or `T` means the execute permission below it is missing, which is usually a mistake.
+`/tmp` uses the sticky one, which is why it's `drwxrwxrwt`. A capital `S` or `T` means the execute permission below it is missing.
 
 ## Change the default with umask
 
@@ -149,6 +149,6 @@ sudo -u kim cat /srv/project/plan.txt
 
 ## Sources
 
-- Red Hat: [controlling how users and processes interact with files](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/secure-control_how_users_and_processes_interact_with_files)
+- Red Hat: [managing file permissions](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-file-system-permissions_configuring-basic-system-settings), from the RHEL 9 documentation
 - GNU: [the coreutils manual on file permissions](https://www.gnu.org/software/coreutils/manual/html_node/File-permissions.html)
 - On the server: `man chmod`, `man umask`, `man namei`

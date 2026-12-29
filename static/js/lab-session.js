@@ -23,6 +23,7 @@
     static ways = {
       machines: "Devices",
       gear: "simulated devices",
+      one: "a simulated device",
       help: true,
       about: "Press Enter to run a command, ? to see what can come next, Tab to finish a word, and Esc to clear the line. It only knows the commands in these guides.",
     };

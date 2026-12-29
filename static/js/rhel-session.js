@@ -64,6 +64,7 @@
     static ways = {
       machines: "Servers",
       gear: "simulated servers",
+      one: "a simulated computer",
       help: false,
       about: "Press Enter to run a command, Tab to finish a word, the up arrow for the last command, and Ctrl+C to stop. Editors such as vim open in a box here. It only knows what these lessons need.",
     };
@@ -84,6 +85,7 @@
       const world = new RHEL.World({ seed: lab.seed || 7 });
       this.world = world;
       content(world);
+      if (lab.apis) RHEL.addApis(world, lab.apis);
       const names = Object.keys(lab.servers);
       for (const name of names) this.build(name);
       for (const name of names) for (const target of lab.servers[name].trusts || []) this.trust(name, target);
@@ -106,6 +108,7 @@
     build(name) {
       const { packages = [], disks, nics, repos, setup = [] } = this.lab.servers[name];
       const m = new RHEL.Machine(this.world, { name, packages, ...(disks ? { disks } : {}), ...(nics ? { nics } : {}), ...(repos === undefined ? {} : { repos }) });
+      if (this.lab.captures) RHEL.addCaptures(m, this.lab.captures);
       for (const part of setup) {
         const text = this.setups[part] || part;
         const done = RHEL.quiet(m, m.user("root"), text);
@@ -224,7 +227,7 @@
       const result = this.send(name, text, asked && asked.secret ? "" : text);
       if (!asked && text.trim()) {
         if (one.history[one.history.length - 1] !== text) one.history.push(text);
-        this.typed.push([name, text.trim(), this.world.now]);
+        this.typed.push([name, text.trim(), this.world.now, result.out]);
       }
       one.at = one.history.length;
       return this.settle(name, result, [name, text]);
@@ -314,8 +317,9 @@
       const since = task.after === "restart" ? world.machines.get(task.on).booted : task.after === "ready" ? ready : 0;
       if (task.after === "restart" && since < ready) return false;
       const kept = [world.text, world.notes, world.clear];
+      world.checking = true;
       try {
-        if (task.ran && !this.typed.some(([name, text, when]) => name === task.on && when >= since && new RegExp(task.ran).test(text))) return false;
+        if ((task.ran || task.said) && !this.typed.some(([name, text, when, out]) => name === task.on && when >= since && new RegExp(task.ran || "").test(text) && new RegExp(task.said || "").test(out))) return false;
         return (task.check || "").split("\n").map((line) => line.trim()).filter(Boolean).every((line) => {
           const [, name = task.on, text] = /^(?:@(\w+)\s+)?(.*)$/.exec(line);
           const m = world.machines.get(name);
@@ -323,6 +327,7 @@
         });
       } finally {
         [world.text, world.notes, world.clear] = kept;
+        world.checking = false;
       }
     }
 

@@ -17,13 +17,13 @@ series = 'RHCE'
 area = 'Setup and tools'
 +++
 
-Playbooks are code, so the exam expects you to treat them that way: get them from Git, change them, and push them back. It only asks for the basics, and those are about eight commands.
+Playbooks are code, so keep them in Git: get them, change them, and push them back. The objectives only ask for basic operations.
 
-**Exam objectives:** Clone a Git repository. Create, modify and push files in it. Use Visual Studio Code to write playbooks, push them to Git, configure `ansible-navigator`, and run playbooks in an Ansible development container.
+**Exam objectives:** Clone a Git repository, and add files to it. In Visual Studio Code: create playbooks and push them to Git, configure `ansible-navigator`, and run playbooks in an Ansible development container.
 
 ## Tell Git who you are
 
-Git won't commit until it knows. Do this once:
+Git puts your name and address on every commit. If you don't set them, it guesses from your user name and the server's name, or refuses to commit. Do this once:
 
 ```bash
 git config --global user.name 'Lab Admin'
@@ -58,7 +58,7 @@ git push
 | `git commit` | Saves that as a version, on this machine only |
 | `git push` | Sends your commits to the server |
 
-If you miss the last one, nobody else has your work, and that includes whoever marks it. Run `git status` when you think you've finished. It should say `Your branch is up to date with 'origin/main'` and `nothing to commit, working tree clean`.
+If you miss the last one, nobody else has your work. Run `git status` when you think you've finished. It should say `Your branch is up to date with 'origin/main'` and `nothing to commit, working tree clean`.
 
 `git add .` takes everything in the directory. Look at `git status` first, so you don't add something by accident.
 
@@ -98,7 +98,7 @@ An encrypted Vault file can go in. The file with the vault's password can't. Ign
 
 ## Set up VS Code
 
-The objectives name Visual Studio Code, so get used to it before the exam. You need the **Ansible** extension, published by Red Hat. It checks playbooks as you type, completes module names, and shows a module's documentation when you point at it.
+The objectives name Visual Studio Code, so get used to it before the exam. Install the **Ansible** extension, published by Red Hat. It needs `ansible-core` and `ansible-dev-tools`, or a development container. It checks playbooks as you type, completes module names, and shows a module's documentation when you point at it.
 
 It has settings of its own. These two make it use an execution environment, in `.vscode/settings.json`:
 
@@ -115,7 +115,7 @@ To run a playbook, right-click it in the list of files and choose **Run Ansible 
 
 ## Use a development container
 
-A development container is an image with the Ansible tools already in it: `ansible-core`, `ansible-navigator`, `ansible-lint` and more. VS Code opens your project inside it, so nothing has to be installed on your own machine except `podman` and the **Dev Containers** extension.
+A development container is an image with the Ansible tools already in it: `ansible-core`, `ansible-navigator`, `ansible-lint` and more. VS Code opens your project inside it, so all you install on your own machine is VS Code, its **Ansible** and **Dev Containers** extensions, and `podman`.
 
 1. Open your project in VS Code. If you use `podman` and not Docker, change the setting `dev.containers.dockerPath` to `podman`.
 2. Make sure that it has a `.devcontainer/devcontainer.json`. If it doesn't, open the Command Palette with `Ctrl+Shift+P` and choose **Ansible: Create a Devcontainer**.
@@ -139,4 +139,4 @@ VS Code can't run on this page, so practice this part on a computer of your own.
 - Red Hat: [EX294 objectives](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux)
 - Git: [Git reference](https://git-scm.com/docs), [gitignore](https://git-scm.com/docs/gitignore) and [undoing things](https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things)
 - Ansible: [Ansible extension for VS Code](https://docs.ansible.com/projects/vscode-ansible/) and [Ansible development containers](https://docs.ansible.com/projects/dev-tools/container/)
-- Visual Studio Code: [Developing inside a container](https://code.visualstudio.com/docs/devcontainers/containers)
+- Visual Studio Code: [Developing inside a container](https://code.visualstudio.com/docs/devcontainers/containers), [making a dev container](https://code.visualstudio.com/docs/devcontainers/create-dev-container) and [using podman](https://code.visualstudio.com/remote/advancedcontainers/docker-options)

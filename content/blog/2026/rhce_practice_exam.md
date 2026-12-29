@@ -43,7 +43,7 @@ These are original tasks, written from Red Hat's list of objectives. They aren't
 | Help | The documentation that ships with the product, for most exams | `ansible-doc` for every module the simulator has, in my own words |
 | Marked | Your playbooks are run on freshly installed systems | The same |
 | Editor | Visual Studio Code is in the objectives | A simple editor, in the page |
-| Result | By email, within three US business days | Straight away, with an answer for every task |
+| Result | By email. Red Hat's FAQ says within three US business days, and its certification guide says five. | Straight away, with an answer for every task |
 
 The simulated servers only know what these guides need. If a module or an option that you know is right doesn't work here, try it on a real system before you doubt yourself.
 
@@ -62,4 +62,6 @@ Red Hat doesn't publish a pass mark on its exam page, so there isn't one here. T
 ## Sources
 
 - [Red Hat's EX294 page](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux) has the objectives, and says how playbooks are marked.
+- [Red Hat's training policies](https://www.redhat.com/en/about/red-hat-training-policies) say that exams are confidential.
+- [Red Hat's certification guide](https://docs.redhat.com/en/documentation/red_hat_learning_subscription/1-latest/html-single/red_hat_certification_program_guide/index) says how exams are run and marked.
 - [Red Hat's certification FAQ](https://www.redhat.com/en/services/training-and-certification/faq) says when you get your result.

@@ -64,14 +64,14 @@ Marks worth remembering:
 | EF | 46 | Voice |
 | AF41 | 34 | Video calls |
 | CS3 | 24 | Setting up calls |
-| AF31, AF21, AF11 | 26, 18, 10 | Business data, from more to less important |
+| AF31, AF21, AF11 | 26, 18, 10 | Streaming video, quick transactions, large transfers |
 | DF, or CS0 | 0 | Everything else |
 
-In a name like **AF41**, the first number is the class, and higher is better. The second is how willing the router is to drop it, and higher is worse. So AF41 is safer than AF43. To get the number, use 8 × first + 2 × second: 8 × 4 + 2 × 1 = 34.
+In a name like **AF41**, the first number is the class, and each router decides how to treat each class. The second is how willing the router is to drop it, and higher is worse. So AF41 is safer than AF43. To get the number, use 8 × first + 2 × second: 8 × 4 + 2 × 1 = 34.
 
 ### The trust boundary
 
-Anyone could mark their own traffic as voice. The **trust boundary** is the point where you start to believe the marks. It's usually the access switch, or the IP phone on a desk. Marks from a PC behind the phone are ignored and set again.
+Anyone could mark their own traffic as voice. The **trust boundary** is the point where you start to believe the marks. Put it close to the edge: at the access switch, or the IP phone on a desk. Marks from a PC behind the phone are ignored and set again.
 
 ## Queue
 
@@ -102,9 +102,9 @@ Both hold traffic to a rate. They treat the extra differently.
 | Extra packets are | Dropped, or marked down | Held in a queue and sent later |
 | Adds delay | No | Yes |
 | Direction | In or out | Out only |
-| Usually done by | The provider | You, before the provider sees it |
+| In the example below | The provider does it | You do it, before the provider sees it |
 
-They're often a pair. You buy 50 Mbps on a 1 Gbps port, and the provider **polices** at 50. If you send faster, they drop packets without caring which ones. So you **shape** to 50, and your own router chooses what waits.
+They can work as a pair. You buy 50 Mbps on a 1 Gbps port, and the provider **polices** at 50. If you send faster, they drop packets without caring which ones. So you **shape** to 50, and your own router chooses what waits.
 
 This is what those pieces look like together. The exam asks you to explain it, not to type it:
 
@@ -203,3 +203,8 @@ The simulator doesn't have a busy link to test QoS on, so this lab is about copy
 ## Next
 
 [Guide 19, controllers and APIs](@/blog/2026/ccna_controllers_apis.md), covers how to manage a hundred devices without logging in to each one.
+
+## Sources
+
+- Cisco: [DSCP values](https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/qos-packet-marking/10103-dscpvalues.html), [marks for voice and video](https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/hcs/14_0/HCS_Solution/SRND/hcs_14_0_srnd/chcs_m_quality-of-service-considerations.html), [limits for calls (PDF)](https://www.cisco.com/en/US/solutions/ns340/ns414/ns742/ns656/net_design_guidance0900aecd80488134.pdf), [policing and shaping](https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/qos-policing/19645-policevsshape.html), [queuing](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_conmgt/configuration/xe-17/qos-conmgt-xe-17-book/qos-conmgt-oview.html) and [tail drop and WRED](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_conavd/configuration/15-mt/qos-conavd-15-mt-book/qos-conavd-oview.html)
+- Internet standards: [RFC 2597, AF classes](https://www.rfc-editor.org/rfc/rfc2597.html), [RFC 4594, which mark for which traffic](https://www.rfc-editor.org/rfc/rfc4594.html), [RFC 1350, TFTP](https://www.rfc-editor.org/rfc/rfc1350.html) and [RFC 959, FTP](https://www.rfc-editor.org/rfc/rfc959.html)

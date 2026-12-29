@@ -40,13 +40,13 @@ links = [
 
 You've seen a table of faults at the end of every guide. This one is about the part before that: which table to open.
 
-It's the most useful guide in the set for v2.0, where more of the topics begin with "troubleshoot" or "diagnose".
+More of the v2.0 topics begin with "troubleshoot" or "diagnose", so give this one extra time if you're taking v2.0.
 
 **Exam topics:** 1.6 and 2.4 in v2.0. 1.4 and 1.10 in v1.1. Packet captures are only named in v2.0.
 
 ## Ask before you type
 
-"The internet is down" is rarely what's wrong. Five questions save a lot of time:
+"The internet is down" doesn't tell you much. Ask five questions first:
 
 | Question | What it tells you |
 | --- | --- |
@@ -54,7 +54,7 @@ It's the most useful guide in the set for v2.0, where more of the topics begin w
 | Who else has the problem? | One person points at a cable. A floor points at a switch |
 | Did it ever work? | If not, it was never set up right |
 | When did it stop? | You can look for that time in the logs |
-| What changed? | The answer is often the fault |
+| What changed? | A recent change is a good place to start looking |
 
 Then change **one thing at a time**, and put it back if it didn't help.
 
@@ -64,7 +64,7 @@ Then change **one thing at a time**, and put it back if it didn't help.
 | --- | --- | --- |
 | Bottom up | The cable | Nothing works |
 | Top down | The application | One program fails and others don't |
-| Divide and conquer | The middle, with ping | You don't know. It's usually fastest |
+| Divide and conquer | The middle, with ping | You don't know. One test rules out half the path |
 | Follow the path | One end, moving hop by hop | It crosses many devices |
 | Compare | A similar device that works | One of many is broken |
 
@@ -115,12 +115,12 @@ Dec 28 08:31:44.903: %PM-4-ERR_DISABLE: bpduguard error detected on Fa0/7,
   putting Fa0/7 in err-disable state
 ```
 
-| Message | Usually means |
+| Message | What it points to |
 | --- | --- |
 | `%LINK-5-CHANGED … administratively down` | A person typed `shutdown` |
 | `%LINK-3-UPDOWN … down` | The cable or the other end |
 | `%SYS-5-CONFIG_I` | Somebody changed something. It says who, and from where |
-| `%SPANTREE-2-BLOCK_BPDUGUARD` | A switch was plugged in to a port for PCs |
+| `%SPANTREE-2-BLOCK_BPDUGUARD` | Something sent a BPDU in to a port for PCs, such as a switch |
 | `%PORT_SECURITY-2-PSECURE_VIOLATION` | A device that isn't allowed on that port |
 | `%CDP-4-DUPLEX_MISMATCH` | The two ends have different duplex settings |
 | `%CDP-4-NATIVE_VLAN_MISMATCH` | The two ends of a trunk have different native VLANs |
@@ -146,7 +146,7 @@ SW1# show processes cpu sorted
 CPU utilization for five seconds: 94%/71%; one minute: 91%; five minutes: 88%
 ```
 
-The first number is how busy it is in total. The second is the part spent handling packets, so a high one often means a loop. If only the first is high, the list below it names the process.
+The first number is how busy it is in total. The second is the part spent handling packets. A high one means a lot of traffic, and a loop is one cause. If only the first is high, the list below it names the process.
 
 A `debug` that someone left on can do it too. `undebug all` turns them all off.
 
@@ -163,7 +163,7 @@ R1# ping 192.168.30.10 source 192.168.10.1
 .....
 ```
 
-The first works and the second doesn't, so R1 can reach the server, but the server's replies don't get back to 192.168.10.0. The fault is a **return route** further on. This is one of the most useful tests there is.
+The first works and the second doesn't, so R1 can reach the server, but the server's replies don't get back to 192.168.10.0. The fault is a **return route** further on.
 
 ### What the characters mean
 
@@ -174,7 +174,7 @@ The first works and the second doesn't, so R1 can reach the server, but the serv
 | `U` | A device said it can't be reached |
 | `M` | The packet was too big, and wasn't allowed to be split |
 
-One `.` and then `!!!!` is normal. The first packet is often lost while ARP finds the MAC address.
+One `.` and then `!!!!` can just mean that ARP hadn't found the MAC address yet. Ping again to check.
 
 ### Is it the size?
 
@@ -182,7 +182,7 @@ One `.` and then `!!!!` is normal. The first packet is often lost while ARP find
 ping 10.0.50.2 size 1500 df-bit
 ```
 
-`df-bit` means "don't fragment", so routers can't split it. If 1400 works and 1500 doesn't, a link on the way has a smaller MTU. It's common with VPNs.
+`df-bit` means "don't fragment", so routers can't split it. If 1400 works and 1500 doesn't, a link on the way has a smaller MTU. VPNs can cause it.
 
 Type `ping` by itself for **extended ping**. It asks for each setting in turn. Answer `y` at `Extended commands` to choose the source or set the DF bit. If you press Enter there, it never asks.
 
@@ -241,6 +241,7 @@ Rule out the PC before you log in to a switch.
 
 | The address is | It means |
 | --- | --- |
+| Missing, with `Media disconnected` | There's no link. Check the cable and the switch port |
 | 169.254.x.x | It asked for one and nobody answered |
 | Right network, wrong gateway | It works locally and nowhere else |
 | Wrong network | The port is in the wrong VLAN, or somebody typed it in |
@@ -266,8 +267,13 @@ This is the hardest lab in the set. It has five faults, and each one hides the n
 That's every topic on Cisco's lists for both versions. Before you book:
 
 1. Take the [practice exam](@/blog/2026/ccna_practice_exam.md) for your version, and read the guides it points you to.
-2. Redo the labs without opening the answers. If you can do them from memory, you're ready for the ones in the exam.
+2. Redo the labs without opening the answers.
 3. Break the network on purpose. Change one mask, one VLAN or one route, leave it for a day, and find it again with `show` commands only.
 4. Go through Cisco's list for [v2.0](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf) or [v1.1](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf), and say each topic out loud in your own words.
 
 These guides are short on purpose. If one topic won't stick, read a longer source on it, such as Cisco's own documentation. The labs here are simulated, so practice on real equipment or in Packet Tracer as well.
+
+## Sources
+
+- Cisco: [ping and traceroute](https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-software-releases-121-mainline/12778-ping-traceroute.html), [the extended versions](https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13730-ext-ping-trace.html), [high CPU use](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst3750/software/troubleshooting/cpu_util.html), [BPDU guard](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/lyr2/b_26x_lyr2_9300_cg/configuring_optional_spanning_tree_features.html), [port and duplex messages](https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html) and [packets that are too big](https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html)
+- Internet standards: [RFC 9293, TCP](https://www.rfc-editor.org/rfc/rfc9293.html)

@@ -38,9 +38,9 @@ links = [
 
 A PC needs three things before it can open a web page: an address, a way to turn a name into an address, and a public address to borrow on the internet. DHCP, DNS and NAT provide them.
 
-When someone says "the internet is down", it's often one of these.
+If any one of them fails, it can look as if the internet is down.
 
-**Exam topics:** 1.7, 4.3 and 4.4 in v2.0. 4.1, 4.3 and 4.6 in v1.1. Setting up the DHCP server on a router is new in v2.0, and so is diagnosing DNS records.
+**Exam topics:** 1.7, 4.3 and 4.4 in v2.0. 4.1, 4.3 and 4.6 in v1.1. In v2.0 you troubleshoot DHCP, and a router as the server is new. So is diagnosing DNS records.
 
 ## DHCP
 
@@ -87,7 +87,7 @@ SRV1 has to be a DHCP server with a range for `192.168.20.0/24`. If yours isn't,
 
 ### Make a router a client
 
-An internet provider often gives the router its address by DHCP. Use this in place of a fixed address:
+An internet provider can give the router its address by DHCP. Use this in place of a fixed address:
 
 ```text
 interface g0/2
@@ -109,7 +109,8 @@ On a Windows PC, `ipconfig /release` and then `ipconfig /renew` starts the whole
 | What you see | Likely cause |
 | --- | --- |
 | `169.254` address on every PC in one VLAN | No helper address, the server has no pool for that network, or the pool is full |
-| `169.254` address on one PC | Its cable, port or VLAN |
+| `169.254` address on one PC | Its port is in the wrong VLAN, or its cable is faulty |
+| `Media disconnected` instead of an address | There's no link. Check the cable and whether the port is shut down |
 | The address is right but nothing beyond the network works | `default-router` is missing or wrong |
 | Addresses work but names don't | `dns-server` is missing or wrong |
 | Addresses from a network you don't recognise | Someone plugged in their own router. [Guide 10](@/blog/2026/ccna_acls.md) stops that |
@@ -127,7 +128,7 @@ DNS turns names into addresses. Each record has a type, and v2.0 expects you to 
 | NS | Which servers answer for the domain | The whole domain stops working |
 | PTR | The name for an address, the other way round | Other mail servers may reject your mail as spam |
 
-Two rules catch people out. An MX record has to point to a **name**, not an address, and that name needs its own A or AAAA record.
+An MX record has two rules. It has to point to a **name**, not an address, and that name needs its own A or AAAA record.
 
 ### Find out if it's DNS
 
@@ -158,7 +159,7 @@ The `@` part asks one server directly. If it gives the right answer and the PC d
 | Answer | Meaning |
 | --- | --- |
 | `NXDOMAIN` | That name doesn't exist. Check the spelling, then the record |
-| Timed out | The server can't be reached. It's a network problem, not a record |
+| Timed out | Nothing answered. Check the way to the server, then that DNS is running on it. It isn't the record |
 | An address, but the wrong one | An old record, or an old answer that hasn't expired |
 
 To make the router itself use DNS, set `ip name-server 192.168.30.10` and make sure `ip domain lookup` is on.
@@ -243,12 +244,12 @@ Use this or the interface version for the same access list, not both.
 ```text
 R2# show ip nat translations
 Pro  Inside global      Inside local         Outside global
-tcp  203.0.113.2:1024   192.168.10.10:51514  198.51.100.80:443
-tcp  203.0.113.2:1025   192.168.20.15:51514  198.51.100.80:443
+tcp  203.0.113.2:51514  192.168.10.10:51514  198.51.100.80:443
+tcp  203.0.113.2:1024   192.168.20.15:51514  198.51.100.80:443
 ---  198.51.100.10      192.168.30.10        ---
 ```
 
-The outside local column is left out here to save space. The first two devices share one public address, with different ports. The last line is the static one, which is there all the time.
+The outside local column is left out here to save space. The first two devices share one public address, and the port tells them apart. Both used port 51514, so R2 kept it for the first and gave the second a new one. That depends on the software. IOS 15.9 keeps the original port if it's free, but IOS XE 17.18.2 can give them both a new one. The last line is the static one, which is there all the time.
 
 | What you see | Likely cause |
 | --- | --- |
@@ -273,3 +274,9 @@ Take a PC from no address at all to reaching the internet.
 ## Next
 
 Everything can reach everything now, including the guests. [Guide 10, ACLs and switch security](@/blog/2026/ccna_acls.md), puts some limits on that.
+
+## Sources
+
+- Cisco: [a router as a DHCP server](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-dhcp-server-xe.html), [DHCP relay](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-16-12/dhcp-xe-16-12-book/dhcp-relay-agent-xe.html), [NAT](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html) and [NAT questions](https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/26704-nat-faq-00.html)
+- Internet standards: [RFC 2131, DHCP](https://www.rfc-editor.org/rfc/rfc2131.html), [RFC 1035, DNS](https://www.rfc-editor.org/rfc/rfc1035.html), [RFC 5321, mail, and MX records](https://www.rfc-editor.org/rfc/rfc5321.html) and [RFC 3022, NAT](https://www.rfc-editor.org/rfc/rfc3022.html)
+- Google: [what it checks on incoming mail](https://support.google.com/a/answer/81126)

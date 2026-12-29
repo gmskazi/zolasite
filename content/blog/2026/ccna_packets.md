@@ -36,7 +36,7 @@ links = [
 ]
 +++
 
-Almost everything in the CCNA is a detail of one story: a packet leaves a PC, crosses some switches and routers, and arrives somewhere else. Get that story straight and the rest of these guides have somewhere to fit.
+This guide follows one packet as it leaves a PC, crosses some switches and routers, and arrives somewhere else. The other guides each look at one part of that trip.
 
 This is the first of 21 study guides. They share one small network, so each guide builds on the one before. Each one ends with a short timed test, and the [practice exam](@/blog/2026/ccna_practice_exam.md) covers all of them.
 
@@ -46,7 +46,7 @@ This is the first of 21 study guides. They share one small network, so each guid
 
 Cisco is changing the CCNA. The last day to take v1.1 is 2 February 2027, and v2.0 starts the next day. Both are called 200-301, so check which version a book or course was written for.
 
-These guides cover both. The table shows where each one fits, and a dash means that version doesn't ask about it, so you can skip that guide.
+These guides cover both. The table shows where each one fits, and a dash means it isn't on that version's list. Cisco says that related topics can come up too.
 
 | Guide | v2.0 topics | v1.1 topics |
 | --- | --- | --- |
@@ -72,13 +72,13 @@ These guides cover both. The table shows where each one fits, and a dash means t
 | [20. Ansible, Terraform and AI](@/blog/2026/ccna_ansible_terraform_ai.md) | 5.1, 5.2, 5.5 | 6.4, 6.6 |
 | [21. Troubleshooting](@/blog/2026/ccna_troubleshooting.md) | 1.6, 2.4 | 1.4, 1.10 |
 
-Some guides have a section that only one version needs, and they say so. Cisco can change its topics, so keep its own lists as your checklist: [v2.0](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf) and [v1.1](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf).
+Some guides have a section that only one version lists. Cisco can change its topics, so keep its own lists as your checklist: [v2.0](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf) and [v1.1](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf).
 
 ## The lab
 
 Most guides have a practice lab near the end: a simulated Cisco terminal on the page, with tasks that tick themselves off as you do them. Each lab starts with what it needs already set up, so you can do them in any order.
 
-To build the whole network and keep it from one guide to the next, use Cisco Packet Tracer, which is free. Your interface names may differ, and Packet Tracer doesn't support every command. Each guide says which part of the network it uses.
+To build the whole network and keep it from one guide to the next, use [Cisco Packet Tracer](https://www.netacad.com/cisco-packet-tracer). It's free, but you need a Cisco Networking Academy account. Your interface names may differ, and Packet Tracer doesn't support every command. Each guide says which part of the network it uses.
 
 | Network | IPv4 | IPv6 | Gateway |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Every packet on an Ethernet network carries two kinds of address:
 - The **IP address** says where the packet is going in the end. It stays the same for the whole trip, unless NAT changes it.
 - The **MAC address** says who should pick it up next. It's rewritten at every router.
 
-That gives each layer one job. When something breaks, asking "which address is wrong?" usually tells you which device to look at.
+That gives each layer one job. When something breaks, ask which address is wrong. That points to a layer, and to the kind of device that reads it.
 
 | Layer | Address | Unit | Device that reads it |
 | --- | --- | --- | --- |
@@ -131,7 +131,7 @@ A switch builds its MAC address table by reading the **source** address of each 
 | Broadcast, `ffff.ffff.ffff` | Floods it out of every other port in the VLAN |
 | On the port it arrived on | Drops it |
 
-Entries are removed after 300 seconds without traffic. This is how SW1's table looks after one ping:
+By default, entries are removed after 300 seconds without traffic. This is how SW1's table looks after one ping:
 
 ```text
 SW1# show mac address-table dynamic
@@ -141,9 +141,11 @@ Vlan    Mac Address       Type        Ports
   10    0c1a.2b3c.0100    DYNAMIC     Gi0/1
 ```
 
-If a PC is missing from this table, the switch hasn't heard from it. Check the cable, the port and the VLAN before you look at any IP settings.
+If a PC is missing from this table, the switch hasn't heard from it in the last five minutes. Ping something from the PC and look again. If it's still missing, check the cable, the port and the VLAN before you look at any IP settings.
 
 ## TCP and UDP
+
+This topic is only on the v1.1 list.
 
 Both use port numbers to reach the right program. They differ in what they promise.
 
@@ -172,7 +174,7 @@ Fa0/3              disabled     1       auto    auto
 Fa0/4              err-disabled 10      auto    auto
 ```
 
-`notconnect` means no signal: a bad cable, the wrong port, or a device that's off. `disabled` means someone ran `shutdown`. `err-disabled` means a safety feature turned the port off, which [guide 10](@/blog/2026/ccna_acls.md) covers.
+`notconnect` means no signal: a bad cable, the wrong port, or a device that's off. `disabled` means someone ran `shutdown`. `err-disabled` means the switch found a problem and turned the port off itself. Port security and BPDU guard do that, and so can a duplex mismatch or a link that keeps going up and down. [Guide 10](@/blog/2026/ccna_acls.md) covers how to bring a port back.
 
 ### Is the link clean?
 
@@ -182,7 +184,7 @@ A link can be up and still lose data. Run `show interfaces f0/1` and read the er
 | --- | --- |
 | CRC errors | Damaged cable, interference, or a bad connector or transceiver |
 | Late collisions | Duplex mismatch, and this side is running at half duplex |
-| CRC errors and runts together | Duplex mismatch, and this side is running at full duplex |
+| Runts | Can be a duplex mismatch, with this side running at full duplex |
 | Output drops | More traffic than the link can carry |
 
 A **duplex mismatch** happens when one side is set by hand and the other is left on auto. The auto side can't negotiate, so on a 10 or 100 Mbps link it falls back to half duplex. Set both sides the same way.
@@ -207,7 +209,7 @@ Success rate is 80 percent (4/5)
 | `.` | Nothing came back in time |
 | `U` | A router said the destination is unreachable |
 
-One dot at the start is normal, because the first packet often times out while ARP is still working.
+One dot at the start can just mean that ARP hadn't finished. Ping again, and it should be gone.
 
 The `source` part matters. Without it, R1 pings from the address on its exit interface, `10.0.12.1`. That can work while PC1 still fails, because R2 may know the way back to R1 but not to VLAN 10.
 
@@ -221,7 +223,7 @@ R1# traceroute 192.168.30.10
   2 192.168.30.10 2 msec 1 msec 1 msec
 ```
 
-The problem is usually at the last router that answers, or the one after it. A row of stars isn't always a fault, because some devices don't reply to traceroute. Press `Ctrl+Shift+6` to stop it.
+Start looking at the last router that answers, and the one after it. A row of stars isn't always a fault, because some devices don't reply to traceroute. Press `Ctrl+Shift+6` to stop it.
 
 ## Practice lab
 
@@ -236,3 +238,8 @@ Follow one ping through every device on the way, then break the network on purpo
 ## Next
 
 Step 1 depended on PC1 working out which addresses are local. [Guide 2, IPv4 subnetting](@/blog/2026/ccna_subnetting.md), covers how it does that.
+
+## Sources
+
+- Cisco: [the CCNA page](https://www.cisco.com/site/us/en/learn/training-certifications/certifications/enterprise/ccna/index.html), [how a switch learns MAC addresses](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/sys_mgmt/b_1712_sys_mgmt_9300_cg/administering_the_device.html), [speed and duplex](https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html), [what causes err-disabled](https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/69980-errdisable-recovery.html) and [ping and traceroute](https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-software-releases-121-mainline/12778-ping-traceroute.html)
+- Internet standards: [RFC 826, ARP](https://www.rfc-editor.org/rfc/rfc826.html), [RFC 1812, what a router does](https://www.rfc-editor.org/rfc/rfc1812.html), [RFC 9293, TCP](https://www.rfc-editor.org/rfc/rfc9293.html), [RFC 768, UDP](https://www.rfc-editor.org/rfc/rfc768.html) and [RFC 7766, DNS over TCP](https://www.rfc-editor.org/rfc/rfc7766.html)

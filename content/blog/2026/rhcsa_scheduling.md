@@ -74,7 +74,7 @@ Files in `/etc/cron.d`, and `/etc/crontab` itself, have one more field, the user
 0 4 * * 0 root /usr/local/sbin/weekly-report
 ```
 
-Leaving out the user is the usual mistake here. For a script that can run at any time of day, put it in `/etc/cron.hourly`, `cron.daily`, `cron.weekly` or `cron.monthly`, and make it executable.
+Don't leave out the user. For a script that can run at any time of day, put it in `/etc/cron.hourly`, `cron.daily`, `cron.weekly` or `cron.monthly`, and make it executable.
 
 ## Decide who can use them
 

@@ -112,7 +112,7 @@ for user in kim lee sam; do
   useradd "$user"
 done
 
-for file in /etc/ssh/*.conf; do
+for file in /etc/ssh/*_config; do
   echo "$file: $(wc -l < "$file") lines"
 done
 ```
@@ -136,7 +136,7 @@ bash -n /usr/local/bin/report
 bash -x /usr/local/bin/report
 ```
 
-`-n` only looks for syntax errors. `-x` prints each command as it runs, with the variables filled in. The usual mistakes are a missing `then`, `do`, `fi` or `done`, a missing space inside `[ ]`, and spaces around `=`.
+`-n` only looks for syntax errors. `-x` prints each command as it runs, with the variables filled in. Look for a missing `then`, `do`, `fi` or `done`, a missing space inside `[ ]`, and spaces around `=`.
 
 ## Practice lab
 

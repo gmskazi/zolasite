@@ -102,7 +102,7 @@ That takes field 7 of every line in `/etc/passwd`, sorts them, and counts how of
 | `sed 's/old/new/g'` | Swaps text |
 | `tee file` | Saves the output and still shows it |
 
-`tee` also solves a common problem. `sudo echo text > /etc/file` fails, because your own shell opens the file and not root's. This works:
+`tee` also solves another problem. `sudo echo text > /etc/file` fails, because your own shell opens the file and not root's. This works:
 
 ```bash
 echo '192.168.50.11 serverb' | sudo tee -a /etc/hosts

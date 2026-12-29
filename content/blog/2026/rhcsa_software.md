@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Running systems'
 +++
 
-If you're given a repository to set up, do it first. Many other tasks need a package, and nothing will install until that file is right.
+Nothing installs from a repository until its file is right. So set that up before anything that needs a package.
 
 **Exam objectives:** Manage software: configure RPM and Flatpak repositories, and install, update and remove packages from the network or a local file.
 
@@ -41,7 +41,7 @@ dnf install httpd
 | `dnf history` | Lists past changes |
 | `dnf history undo last` | Reverses the last one |
 
-`dnf provides` is the one to remember for the exam. When a command is missing, it tells you which package to install.
+When a command is missing, `dnf provides` tells you which package to install.
 
 After a kernel update, restart to use the new one. The old kernel stays installed, in case you need to go back.
 
@@ -123,7 +123,7 @@ A remote is Flatpak's word for a repository. Applications have long names, such 
 
 There are two lists: one for the whole system, and one for each user. Without an option, `remote-add` and `install` use the system's. Add `--user` to install only for yourself. `list`, `remotes` and `update` look at both, unless you add `--system` or `--user`.
 
-Red Hat's own applications are in a remote called `rhel`. A system with a Red Hat subscription can use it straight away. Without one, you have to log in to Red Hat's registry first.
+Red Hat's own applications are in a remote called `rhel`. Install the `redhat-flatpak-repo` package, or add the remote yourself. Then a system with a Red Hat subscription can use it without logging in. Without one, you have to log in to Red Hat's registry first.
 
 ## Practice lab
 
@@ -137,5 +137,5 @@ Red Hat's own applications are in a remote called `rhel`. A system with a Red Ha
 
 - Red Hat: [adding and configuring custom software repositories](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-add_and_configure_custom_software_repositories)
 - Red Hat: [installing packages](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-installing_packages) and [searching for packages](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-searching_for_software_packages)
-- Red Hat: [setting up Flatpak](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-setting_up_flatpak) and [installing Flatpak applications](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-installing_flatpak_applications)
+- Red Hat: [setting up Flatpak](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-setting_up_flatpak) and [adding Red Hat's Flatpak remote](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-enabling_the_red_hat_flatpak_remote_on_an_unsubscribed_system), [installing Flatpak applications](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-installing_flatpak_applications)
 - On the server: `man dnf`, `man dnf.conf`, `man flatpak`

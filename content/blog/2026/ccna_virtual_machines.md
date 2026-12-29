@@ -34,7 +34,7 @@ links = [
 ]
 +++
 
-Most servers don't have a box of their own any more. They're virtual, and several share one physical machine. That changes what's on the end of a switch port: one cable can lead to twenty servers in five VLANs.
+A server doesn't need a box of its own. It can be virtual, and several can share one physical machine. That changes what's on the end of a switch port: one cable can lead to twenty servers in five VLANs.
 
 **Exam topics:** 1.2 and 2.2.d in v2.0. 1.2.f and 1.12 in v1.1. VRFs and the cloud are only in v1.1.
 
@@ -53,7 +53,7 @@ The program that makes this work is the **hypervisor**. It divides the real hard
 | Why people do it | What to watch for |
 | --- | --- |
 | Hardware that sat idle gets used | If the host fails, every virtual machine on it stops |
-| A new server takes minutes, not weeks | They're easy to make and easy to forget |
+| You can add a server without buying hardware | They're easy to make and easy to forget |
 | A virtual machine can be copied, saved and moved to another host | They compete for the same memory and disk |
 
 ## Containers
@@ -63,12 +63,12 @@ A **container** is smaller. It holds one program and the files it needs, and it 
 | | Virtual machine | Container |
 | --- | --- | --- |
 | Has its own operating system | Yes | No. It shares the host's kernel |
-| Size | Gigabytes | Often megabytes |
-| Starts in | A minute or so | A second or so |
+| Size | Larger. It has a whole operating system | Smaller |
+| Starts | Slower. It has to boot | Faster. There's no operating system to boot |
 | Kept apart by | The hypervisor. Stronger | The kernel. Lighter |
 | Run by | A hypervisor | A container engine, such as Docker |
 
-They're often used together: containers running inside a virtual machine. Larger companies use Kubernetes to run containers across many machines.
+They can be used together: containers running inside a virtual machine. **Kubernetes** runs containers across many machines.
 
 Some Cisco switches and routers can run containers too, for small tools that need to be close to the network.
 
@@ -80,7 +80,7 @@ Virtual machines need a network, so the hypervisor has a **virtual switch**. It 
 - Two virtual machines on the same virtual switch, in the same VLAN, talk through the virtual switch. That traffic never reaches your real switch.
 - To reach anything else, traffic leaves through the host's real network ports.
 
-That second point catches people out. If two servers on one host can't reach each other, you won't find it by looking at the physical switch.
+Remember the second point. If two servers on one host, in the same VLAN, can't reach each other, you won't find it by looking at the physical switch.
 
 ## Connect a VM host
 
@@ -98,7 +98,7 @@ interface range f0/17 - 18
 
 Two links in a bundle keep the host online if one fails. LACP has to be turned on at the server too, and not every virtual switch supports it. If it doesn't, leave the links as two separate trunks and let the server share the load.
 
-A virtual switch doesn't run spanning tree, so you can skip the wait when the port comes up. On a trunk, the command has an extra word:
+VMware's virtual switches don't run spanning tree, so you can skip the wait when the port comes up. On a trunk, the command has an extra word:
 
 ```text
 interface port-channel 2
@@ -173,7 +173,7 @@ This part is only in v1.1. **On-premises** means the equipment is yours and in y
 | PaaS, platform | Your program and its data | All that, and the operating system | A managed web app |
 | SaaS, software | Your settings, users and data | Everything else | Webmail |
 
-A cloud can be **public** (shared with other customers), **private** (for one company), or **hybrid** (some of each). You reach it over the internet, through a VPN, or through a private link that you rent.
+A cloud can be **public** (shared with other customers), **private** (for one company), or **hybrid** (some of each). NIST also lists **community**, which a group of organisations shares. You reach it over the internet, through a VPN, or through a private link that you rent.
 
 ## When it doesn't work
 
@@ -196,3 +196,12 @@ A cloud can be **public** (shared with other customers), **private** (for one co
 ## Next
 
 [Guide 15, security basics](@/blog/2026/ccna_security.md), covers what all of this has to be protected from.
+
+## Sources
+
+- NIST: [what counts as a cloud](https://csrc.nist.gov/pubs/sp/800/145/final)
+- Red Hat: [type 1 and type 2 hypervisors](https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Docker: [what a container is](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
+- Kubernetes: [overview](https://kubernetes.io/docs/concepts/overview/)
+- Cisco: [VRFs](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-3s/mp-l3-vpns-xe-3s-book/mp-vpn-ipv4-ipv6.html) and [PortFast on a trunk](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/lyr2/b_26x_lyr2_9300_cg/configuring_optional_spanning_tree_features.html)
+- VMware: [BPDUs from a virtual machine](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/vsphere-networking/troubleshooting-networking-configurations/bpdu-frames-from-a-virtual-machine-cause-denial-of-service-across-the-cluster.html)

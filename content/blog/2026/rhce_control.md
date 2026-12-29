@@ -17,7 +17,7 @@ series = 'RHCE'
 area = 'Playbooks'
 +++
 
-Tasks run from top to bottom, on every server in the play, until one fails. These are the five ways to change that.
+Tasks run from top to bottom, on every server in the play, until one fails. Here's how to change that.
 
 **Exam objectives:** Loops. Conditional tasks. Handling task failure. Use conditionals to control play execution. Configure error handling.
 
@@ -64,7 +64,7 @@ To shorten what each pass prints, add {% raw %}`loop_control: { label: "{{ item.
       when: "'web' in group_names"
 ```
 
-`when` is already an expression, so it doesn't need {% raw %}`{{ }}`{% endraw %}. These cover most of what you'll need:
+`when` is already an expression, so it doesn't need {% raw %}`{{ }}`{% endraw %}. Here are some tests:
 
 | Test | What it means |
 | --- | --- |
@@ -120,7 +120,7 @@ When a task fails, Ansible stops working on that server and carries on with the 
 | `changed_when: result.rc == 2` | Decides whether it counts as a change |
 | `any_errors_fatal: true` (in the play) | One failure stops every server |
 
-Commands are the usual reason. `grep` gives a status of 1 when it finds nothing, and Ansible would call that a failure:
+This helps with commands. `grep` gives a status of 1 when it finds nothing, and Ansible would call that a failure:
 
 ```yaml
     - name: See whether the site is in maintenance
@@ -166,7 +166,7 @@ Check that a server is fit for the job before you change it:
       ansible.builtin.assert:
         that:
           - ansible_facts['memtotal_mb'] >= 1024
-        fail_msg: This server needs at least 1 GB of memory
+        fail_msg: Ansible sees less than 1024 MB of memory here
 ```
 
 `ansible.builtin.fail` with a `when` does the same job. To leave quietly instead, use `ansible.builtin.meta: end_host`.

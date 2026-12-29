@@ -11,7 +11,7 @@
 
     <nav class="lab-jump" aria-label="Labs on this page">
       {% for track in section.extra.tracks %}
-        <a class="btn" href="#{{ track.series | lower }}">{{ track.series }}</a>
+        <a class="btn" href="#{{ track.series | slugify }}">{{ track.series }}</a>
       {% endfor %}
     </nav>
 
@@ -19,8 +19,8 @@
       {% set series = track.series %}
       {% set data = load_data(path=track.labs) %}
       {% set exam = get_page(path=track.exam) %}
-      <section class="lab-track" aria-labelledby="{{ series | lower }}">
-        <h2 id="{{ series | lower }}">{{ track.title }}</h2>
+      <section class="lab-track" aria-labelledby="{{ series | slugify }}">
+        <h2 id="{{ series | slugify }}">{{ track.title }}</h2>
         <a class="big-key" href="{{ exam.permalink | replace(from=config.base_url, to='') }}"><span>{{ track.exam_title }}</span><span>{{ track.exam_note }}</span></a>
 
         {% include "partials/areas.html" %}

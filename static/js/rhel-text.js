@@ -950,16 +950,16 @@
     }, (path) => "cannot statx '" + path + "'");
   });
 
-  add("file", (sh, args, io) => each("file", options(args).rest, io, (path) => {
+  add("file", (sh, args, io) => each("file", options(args).rest, io, (path, i, all = options(args).rest) => {
     let said;
     try {
       const node = sh.files.get(sh, path, false);
       said = { d: node.mode & 0o1000 ? "sticky, directory" : "directory", l: "symbolic link to " + node.target, b: "block special", c: "character special" }[node.type]
-        || (!node.size ? "empty" : node.archive ? { gz: "gzip compressed data, from Unix", bz2: "bzip2 compressed data, block size = 900k", tar: "POSIX tar archive (GNU)" }[node.archive.squash || "tar"] : /^#!.*sh/.test(node.data) ? "Bourne-Again shell script, ASCII text executable" : node.data.includes("\u007fELF") ? "ELF 64-bit LSB pie executable" : "ASCII text");
+        || (!node.size ? "empty" : node.archive ? { gz: "gzip compressed data, from Unix", bz2: "bzip2 compressed data, block size = 900k", tar: "POSIX tar archive (GNU)" }[node.archive.squash || "tar"] : /^#!.*sh/.test(node.data) ? "Bourne-Again shell script, ASCII text executable" : node.data.startsWith("\u00d4\u00c3\u00b2\u00a1") ? "pcap capture file, microsecond ts (little-endian) - version 2.4 (Ethernet, capture length 262144)" : node.data.startsWith("MZ") ? "MS-DOS executable" : node.data.startsWith("-----BEGIN CERTIFICATE") ? "PEM certificate" : node.data.includes("\u007fELF") ? "ELF 64-bit LSB pie executable" : "ASCII text");
     } catch (error) {
       said = "cannot open `" + path + "' (" + error.message + ")";
     }
-    io.out(path + ": " + said + "\n");
+    io.out((path + ": ").padEnd(Math.max(...all.map((one) => one.length)) + 2) + said + "\n");
   }), { pkg: "file" });
 
   add("du", function (sh, args, io) {
@@ -1415,14 +1415,15 @@
     return 0;
   }, { pkg: "sed" });
 
-  // Enough awk for one-line programs: patterns, comparisons, arithmetic, print and printf.
+  // Enough awk for one-line programs: patterns, comparisons, arithmetic, arrays, if, "for (name in array)", print
+  // and printf.
   add("awk gawk", function (sh, args, io) {
     const opts = options(args, "-F -v", { stop: true });
     const [program, ...files] = opts.rest;
     if (program === undefined) throw new Fail("usage: awk [-F fs] 'program' [file ...]", 2);
     const vars = { FS: opts.get("-F") || " ", OFS: " ", NR: 0, NF: 0 };
     for (const set of opts.all["-v"] || []) { const [name, value] = set.split("="); vars[name] = value; }
-    const tokens = program.match(/"(?:\\.|[^"])*"|\/(?:\\.|[^/\n])+\/(?=\s*(?:[){}&|]|$))|\d+(?:\.\d+)?|[A-Za-z_]\w*|\+\+|--|[-+*/]=|[<>=!]=|!~|&&|\|\||[-+*/%<>=!~$(){},;\n]/g) || [];
+    const tokens = program.match(/"(?:\\.|[^"])*"|\/(?:\\.|[^/\n])+\/(?=\s*(?:[){}&|]|$))|\d+(?:\.\d+)?|[A-Za-z_]\w*|\+\+|--|[-+*/]=|[<>=!]=|!~|&&|\|\||[-+*/%<>=!~$(){},;[\]\n]/g) || [];
     let i = 0;
     let fields = [];
     const number = (value) => Number.parseFloat(value) || 0;
@@ -1441,9 +1442,20 @@
       if (/^\d/.test(token)) return () => Number(token);
       if (token === "length") { const value = tokens[i] === "(" ? primary() : () => vars.line; return () => String(value()).length; }
       if (/^\w/.test(token)) {
-        if (tokens[i] === "++") { i += 1; return () => { const old = number(vars[token]); vars[token] = old + 1; return old; }; }
-        if (["=", "+=", "-="].includes(tokens[i])) { const op = tokens[i]; i += 1; const value = whole(); return () => { vars[token] = op === "=" ? value() : number(vars[token]) + (op === "+=" ? 1 : -1) * number(value()); return vars[token]; }; }
-        return () => (vars[token] === undefined ? "" : vars[token]);
+        // A variable, or one item of an array.
+        let at = null;
+        if (tokens[i] === "[") {
+          i += 1;
+          at = whole();
+          if (tokens[i] !== "]") throw new Fail("syntax error at source line 1", 2);
+          i += 1;
+        }
+        const array = () => (vars[token] instanceof Map ? vars[token] : (vars[token] = new Map()));
+        const get = () => { const value = at ? array().get(String(at())) : vars[token]; return value === undefined ? "" : value; };
+        const put = (value) => { if (at) array().set(String(at()), value); else vars[token] = value; return value; };
+        if (tokens[i] === "++") { i += 1; return () => { const old = number(get()); put(old + 1); return old; }; }
+        if (["=", "+=", "-="].includes(tokens[i])) { const op = tokens[i]; i += 1; const value = whole(); return () => put(op === "=" ? value() : number(get()) + (op === "+=" ? 1 : -1) * number(value())); }
+        return get;
       }
       throw new Fail("syntax error at source line 1", 2);
     };
@@ -1460,7 +1472,7 @@
       if (n === levels.length) return primary();
       let left = level(n + 1);
       for (;;) {
-        const joined = n === 4 && tokens[i] !== undefined && /^(?:["$(\w])/.test(tokens[i]);
+        const joined = n === 4 && tokens[i] !== undefined && tokens[i] !== "in" && /^(?:["$(\w])/.test(tokens[i]);
         if (joined) { left = apply("", left, level(n + 1)); continue; }
         if (n === 4 || !levels[n].includes(tokens[i])) return left;
         const op = tokens[i];
@@ -1469,31 +1481,60 @@
       }
     };
     const whole = () => level(0);
+    const skip = () => { while (/^[;\n]$/.test(tokens[i] || "")) i += 1; };
+    const need = (token) => { if (tokens[i] !== token) throw new Fail("syntax error at source line 1", 2); i += 1; };
+    // One step, or several in braces.
+    const step = () => {
+      skip();
+      const token = tokens[i];
+      if (token === undefined) throw new Fail("syntax error at source line 1", 2);
+      if (token === "{") {
+        i += 1;
+        const steps = [];
+        for (skip(); tokens[i] !== "}"; skip()) steps.push(step());
+        i += 1;
+        return () => steps.forEach((one) => one());
+      }
+      if (token === "if") {
+        i += 1;
+        need("(");
+        const test = whole();
+        need(")");
+        const then = step();
+        const here = i;
+        skip();
+        if (tokens[i] !== "else") { i = here; return () => { if (truth(test())) then(); }; }
+        i += 1;
+        const other = step();
+        return () => (truth(test()) ? then() : other());
+      }
+      if (token === "for") {
+        if (tokens[i + 1] !== "(" || tokens[i + 3] !== "in" || tokens[i + 5] !== ")") throw new Fail("the simulator only knows for (name in array)", 2);
+        const [name, from] = [tokens[i + 2], tokens[i + 4]];
+        i += 6;
+        const body = step();
+        return () => { for (const key of vars[from] instanceof Map ? [...vars[from].keys()] : []) { vars[name] = key; body(); } };
+      }
+      if (token === "print" || token === "printf") {
+        i += 1;
+        const list = [];
+        while (i < tokens.length && !/^[;}\n]$/.test(tokens[i])) { list.push(whole()); if (tokens[i] === ",") i += 1; }
+        return () => { const values = list.map((value) => value()); io.out(token === "printf" ? format(String(values[0]), values.slice(1)) : (values.length ? values.map(plainly).join(vars.OFS) : vars.line) + "\n"); };
+      }
+      return whole();
+    };
+    // Numbers are printed with up to six digits, unless they're whole.
+    const plainly = (value) => (typeof value === "number" && !Number.isInteger(value) ? String(Number(value.toPrecision(6))) : value);
     const rules = [];
     while (i < tokens.length) {
       if (/^[;\n]$/.test(tokens[i])) { i += 1; continue; }
       const rule = { when: null, test: null, steps: null };
       if (tokens[i] === "BEGIN" || tokens[i] === "END") { rule.when = tokens[i]; i += 1; }
       else if (tokens[i] !== "{") rule.test = whole();
-      if (tokens[i] === "{") {
-        i += 1;
-        rule.steps = [];
-        while (tokens[i] !== "}") {
-          if (i >= tokens.length) throw new Fail("syntax error at source line 1", 2);
-          if (/^[;\n]$/.test(tokens[i])) { i += 1; continue; }
-          if (tokens[i] === "print" || tokens[i] === "printf") {
-            const shape = tokens[i] === "printf";
-            i += 1;
-            const list = [];
-            while (i < tokens.length && !/^[;}\n]$/.test(tokens[i])) { list.push(whole()); if (tokens[i] === ",") i += 1; }
-            rule.steps.push(() => { const values = list.map((value) => value()); io.out(shape ? format(String(values[0]), values.slice(1)) : (values.length ? values.join(vars.OFS) : vars.line) + "\n"); });
-          } else rule.steps.push(whole());
-        }
-        i += 1;
-      }
+      if (tokens[i] === "{") rule.steps = [step()];
       rules.push(rule);
     }
-    const run = (rule) => (rule.steps ? rule.steps.forEach((step) => step()) : io.out(vars.line + "\n"));
+    const run = (rule) => (rule.steps ? rule.steps.forEach((one) => one()) : io.out(vars.line + "\n"));
     rules.filter((rule) => rule.when === "BEGIN").forEach(run);
     if (rules.some((rule) => rule.when !== "BEGIN")) {
       for (const line of lines(input(sh, "awk", files, io))) {
@@ -1667,11 +1708,104 @@
     if (!archive || archive.data === undefined) throw new Fail(args[0] + ": not in gzip format");
     io.out(archive.data);
   }, { pkg: "gzip" });
-  add("md5sum sha256sum", (sh, args, io) => each("sha256sum", args.filter((arg) => arg[0] !== "-"), io, (path) => {
-    let n = 5381n;
-    for (const c of sh.files.read(sh, path)) n = (n * 33n + BigInt(c.charCodeAt(0))) % (1n << 256n);
-    io.out((n * 0x9e3779b97f4a7c15f39cc0605cedc8341082276bf3a27251f86c6a11d0c18e95n % (1n << 256n)).toString(16).padStart(64, "0") + "  " + path + "\n");
-  }));
+  // The real MD5, SHA-1 and SHA-256 of a file, so that the same file gives the same answer as it does anywhere.
+  const ROUNDS = (() => {
+    const primes = [];
+    for (let n = 2; primes.length < 64; n += 1) if (primes.every((one) => n % one)) primes.push(n);
+    const part = (n) => Math.floor((n - Math.floor(n)) * 2 ** 32) | 0;
+    return { start: primes.slice(0, 8).map((one) => part(Math.sqrt(one))), sha: primes.map((one) => part(Math.cbrt(one))), md5: Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) | 0) };
+  })();
+  function digest(kind, node) {
+    // A file that isn't text keeps one character for each byte.
+    const bytes = node.bulk && node.bulk === node.data.length ? Uint8Array.from(node.data, (one) => one.charCodeAt(0)) : new TextEncoder().encode(node.data);
+    const blocks = new Uint8Array(((bytes.length + 8) >> 6) * 64 + 64);
+    blocks.set(bytes);
+    blocks[bytes.length] = 0x80;
+    const view = new DataView(blocks.buffer);
+    const small = kind === "md5";
+    view.setUint32(blocks.length - (small ? 8 : 4), bytes.length * 8, small);
+    view.setUint32(blocks.length - (small ? 4 : 8), Math.floor(bytes.length / 2 ** 29), small);
+    const left = (n, by) => (n << by) | (n >>> (32 - by));
+    const h = kind === "sha256" ? [...ROUNDS.start] : [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, ...(small ? [] : [0xc3d2e1f0])].map((one) => one | 0);
+    for (let at = 0; at < blocks.length; at += 64) {
+      const w = Array.from({ length: 16 }, (_, i) => view.getInt32(at + i * 4, small));
+      const v = [...h];
+      if (small) {
+        for (let i = 0; i < 64; i += 1) {
+          const [a, b, c, d] = v;
+          const round = i >> 4;
+          const mix = [(b & c) | (~b & d), (d & b) | (~d & c), b ^ c ^ d, c ^ (b | ~d)][round];
+          const turn = [[7, 12, 17, 22], [5, 9, 14, 20], [4, 11, 16, 23], [6, 10, 15, 21]][round][i % 4];
+          v.splice(0, 4, d, (b + left((a + mix + ROUNDS.md5[i] + w[[i, 5 * i + 1, 3 * i + 5, 7 * i][round] % 16]) | 0, turn)) | 0, b, c);
+        }
+      } else if (kind === "sha1") {
+        for (let i = 16; i < 80; i += 1) w.push(left(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1));
+        for (let i = 0; i < 80; i += 1) {
+          const [a, b, c, d, e] = v;
+          const round = Math.floor(i / 20);
+          const mix = [(b & c) | (~b & d), b ^ c ^ d, (b & c) | (b & d) | (c & d), b ^ c ^ d][round];
+          v.splice(0, 5, (left(a, 5) + mix + e + [0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xca62c1d6][round] + w[i]) | 0, a, left(b, 30), c, d);
+        }
+      } else {
+        const right = (n, by) => (n >>> by) | (n << (32 - by));
+        for (let i = 16; i < 64; i += 1) w.push((w[i - 16] + (right(w[i - 15], 7) ^ right(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (right(w[i - 2], 17) ^ right(w[i - 2], 19) ^ (w[i - 2] >>> 10))) | 0);
+        for (let i = 0; i < 64; i += 1) {
+          const [a, b, c, d, e, f, g, last] = v;
+          const one = (last + (right(e, 6) ^ right(e, 11) ^ right(e, 25)) + ((e & f) ^ (~e & g)) + ROUNDS.sha[i] + w[i]) | 0;
+          const other = ((right(a, 2) ^ right(a, 13) ^ right(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          v.splice(0, 8, (one + other) | 0, a, b, c, (d + one) | 0, e, f, g);
+        }
+      }
+      v.forEach((one, i) => (h[i] = (h[i] + one) | 0));
+    }
+    const out = new DataView(new ArrayBuffer(h.length * 4));
+    h.forEach((one, i) => out.setInt32(i * 4, one, small));
+    return Array.from(new Uint8Array(out.buffer), (one) => one.toString(16).padStart(2, "0")).join("");
+  }
+  RHEL.fileDigest = digest;
+
+  for (const kind of ["md5", "sha1", "sha256"]) {
+    const name = kind + "sum";
+    const named = { md5: "MD5", sha1: "SHA1", sha256: "SHA256" }[kind];
+    add(name, (sh, args, io) => {
+      const opts = options(args);
+      if (!opts.has("-c", "--check")) {
+        if (!opts.rest.length || opts.rest[0] === "-") {
+          io.out(digest(kind, { data: io.in || "" }) + "  -\n");
+          return 0;
+        }
+        return each(name, opts.rest, io, (path) => {
+          const node = sh.files.get(sh, path);
+          sh.files.read(sh, path);
+          const sum = digest(kind, node);
+          io.out(opts.has("--tag") ? named + " (" + path + ") = " + sum + "\n" : sum + "  " + path + "\n");
+        });
+      }
+      // Checks files against a list that was made earlier.
+      let [wrong, missing, lines_] = [0, 0, 0];
+      const quiet = opts.has("--quiet");
+      for (const line of lines(input(sh, name, opts.rest, io))) {
+        const match = /^([0-9a-f]+) [ *](.+)$/i.exec(line);
+        if (!match) continue;
+        lines_ += 1;
+        try {
+          sh.files.read(sh, match[2]);
+          const ok = digest(kind, sh.files.get(sh, match[2])) === match[1].toLowerCase();
+          if (!ok) wrong += 1;
+          if (!ok || !quiet) io.out(match[2] + ": " + (ok ? "OK" : "FAILED") + "\n");
+        } catch (error) {
+          if (!(error instanceof Fail)) throw error;
+          missing += 1;
+          io.err(name + ": " + match[2] + ": " + error.message + "\n");
+          io.out(match[2] + ": FAILED open or read\n");
+        }
+      }
+      if (!lines_) throw new Fail(opts.rest[0] + ": no properly formatted checksum lines found");
+      if (missing) io.err(name + ": WARNING: " + missing + " listed file" + (missing > 1 ? "s" : "") + " could not be read\n");
+      if (wrong) io.err(name + ": WARNING: " + wrong + " computed checksum" + (wrong > 1 ? "s" : "") + " did NOT match\n");
+      return wrong || missing ? 1 : 0;
+    });
+  }
 
   // ---------------------------------------------------------------- Editors and help
 
@@ -1727,4 +1861,34 @@
   ];
 
   Object.assign(RHEL, { options, each, lines, plural, input, date, table, human, extended, basic, pattern, format });
+
+  // The lines that changed, with three around them. Git and Ansible both show this.
+  function unified(a, b) {
+    const table = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i -= 1) for (let j = b.length - 1; j >= 0; j -= 1) table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+    const rows = [];
+    let [i, j] = [0, 0];
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && a[i] === b[j]) rows.push([" ", a[i++], j++][0] === " " ? [" ", a[i - 1], i, j] : null);
+      else if (i < a.length && (j >= b.length || table[i + 1][j] >= table[i][j + 1])) rows.push(["-", a[i++], i, j]);
+      else rows.push(["+", b[j++], i, j]);
+    }
+    const near = rows.map((row, at) => rows.slice(Math.max(0, at - 3), at + 4).some((one) => one[0] !== " "));
+    let out = "";
+    for (let at = 0; at < rows.length; at += 1) {
+      if (!near[at]) continue;
+      let end = at;
+      while (end < rows.length && near[end]) end += 1;
+      const part = rows.slice(at, end);
+      const olds = part.filter((row) => row[0] !== "+").length;
+      const news = part.filter((row) => row[0] !== "-").length;
+      const before = rows.slice(0, at);
+      const from = before.filter((row) => row[0] !== "+").length + (olds ? 1 : 0);
+      const to = before.filter((row) => row[0] !== "-").length + (news ? 1 : 0);
+      out += "@@ -" + from + (olds === 1 ? "" : "," + olds) + " +" + to + (news === 1 ? "" : "," + news) + " @@\n" + part.map((row) => row[0] + row[1] + "\n").join("");
+      at = end;
+    }
+    return out;
+  }
+  RHEL.unified = unified;
 })(typeof globalThis === "undefined" ? window : globalThis);

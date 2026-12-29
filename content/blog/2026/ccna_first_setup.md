@@ -42,7 +42,7 @@ The same commands work on both, with a few differences for switches.
 
 ## Know which mode you're in
 
-Every command belongs to a mode, and the prompt tells you which one you're in. Most "invalid input" errors are the right command in the wrong mode.
+Every command belongs to a mode, and the prompt tells you which one you're in. If you get an "invalid input" error, check that you're in the right mode.
 
 | Prompt | Mode | Get there with |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ line console 0
 
 ## Give it an address
 
-A router already has addresses on its interfaces. A Layer 2 switch doesn't need one to switch frames, but you need one to log in to it. It goes on a virtual interface:
+A router gets its addresses on its interfaces, as in [guide 2](@/blog/2026/ccna_subnetting.md). A Layer 2 switch doesn't need one to switch frames, but you need one to log in to it. It goes on a virtual interface:
 
 ```text
 vlan 99
@@ -127,6 +127,10 @@ line vty 0 15
 ```
 
 `transport input ssh` is what turns Telnet off. Telnet sends everything as plain text, including your password.
+
+From IOS XE 17.11.1a, `crypto key generate rsa` belongs at the `SW1#` prompt instead of in configuration mode. IOS XE 17.18 still takes it in configuration mode, but warns you that it's deprecated.
+
+2048 bits is the shortest key those releases accept for SSH by default. Cisco now recommends at least 3072, and IOS XE 17.18.2 logs a warning for anything shorter.
 
 Check it from the device, then from your laptop:
 
@@ -181,7 +185,7 @@ aaa authorization exec default group tacacs+ group radius local
 
 **Know what `local` at the end does.** It's used only when no server answers. If a server answers and says no, the login fails, even if the local username is correct.
 
-`aaa new-model` takes effect straight away and changes how every line logs in. Create the local user first, and don't close your session until you've logged in with a second one.
+`aaa new-model` takes effect straight away. Every line except the console starts asking for a local username, and the `default` login list then covers the console too. Create the local user first, and don't close your session until you've logged in with a second one.
 
 ## Save your work
 
@@ -195,7 +199,7 @@ If you forget this, a power cut undoes everything since the last save.
 
 ## Copy files securely
 
-TFTP and FTP send everything in the clear, so v2.0 of the exam asks for SCP and SFTP instead. Both run over SSH.
+TFTP and FTP send everything in the clear. SCP and SFTP run over SSH, and they're the two on the v2.0 list.
 
 To back up the configuration from the device to a server:
 
@@ -203,7 +207,7 @@ To back up the configuration from the device to a server:
 copy running-config scp://backup@192.168.30.10/r1-config.txt
 ```
 
-IOS XE can do the same with `sftp:` in place of `scp:`.
+IOS XE can do the same with `sftp:` in place of `scp:`, once `ip ssh source-interface` names the interface to use.
 
 To let your laptop copy files to and from the device instead, turn on its own SCP server. It needs AAA to be on, and a user with privilege level 15:
 
@@ -240,7 +244,7 @@ R1          Gig 0/1        142      R B         CISCO2911 Gig 0/0
 SW2         Fas 0/24       155      S I         WS-C2960  Fas 0/24
 ```
 
-Read a row as "my port `Gig 0/1` goes to R1's port `Gig 0/0`". **Local Intrfce** is this device, and **Port ID** is the other one. Mixing them up is a classic mistake.
+Read a row as "my port `Gig 0/1` goes to R1's port `Gig 0/0`". **Local Intrfce** is this device, and **Port ID** is the other one.
 
 For LLDP, the command is `show lldp neighbors`. The columns are nearly the same, and it finds other makers' devices too. To check a diagram, compare three things in each row: the device, your port and its port.
 
@@ -253,6 +257,7 @@ Add `detail` to see the neighbour's IP address and software version. For the sam
 | `% Invalid input detected at '^' marker` | Wrong mode, or a typo where the `^` points |
 | `% Incomplete command` | There's more to type. Add `?` to see what |
 | SSH connection refused | No key generated, or `transport input` doesn't include `ssh` |
+| `no matching key exchange method found` | The device's software is old, and your computer's SSH no longer trusts the methods it offers. Update the device if you can |
 | SSH times out | No route to the device. On a switch, check `ip default-gateway` |
 | The password is right but the login fails | `login` is set instead of `login local`, or the AAA server is refusing you |
 | Everything disappeared after a restart | It was never saved |
@@ -271,3 +276,9 @@ Set up a new switch until you can log in to it over the network.
 ## Next
 
 The switch now has a management VLAN. [Guide 5, VLANs and trunks](@/blog/2026/ccna_vlans.md), adds the rest.
+
+## Sources
+
+- Cisco: [using the command line](https://www.cisco.com/c/en/us/td/docs/ios/fundamentals/configuration/guide/TIPs_Conversion/cf_15_1s_book/cf_cli-basics.html), [SSH](https://www.cisco.com/c/en/us/support/docs/security-vpn/secure-shell-ssh/4145-ssh.html), [where the key command goes](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/security/a1/sec-a1-cr-book/sec-cr-c4.html), [the 2048-bit minimum](https://www.cisco.com/c/en/us/support/docs/field-notices/725/fn72511.html), [the 3072-bit warning](https://www.cisco.com/site/us/en/about/trust-center/resilient-infrastructure-ios-xe-security-warnings-reference.html), [the default login list](https://www.cisco.com/c/en/us/support/docs/security-vpn/terminal-access-controller-access-control-system-tacacs-/200606-aaa-authentication-login-default-local.html), [hardening a device](https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html), [SCP](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-usr-ssh-sec-copy-0.html), [SFTP](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/software/release/17-14/configuration_guide/sec/b_1714_sec_9400_cg/configuring_sftp.html), [CDP](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-17/configuration_guide/nmgmt/b_1717_nmgmt_9500_cg/configuring_the_cisco_discovery_protocol.html) and [LLDP](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-15/configuration_guide/int_hw/b_1715_int_and_hw_9500_cg/configuring_lldp__lldp_med__and_wired_location_service.html)
+- OpenSSH: [connecting to older devices](https://www.openssh.com/legacy.html)
+- Internet standards: [RFC 8907, TACACS+](https://www.rfc-editor.org/rfc/rfc8907.html), [RFC 2865, RADIUS](https://www.rfc-editor.org/rfc/rfc2865.html) and [RFC 2866, RADIUS accounting](https://www.rfc-editor.org/rfc/rfc2866.html)

@@ -79,7 +79,7 @@ There are three rules.
 2. **Lowest administrative distance.** This decides which source to believe when two of them offer the **same prefix and length**.
 3. **Lowest metric.** This decides between two routes from the same source. If they tie, the router uses both.
 
-Rules 2 and 3 decide which routes get into the table. Rule 1 decides which one a packet uses. Most mistakes come from applying them the wrong way round.
+Rules 2 and 3 decide which routes get into the table. Rule 1 decides which one a packet uses.
 
 | Source | Administrative distance |
 | --- | --- |
@@ -193,14 +193,14 @@ R1 is active, its priority is 110, and `local` means "this router". R3 is ready 
 
 | HSRP state | Means |
 | --- | --- |
-| Init | HSRP isn't running, often because the interface is down |
+| Init | HSRP isn't running, such as when the interface is down |
 | Learn | It doesn't know the virtual address yet |
 | Listen | It knows the address, but it's neither active nor standby |
 | Speak | It's taking part in the election |
 
 Learn and Speak should pass in seconds. With three routers, the third one stays in Listen.
 
-VRRP has only Init, Backup and Master. The columns differ a little between versions:
+VRRP has only Init, Backup and Master. The current standard calls the master the **active router**, but Cisco's output still says Master. The columns differ a little between versions:
 
 ```text
 R1# show vrrp brief
@@ -235,7 +235,7 @@ The rest of this series keeps R1 on `192.168.10.1` without HSRP.
 | A backup route is always in use | Its distance is lower than the main route's |
 | An IPv6 route is accepted but nothing is forwarded | `ipv6 unicast-routing` is missing |
 
-`show ip route` followed by an address is the most useful of these. It tells you exactly which route the router would use.
+`show ip route` followed by an address tells you exactly which route the router would use.
 
 ## Practice lab
 
@@ -250,3 +250,8 @@ Add a route in each direction, then a backup that only appears when the main lin
 ## Next
 
 Static routes are fine for a few networks. Beyond that, let the routers tell each other. That's [guide 8, OSPF in one area](@/blog/2026/ccna_ospf.md).
+
+## Sources
+
+- Cisco: [how a router chooses a route](https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html), [administrative distance](https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html), [next hops and floating routes](https://www.cisco.com/c/en/us/support/docs/dial-access/floating-static-route/118263-technote-nexthop-00.html), [IPv6 routes](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9300_cg/configuring_ipv6_unicast_routing.html), [HSRP](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fhp-hsrp-0.html) and [VRRP](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipapp_fhrp/configuration/xe-16-12/fhp-xe-16-12-book/fhp-vrrp.html)
+- Internet standards: [RFC 9568, VRRP](https://www.rfc-editor.org/rfc/rfc9568.html)

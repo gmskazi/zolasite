@@ -38,7 +38,7 @@ links = [
 ]
 +++
 
-Many network faults are a cable: the wrong kind, too long, bent, dirty or half plugged in. This guide covers what each cable can do and how a switch tells you that one is failing.
+A network fault can be as simple as a cable: the wrong kind, too long, bent, dirty or half plugged in. This guide covers what each cable can do and how a switch tells you that one is failing.
 
 It also covers the boxes on each end, and the few standard ways to arrange them.
 
@@ -58,7 +58,7 @@ It also covers the boxes on each end, and the few standard ways to arrange them.
 | Endpoint | A PC, phone, printer, camera or anything else people use |
 | Server | Offers something to other devices, such as files, web pages or addresses |
 
-A next-generation firewall usually has an IPS inside it. It also remembers each connection, so replies are let back in without a rule of their own.
+A next-generation firewall has an IPS inside it. It also remembers each connection, so replies are let back in without a rule of their own.
 
 ## Copper
 
@@ -66,8 +66,8 @@ Ethernet over copper uses four twisted pairs. Every category has the same limit 
 
 | Category | Fastest at 100 metres | Also |
 | --- | --- | --- |
-| Cat 5e | 1 Gbps | Often runs 2.5 Gbps with newer equipment |
-| Cat 6 | 1 Gbps | 10 Gbps up to about 55 metres |
+| Cat 5e | 2.5 Gbps | 5 Gbps up to about 70 metres. Older equipment stops at 1 Gbps |
+| Cat 6 | 5 Gbps | 10 Gbps up to about 55 metres |
 | Cat 6a | 10 Gbps | Thicker and harder to bend |
 
 10 and 100 Mbps use two of the four pairs. 1 Gbps and faster use all four. That's why a cable with one broken pair can still come up, but only at 100 Mbps.
@@ -108,7 +108,7 @@ The switch doesn't have a fiber socket built in. You plug in a small **transceiv
 | 10GBASE-SR | Multimode | 300 to 400 metres |
 | 10GBASE-LR | Single-mode | 10 km |
 
-The two ends have to match: the same kind of light, the same speed and the same fiber all the way. Each fiber carries light one way, so a link has two strands. If they're the wrong way round, each end is sending in to the other's sender, and the link stays down. Swap them at one end.
+The two ends have to match: the same kind of light, the same speed and the same fiber all the way. With these transceivers, each strand carries light one way, so a link needs two. If they're the wrong way round, each end is sending in to the other's sender, and the link stays down. Swap them at one end.
 
 ## Read the light levels
 
@@ -134,7 +134,7 @@ Te1/1/1      31.2        3.29      -2.3     -24.8
 | Tx very low or missing | This end's transceiver has failed, or the port is shut down |
 | Rx too high | Not enough distance for a long-range transceiver. It needs an attenuator |
 
-Clean the connectors first. It's the cheapest fix, and dirt is a very common cause. Never look in to a fiber or a port, because the light can be invisible and still hurt your eyes.
+Clean the connectors first. Cisco calls dirty connectors a common source of light loss. Never look in to a fiber or a port, because the light can be invisible and still hurt your eyes.
 
 ## Read the counters
 
@@ -185,11 +185,11 @@ It suits a campus with several buildings.
 
 ### Two-tier
 
-This combines the core and distribution layers in one pair of switches, so it's also called a **collapsed core**. The diagram at the top of this page is one. Most networks in a single building need no more.
+This combines the core and distribution layers in one pair of switches, so it's also called a **collapsed core**. The diagram at the top of this page is one. It can be enough for a single building.
 
 ### Spine-leaf
 
-This is for data centres, where most traffic goes from server to server.
+This is for data centres, where servers send traffic to each other as well as to users.
 
 - Every leaf switch connects to every spine switch.
 - Leaf switches don't connect to each other, and neither do spine switches.
@@ -225,3 +225,8 @@ There's no lab in this guide, because you can't unplug a cable in a web page.
 ## Next
 
 [Guide 12, Wi-Fi](@/blog/2026/ccna_wireless.md), covers the one kind of link with no cable at all.
+
+## Sources
+
+- Cisco: [copper speeds and distances](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst3650/hardware/installation/guide/Cat3650hig_book/HIGINSTL.html), [SFP modules](https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html), [SFP+ modules](https://www.cisco.com/c/en_in/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html), [Power over Ethernet](https://www.cisco.com/c/en/us/solutions/collateral/enterprise-networks/nb-06-upoe-plus-it-ot-wp-cte-en.html), [cleaning fiber](https://www.cisco.com/c/en/us/support/docs/optical/synchronous-digital-hierarchy-sdh/51834-cleanfiber2.html), [campus designs](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html) and [spine and leaf](https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743245.html)
+- Fiber Optic Association: [cable colours](https://www.thefoa.org/tech/ColCodes.htm)

@@ -7,7 +7,7 @@
 //   sitting.finish();                                  // { score, right, part, wrong, took, ... }
 //
 // A guide's test has no versions, and takes `count` of its own questions. The full exam draws from every
-// guide for one version of the CCNA, with each section given the share Cisco gives it.
+// guide for one version of the exam, with each section given the share Cisco gives it.
 //
 // An answer is a list. Multiple choice: the options chosen. Matching: a list of items for each target. A
 // lab: whether each task is done. The time and the shuffling can be passed in, so tests can fix both.
@@ -138,10 +138,11 @@
       return this.exam.at(this.order[this.number]);
     }
 
-    // In a guide's test, the one version that has this question, by name. "" if both do.
+    // In a guide's test, the one version of the CCNA that has this question, by name. "" if both do. The guides
+    // of the other exams only have one version, so they don't say.
     get only() {
-      if (this.version) return "";
       const place = this.order[this.number];
+      if (this.version || ["v20", "v11"].every((id) => this.exam.sectionOf(place, id) === undefined)) return "";
       return !this.exam.sectionOf(place, "v20") ? "v1.1" : !this.exam.sectionOf(place, "v11") ? "v2.0" : "";
     }
 

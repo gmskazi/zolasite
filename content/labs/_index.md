@@ -1,11 +1,11 @@
 +++
 title = "Practice labs"
-description = "Practice on simulated switches, routers and Linux servers in your browser. Nothing here is real Cisco or Red Hat equipment or software."
+description = "Practice on simulated switches, routers, Linux servers and APIs in your browser. Nothing here is real Cisco or Red Hat equipment or software."
 template = "labs.html"
 in_search_index = false
 
 [extra]
-search_title = "Free simulated labs for CCNA, RHCSA and RHCE"
+search_title = "Free simulated labs: CCNA, Python, RHCSA and RHCE"
 
 # One group of labs on the page for each series of study guides. `labs` has the labs, and `exam` is its practice exam.
 [[extra.tracks]]
@@ -15,6 +15,22 @@ labs = "data/labs.toml"
 exam = "blog/2026/ccna_practice_exam.md"
 exam_title = "Full CCNA practice exam"
 exam_note = "Questions and labs, against the clock"
+
+[[extra.tracks]]
+series = "CCNA Automation"
+title = "CCNA Automation, with simulated APIs and real Python"
+labs = "data/ccnaauto.toml"
+exam = "blog/2026/ccna_automation_practice_exam.md"
+exam_title = "CCNA Automation practice exam"
+exam_note = "Questions from every guide, against the clock"
+
+[[extra.tracks]]
+series = "CCNA Cybersecurity"
+title = "CCNA Cybersecurity, with made-up logs and traffic"
+labs = "data/ccnacbr.toml"
+exam = "blog/2026/ccna_cybersecurity_practice_exam.md"
+exam_title = "CCNA Cybersecurity practice exam"
+exam_note = "Questions from every guide, against the clock"
 
 [[extra.tracks]]
 series = "RHCSA"

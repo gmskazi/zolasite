@@ -137,7 +137,7 @@ List what you need in `roles/requirements.yml`:
 ansible-galaxy role install -r roles/requirements.yml -p roles
 ```
 
-`src` can be a name on Ansible Galaxy, a web address of an archive, or a Git repository. Always give a `name` with a web address, or the role is called after the file. `-p` says where to put it. Without that, it goes in the first directory in `roles_path`.
+`src` can be a name on Ansible Galaxy, a web address of an archive, or a Git repository. Always give a `name` with a web address, or the role is called after the file. `-p` says where to put it. Without that, it goes in the first directory in `roles_path` that you can write to.
 
 Add `--force` to install it again over the top.
 

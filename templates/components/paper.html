@@ -17,6 +17,6 @@
       {%- endfor %}
     </ol>
   </noscript>
-  <script type="application/json">{ "lab": {{ paper | json_encode | replace(from="</", to="<\/") | safe }}, "setups": {{ data.setups | json_encode | replace(from="</", to="<\/") | safe }}, "title": {{ (track | upper ~ " " ~ (paper.title | lower)) | json_encode | safe }}, "note": {{ data.note | json_encode | safe }} }</script>
+  <script type="application/json">{ "lab": {{ paper | json_encode | replace(from="</", to="<\\/") | safe }}, "setups": {{ data.setups | json_encode | replace(from="</", to="<\\/") | safe }}, "title": {{ (track | upper ~ " " ~ (paper.title | lower)) | json_encode | safe }}, "note": {{ data.note | json_encode | safe }} }</script>
 </div>
 {%- endcomponent paper %}

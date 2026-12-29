@@ -17,7 +17,7 @@ series = 'RHCE'
 area = 'Templates and secrets'
 +++
 
-Two servers rarely need exactly the same file. A template is a file with gaps in it, and Ansible fills them in for each server as it goes.
+Two servers can need slightly different versions of the same file. A template is a file with gaps in it, and Ansible fills them in for each server as it goes.
 
 **Exam objectives:** Create and use templates to create customised configuration files. Deploy files to managed nodes. Work with file content.
 

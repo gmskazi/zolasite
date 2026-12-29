@@ -62,7 +62,7 @@
     {% endif %}
   </article>
 
-  {# The next two older guides, wrapping round to the newest ones at the end. #}
+  {# The next two older guides, wrapping round to the newest ones at the end. A study guide stays in its own series. #}
   {% set blog_section = get_section(path="blog/_index.md") %}
   {% set current_permalink = page.permalink %}
   {% set older = [] %}
@@ -71,6 +71,8 @@
   {% for post in blog_section.pages %}
     {% if post.permalink == current_permalink %}
       {% set_global passed = true %}
+    {% elif page.extra.series and page.extra.series != post.extra.series | default(value="") %}
+      {% continue %}
     {% elif passed %}
       {% set_global older = [...older, post] %}
     {% else %}
@@ -117,13 +119,28 @@
 {% endblock bar %}
 
 {% block scripts %}
-  {# A test has labs in it, so it needs the terminal too. Only the Red Hat lessons need the Linux simulator, and
-     only the RHCE ones need Ansible and Git. The order matters. #}
+  {# A test in the CCNA guides has labs in it, so it needs the terminal too. Every other series uses the Linux
+     simulator, and a lab says which parts it needs besides. The order matters. #}
   {% set scripts = [] %}
-  {% if page.extra.series is defined and page.extra.series is starting_with(pat="RHC") %}
+  {% if page.extra.series is defined and page.extra.series != "CCNA" %}
     {% set_global scripts = ["js/rhel-files.js", "js/rhel-shell.js", "js/rhel-text.js", "js/rhel-selinux.js", "js/rhel-machine.js", "js/rhel-users.js", "js/rhel-software.js", "js/rhel-storage.js", "js/rhel-network.js", "js/rhel-services.js"] %}
-    {% if page.extra.series == "RHCE" %}
-      {% set_global scripts = [...scripts, "js/rhel-yaml.js", "js/rhel-modules.js", "js/rhel-ansible.js", "js/rhel-roles.js", "js/rhel-git.js"] %}
+    {% if page.extra.series == "RHCE" or page.content is containing(pat=" data-needs-ansible") %}
+      {% set_global scripts = [...scripts, "js/rhel-yaml.js", "js/rhel-modules.js", "js/rhel-ansible.js", "js/rhel-roles.js"] %}
+    {% endif %}
+    {% if page.extra.series == "RHCE" or page.content is containing(pat=" data-needs-git") %}
+      {% set_global scripts = [...scripts, "js/rhel-git.js"] %}
+    {% endif %}
+    {% if page.content is containing(pat=" data-needs-web") %}
+      {% set_global scripts = [...scripts, "js/dev-web.js", "js/dev-restconf.js"] %}
+    {% endif %}
+    {% if page.content is containing(pat=" data-needs-docker") %}
+      {% set_global scripts = [...scripts, "js/dev-docker.js"] %}
+    {% endif %}
+    {% if page.content is containing(pat=" data-needs-python") %}
+      {% set_global scripts = [...scripts, "js/dev-python.js"] %}
+    {% endif %}
+    {% if page.content is containing(pat=" data-needs-packets") %}
+      {% set_global scripts = [...scripts, "js/soc-captures.js", "js/soc-packets.js"] %}
     {% endif %}
     {% set_global scripts = [...scripts, "js/rhel-session.js", "js/lab.js"] %}
   {% elif page.content is containing(pat='class="lab"') or page.content is containing(pat='class="exam"') %}
@@ -138,7 +155,6 @@
   {% if page.content is containing(pat='class="exam paper"') %}
     {% set_global scripts = [...scripts, "js/paper-sitting.js", "js/paper.js"] %}
   {% endif %}
-
   {% if page.content is containing(pat='class="board"') %}
     {% set_global scripts = [...scripts, "js/practice.js", "js/board.js"] %}
   {% endif %}

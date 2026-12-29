@@ -17,6 +17,15 @@
         ],
         "createdAt": "2026-12-28T11:51:03.278Z",
         "reason": "Claude: 'Next-generation firewall' is the device's name in Cisco's CCNA v1.1 exam topics (1.1.c), used twice in this guide. The user has not commented on it."
+      },
+      {
+        "rule": "marketing-buzzword",
+        "value": "*",
+        "files": [
+          "public/blog/2026/ccna-cybersecurity-monitoring-data/index.html"
+        ],
+        "createdAt": "2026-12-29T07:51:11.546Z",
+        "reason": "Claude: 'next-generation firewall' is the kind of device, named in Cisco's CCNACBR v1.2 exam topics (2.2.c, 'Next-gen firewall'). The user has not commented on it."
       }
     ]
   }

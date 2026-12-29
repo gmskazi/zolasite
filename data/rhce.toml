@@ -10,6 +10,12 @@
 
 seconds = 75
 exam_page = "@/blog/2026/rhce_practice_exam.md"
+
+# What the guides say under a lab, and around a test.
+lab_note = "These servers are simulated in your browser. They don't run Red Hat Enterprise Linux or the real Ansible."
+quiz_note = "The real exam has no questions like these, only real tasks on a live system. They check that you know why the commands work."
+exam_link = "For tasks against the clock, take a"
+exam_name = "RHCE practice exam"
 note = "Red Hat marks the real exam by running your playbooks on freshly installed systems. This does the same with simulated ones. Every task counts the same here, which may not be true of the real one."
 
 [setups]
@@ -2114,7 +2120,7 @@ wrong = ["`pull: policy: always`", "`mode: stdout`", "`playbook-artifact: enable
 why = "`missing` only downloads an image that isn't here. `never` would work too. The default, `tag`, always downloads one tagged `latest`."
 
 [[exams.questions]]
-q = "Your playbook needs a vault password, and you want `ansible-navigator` to ask for it. What do you add?"
+q = "Your playbook needs a vault password, and `ansible-navigator` has its default settings. What do you add so that it asks for the password?"
 right = ["`--ep --ask-vault-pass`"]
 wrong = ["`--pp always --ask-vault-pass`", "`-m interactive --ask-vault-pass`", "`--ee false --ask-vault-pass`"]
 why = "`--ep` is short for `--enable-prompts`. It prints plain text and saves no artifact, because prompts don't work in the full-screen view or while one is saved."
@@ -2143,7 +2149,7 @@ why = "A server's own variables beat its group's."
 q = "Which way of setting a variable beats all the others?"
 right = ["`-e` on the command line"]
 wrong = ["`vars` in the play", "`host_vars`", "A role's `vars/main.yml`"]
-why = "Extra variables always win. That's handy for a test, but the marker won't be typing your `-e`."
+why = "Extra variables always win. That's handy for a test, but the value isn't saved in your project."
 
 [[exams.questions]]
 q = "What's wrong with `name: {{ web_package }}`?"
@@ -2152,7 +2158,7 @@ wrong = ["Variables can't be used in `name`", "It should be `{% web_package %}`"
 why = "YAML thinks that a value starting with `{` is a dictionary. Write `name: \"{{ web_package }}\"`."
 
 [[exams.questions]]
-q = "Which fact would you use to run a task only on RHEL 10?"
+q = "Every server runs RHEL. Which fact would you use to run a task only on version 10?"
 right = ["`ansible_facts['distribution_major_version']`"]
 wrong = ["`ansible_facts['kernel_version']`", "`ansible_facts['os_family']`", "`ansible_facts['python_version']`"]
 why = "It's `10` on RHEL 10. `os_family` is `RedHat` on every version, and on CentOS and Fedora too."
@@ -2328,7 +2334,7 @@ why = "The filter picks a new salt each time, so the hash is always different. `
 [[exams.questions]]
 q = "What does `no_log: true` do?"
 right = ["Hides what the task was given and what it sent back"]
-wrong = ["Encrypts the task's variables", "Stops the managed node from logging what it does", "Deletes the playbook's log afterwards"]
+wrong = ["Encrypts the task's variables", "Stops the task from counting as a change", "Deletes the playbook's log afterwards"]
 why = "Vault protects the file, but a decrypted value can still show up in the output, such as with `-v`."
 
 [[exams.questions]]
@@ -2351,7 +2357,7 @@ targets = [
   { name = "encrypt", items = ["Protect a file that already exists"] },
   { name = "encrypt_string", items = ["Protect one value in a readable file"] },
 ]
-why = "`decrypt` turns the file back into plain text for good, so you rarely want it."
+why = "`decrypt` turns the file back into plain text for good. To read or change a secret, use `view` or `edit`."
 
 [[exams]]
 id = "rhce-roles"

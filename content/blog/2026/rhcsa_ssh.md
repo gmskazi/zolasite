@@ -56,7 +56,7 @@ If the server still asks for a password, look at the permissions on it:
 
 | What | Mode |
 | --- | --- |
-| The home directory | Not writable by others |
+| The home directory | Not writable by the group or anyone else |
 | `~/.ssh` | `700` |
 | `~/.ssh/authorized_keys` | `600` |
 

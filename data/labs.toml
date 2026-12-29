@@ -298,7 +298,7 @@ interface range g0/1 - 2
 [[labs]]
 id = "packets"
 title = "Follow the packet, then break the way back"
-intro = "Everything here is already set up and working. Watch what each device does with one ping, then cause the most common fault yourself."
+intro = "Everything here is already set up and working. Watch what each device does with one ping, then cause a fault yourself."
 consoles = ["PC1", "SW1", "R1", "R2"]
 devices = { PC1 = "host", SW1 = "switch", R1 = "router", R2 = "router", SRV1 = "host" }
 cables = ["PC1 - SW1 f0/1", "SW1 g0/1 - R1 g0/0", "R1 g0/1 - R2 g0/1", "R2 g0/0 - SRV1"]
@@ -1066,7 +1066,7 @@ after = true
 on = "PC1"
 text = "Check that names work: look up srv1.lab.local."
 answer = "nslookup srv1.lab.local"
-ran = 'PC1 | nslookup srv1 | Address: 192\.168\.30\.10'
+ran = 'PC1 | nslookup srv1 | Name: +srv1\.lab\.local'
 
 [[labs.tasks]]
 on = "R2"

@@ -1,5 +1,5 @@
-// The practice terminal in the CCNA and Red Hat guides. lab-session.js runs the Cisco labs and rhel-session.js
-// the Linux ones, and both are used the same way. This draws the consoles and the task list. exam.js and
+// The practice terminal in the study guides. lab-session.js runs the Cisco labs and rhel-session.js the Linux
+// ones, and both are used the same way. This draws the consoles and the task list. exam.js and
 // paper.js use the same terminal. Nothing typed in a lab is saved or sent anywhere.
 //
 // On phones a lab fills the screen, one task at a time, and commands are built by tapping: the words that can
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  // Which kind of lab this is. A Red Hat lab has `setups`, and a Cisco one has `setup`.
+  // Which kind of lab this is. A Linux lab has `setups`, and a Cisco one has `setup`.
   const session = (data, options) => new (data.setups ? window.RHEL : window.IOS).Session(data, options);
   const phone = window.phone.query;
 
@@ -111,7 +111,8 @@
     editor.append(editing, page, editorKeys);
     editor.hidden = true;
 
-    area.replaceChildren(tabs, ...(options.now ? [options.now] : []), screens, form, editor, next, taps, keys, about);
+    const python = (lab.needs || []).includes("python") ? pythonStep(function () { ready(); suggest(); }) : null;
+    area.replaceChildren(tabs, ...(options.now ? [options.now] : []), ...(python ? [python] : []), screens, form, editor, next, taps, keys, about);
 
     // ---- The consoles, and switching between them
 
@@ -404,6 +405,34 @@
     return { open, restart, ready };
   }
 
+  // Python is several megabytes, so it's only fetched when it's asked for. Labs on the same page share it.
+  const steps = [];
+  function pythonStep(loaded) {
+    const { python } = window.RHEL;
+    const step = make("div", "lab-load");
+    const node = make("button", "btn btn--main", "Load Python");
+    const about = make("p", "", "This lab runs real Python on your device. It’s about " + python.size + " to download.");
+    node.type = "button";
+    about.setAttribute("role", "status");
+    step.append(node, about);
+    steps.push({ step, node, about, loaded });
+    node.addEventListener("click", function () {
+      const say = (text, busy) => steps.forEach(function (one) {
+        one.about.textContent = text;
+        one.node.disabled = busy;
+      });
+      say("Loading Python. You can use the rest of the terminal while you wait.", true);
+      python.load().then(function () {
+        steps.forEach((one) => { one.step.hidden = true; });
+        loaded();
+      }, function (error) {
+        console.error(error);
+        say("Python didn’t load. Check your connection, then try again.", false);
+      });
+    });
+    return step;
+  }
+
   // Adds text to a node, with `this` in the data drawn as code.
   function rich(node, text) {
     text.split("`").forEach(function (part, index) {
@@ -441,6 +470,7 @@
     const progress = root.querySelector("[data-lab-progress]");
     const items = [...root.querySelectorAll(".lab-tasks > li")];
     const now = make("p", "lab-now");
+    const gear = new Set(tasks.map((task) => task.on)).size > 1 ? ways.gear : ways.one;
 
     // On phones the guide has a button to open the lab, and the tasks come one at a time.
     const launch = make("div", "lab-launch");
@@ -468,7 +498,7 @@
       now.textContent = next < 0 ? "All done." : "Task " + (next + 1) + ", on " + tasks[next].on + ": " + plain(tasks[next].text);
       start.textContent = count && next >= 0 ? "Carry on with the lab" : "Open the lab";
       again.hidden = session.untouched;
-      note.textContent = count ? (next < 0 ? "All " + count : count + " of " + done.length) + " done" : done.length + " tasks on " + ways.gear;
+      note.textContent = count ? (next < 0 ? "All " + count : count + " of " + done.length) + " done" : done.length + " tasks on " + gear;
       full.show();
     }
 

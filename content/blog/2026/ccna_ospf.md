@@ -101,7 +101,7 @@ The router ID looks like an IP address, but it's just a name. It has to be uniqu
 2. The highest address on a loopback interface.
 3. The highest address on any other interface that's up.
 
-Always set it. If you change it later, the old one stays in use until you run `clear ip ospf process`, which drops every neighbour for a moment.
+Always set it. If you change it later, older software keeps the old one until you run `clear ip ospf process`. From IOS XE 17.13.1a, the new one is used straight away. Either way, every neighbour drops for a moment.
 
 ## Check it
 
@@ -124,11 +124,13 @@ Neighbor ID  Pri  State     Dead Time  Address    Interface
 
 ## What the neighbours have to agree on
 
-This is the most useful list in the guide. If two routers won't become neighbours, go through it.
+If two routers won't become neighbours, go through this list.
 
 | Setting | Has to match? |
 | --- | --- |
 | Area number | Yes |
+| Area type, such as stub | Yes |
+| Authentication, if it's used | Yes |
 | Network and mask | Yes, except the mask on point-to-point links |
 | Hello and dead timers | Yes. 10 and 40 seconds by default on Ethernet |
 | Router ID | Has to be **different** |
@@ -261,3 +263,8 @@ Bring up a neighbour, find the route it sent, then change the link type.
 ## Next
 
 The network now routes itself. [Guide 9, DHCP, DNS and NAT](@/blog/2026/ccna_dhcp_dns_nat.md), makes it useful to the people on it.
+
+## Sources
+
+- Cisco: [OSPF on IOS XE](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-cfg-0.html), [the OSPF commands](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html), [neighbour states](https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13685-13.html), [neighbour problems](https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13699-29.html), [missing routes](https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html) and [OSPFv3](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-ospfv3-xe.html)
+- Internet standards: [RFC 2328, OSPF](https://www.rfc-editor.org/rfc/rfc2328.html) and [RFC 5340, OSPF for IPv6](https://www.rfc-editor.org/rfc/rfc5340.html)

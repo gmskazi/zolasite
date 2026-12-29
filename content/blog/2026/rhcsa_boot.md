@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Running systems'
 +++
 
-If you can't log in, you can't do anything else, so practice this one until you don't need the notes. It's about six commands, and leaving one out can lock you out again.
+If you can't log in, you can't do anything else, so practice this one until you don't need the notes. It's only a few commands, and leaving one out can lock you out again.
 
 **Exam objectives:** Interrupt the boot process to gain access to a system, boot into different targets manually, and modify the system bootloader.
 
@@ -131,4 +131,7 @@ That file does nothing by itself. `grub2-mkconfig` reads it and writes the one G
 
 - Red Hat: [changing kernel options for one boot](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-changing_kernel_command_line_parameters_temporarily_at_boot_time) and [for every boot entry](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-changing_kernel_command_line_parameters_for_all_boot_entries)
 - Red Hat: [booting to rescue mode](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/administer-booting_to_rescue_mode)
+- Red Hat: [resetting a forgotten root password with `rd.break`](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-users-and-groups_configuring-basic-system-settings#resetting-the-forgotten-root-password-on-boot_changing-and-resetting-the-root-password-from-the-command-line), from the RHEL 9 documentation
+- Linux kernel: [the `init=` option](https://docs.kernel.org/admin-guide/kernel-parameters.html)
+- Both ways to reset the password were tried on CentOS Stream 10, the system RHEL 10 is built from.
 - On the server: `man bootup`, `man dracut.cmdline`, `man grubby`

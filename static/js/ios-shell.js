@@ -521,8 +521,19 @@
 
   add("exec", "", "enable", (sh) => {
     if (!sh.dev.secrets.enable) { sh.mode = "priv"; return ""; }
-    sh.ask = { text: "Password: ", secret: true, then: (typed) => { if (typed === sh.dev.secrets.enable) { sh.mode = "priv"; return ""; } return "% Access denied"; } };
-    return "";
+    // IOS asks three times before it gives up.
+    const attempt = (left) => {
+      sh.ask = {
+        text: "Password: ",
+        secret: true,
+        then: (typed) => {
+          if (typed === sh.dev.secrets.enable) { sh.mode = "priv"; return ""; }
+          return left > 1 ? attempt(left - 1) : sh.dev.lines("").some((line) => line.startsWith("enable secret")) ? "% Bad secrets" : "% Bad passwords";
+        },
+      };
+      return "";
+    };
+    return attempt(3);
   });
   add("priv", "", "enable", () => "");
   add("priv", "", "disable", (sh) => { sh.mode = "exec"; });
@@ -547,7 +558,7 @@
   add("config", "", "ip name-server <ip>", "+");
   const tooShort = (sh, word) => {
     const least = +(sh.dev.get("", "security passwords min-length") || 0);
-    return word.length < least ? "% Password too short - must be at least " + least + " characters. Password configuration failed" : "";
+    return least && (word.length < least || word.length > 25) ? "% Invalid Password length - must contain " + least + " to 25 characters. Password configuration failed" : "";
   };
   add("config", "", "enable secret <line>", (sh, [word], t, negate) => {
     if (!negate && tooShort(sh, word)) return tooShort(sh, word);
@@ -576,18 +587,20 @@
   });
   add("config", "", "service password-encryption");
   add("config", "", "banner motd <line>");
-  add("config", "", "crypto key generate rsa [general-keys] [modulus <num:360-4096>]", (sh, [bits]) => {
+  // From IOS XE 17.11.1a this belongs in exec mode. Configuration mode still takes it, with a warning.
+  const makeKeys = (sh, bits) => {
     const { dev } = sh;
     if (dev.host === "Router" || dev.host === "Switch") return "% Please define a hostname other than " + dev.host + ".";
     if (!dev.get("", "ip domain name")) return "% Please define a domain-name first.";
     const make = (size) => {
       dev.keyBits = +size;
-      return "The name for the keys will be: " + dev.host + "." + dev.get("", "ip domain name") + "\n% Generating " + size + " bit RSA keys, keys will be non-exportable...\n[OK] (elapsed time was 1 seconds)\n%SSH-5-ENABLED: SSH " + (dev.keyBits >= 768 ? "2.0" : "1.5") + " has been enabled";
+      return "The name for the keys will be: " + dev.host + "." + dev.get("", "ip domain name") + "\n\n% The key modulus size is " + size + " bits\n% Generating " + size + " bit RSA keys, keys will be non-exportable...\n[OK] (elapsed time was 1 seconds)\n\n%SSH-5-ENABLED: SSH " + (dev.keyBits >= 768 ? "2.0" : "1.5") + " has been enabled";
     };
     if (bits) return make(bits);
     sh.ask = { text: "How many bits in the modulus [512]: ", then: (typed) => make(/^\d+$/.test(typed.trim()) ? typed.trim() : 512) };
     return "";
-  });
+  };
+  for (const mode of ["config", "priv"]) add(mode, "", "crypto key generate rsa [general-keys] [modulus <num:360-4096>]", (sh, [bits]) => makeKeys(sh, bits));
   add("config", "", "ip ssh version <num:1-2>");
   add("config", "", "aaa new-model");
   add("config", "", "aaa authentication login default <line>");
@@ -645,7 +658,8 @@
 
   // ---- Settings from the security and file copy guides
 
-  add("config", "", "security passwords min-length <num:0-16>");
+  // Cisco says Catalyst switches don't have this one.
+  add("config", "r", "security passwords min-length <num:0-16>");
   add("config", "", "login block-for <num:1-65535> attempts <num:1-65535> within <num:1-65535>", "login block-for");
   add("config", "", "ip http server");
   add("config", "", "ip http secure-server");
@@ -989,7 +1003,7 @@
   add("if", "s", "switchport port-security mac-address <mac>", "+");
   add("if", "s", "spanning-tree portfast [edge]", (sh, v, text, negate) => {
     for (const own of sh.sections) { if (negate) sh.dev.drop(own, "spanning-tree portfast"); else sh.dev.put(own, text, "spanning-tree portfast"); }
-    return negate ? "" : "%Warning: portfast should only be enabled on ports connected to a single\n host. Connecting hubs, concentrators, switches, bridges, etc... to this\n interface when portfast is enabled, can cause temporary bridging loops.\n Use with CAUTION";
+    return negate ? "" : "%Warning: portfast should only be enabled on ports connected to a single\n host. Connecting hubs, concentrators, switches, bridges, etc... to this\n interface when portfast is enabled, can cause temporary bridging loops.\n Use with CAUTION\n\n" + (sh.sections.length > 1 ? "%Portfast will be configured in " + sh.sections.length + " interfaces due to the range command\n but will only have effect when the interfaces are in a non-trunking mode." : "%Portfast has been configured on " + sh.sections[0].slice(10) + " but will only\n have effect when the interface is in a non-trunking mode.");
   });
   add("if", "s", "spanning-tree bpduguard (enable|disable)", "spanning-tree bpduguard");
   add("if", "s", "spanning-tree guard (root|loop|none)", "spanning-tree guard");
@@ -1074,10 +1088,10 @@
     const send = (ip, name) => {
       const met = sh.net.reach(dev, parse4(ip), how === "tftp" ? "udp" : "tcp", { tftp: 69, ftp: 21, scp: 22 }[how]);
       if (!met.ok || met.dev.kind !== "host") return fail(ip, name, "Timed out");
-      if (how === "ftp" && !(dev.get("", "ip ftp username") && dev.get("", "ip ftp password"))) return fail(ip, name, "Incorrect Login/Password");
+      if (how === "ftp" && !(dev.get("", "ip ftp username") && dev.get("", "ip ftp password"))) return "Writing " + name + "\n" + fail(ip, name, "Incorrect Login/Password");
       const text = running(dev);
       sh.net.copied.set(ip + "/" + name, text);
-      const out = "!!\n" + text.length + " bytes copied in 0.412 secs (" + Math.round(text.length / 0.412) + " bytes/sec)";
+      const out = (how === "ftp" ? "Writing " + name + " !" : "!!") + "\n" + text.length + " bytes copied in 0.412 secs (" + Math.round(text.length / 0.412) + " bytes/sec)";
       sh.net.events.push({ on: dev.name, command: "copy running-config " + how + ": " + ip + " " + name, out });
       return out;
     };
@@ -1413,7 +1427,7 @@
   show("s", "etherchannel summary", (sh) => {
     const groups = [...new Set(sh.dev.ports.map((port) => sh.net.member(sh.dev, port)).filter(Boolean).map((one) => one.group))];
     return ["Flags:  D - down        P - bundled in port-channel", "        I - stand-alone s - suspended", "        R - Layer3      S - Layer2", "        U - in use      w - waiting to be aggregated", "",
-      "Number of channel-groups in use: " + groups.length, "", cols(["Group", "Port-channel", "Protocol", "Ports"], [7, 14, 12]), "------+-------------+-----------+-----------------------------------------------",
+      "Number of channel-groups in use: " + groups.length, "Number of aggregators:           " + groups.length, "", cols(["Group", "Port-channel", "Protocol", "Ports"], [7, 14, 12]), "------+-------------+-----------+-----------------------------------------------",
       ...groups.map((group) => {
         const ports = sh.net.members(sh.dev, group);
         const flags = ports.map((port) => sh.net.flag(sh.dev, port));
@@ -1460,8 +1474,13 @@
 
   const secured = (sh) => sh.dev.ports.filter((port) => sh.dev.has("interface " + port, "switchport port-security"));
   function learnedOn(sh, port) { return [...sh.dev.macTable].filter(([, where]) => where === port).map(([key]) => key.split(" ")).filter(([vlan]) => +vlan === sh.net.accessVlan(sh.dev, port)); }
-  show("s", "port-security", (sh) => [cols(["Secure Port", "MaxSecureAddr", "CurrentAddr", "SecurityViolation", "Security Action"], [13, 15, 13, 19]), "---------------------------------------------------------------------------",
-    ...secured(sh).map((port) => cols([short(port), sh.dev.get("interface " + port, "switchport port-security maximum") || 1, learnedOn(sh, port).length, 0, cap(sh.dev.get("interface " + port, "switchport port-security violation") || "shutdown")], [13, 15, 13, 19]))].join("\n"));
+  show("s", "port-security", (sh) => {
+    const line = "-".repeat(75);
+    const rows = secured(sh).map((port) => ({ port, max: sh.dev.get("interface " + port, "switchport port-security maximum") || 1, now: learnedOn(sh, port).length, action: cap(sh.dev.get("interface " + port, "switchport port-security violation") || "shutdown") }));
+    return ["Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action", "                (Count)       (Count)          (Count)", line,
+      ...rows.map((row) => short(row.port).padStart(11) + String(row.max).padStart(15) + String(row.now).padStart(13) + "0".padStart(19) + row.action.padStart(17)), line,
+      "Total Addresses in System (excluding one mac per port)     : " + rows.reduce((sum, row) => sum + Math.max(0, row.now - 1), 0), "Max Addresses limit in System (excluding one mac per port) : 4096"].join("\n");
+  });
   const cap = (text) => text[0].toUpperCase() + text.slice(1);
   show("s", "port-security interface <if>", (sh, [name]) => {
     const key = "interface " + name;
@@ -1470,7 +1489,8 @@
     const sticky = sh.dev.has(key, "switchport port-security mac-address sticky");
     const row = (label, value) => pad(label, 27) + ": " + value;
     return [row("Port Security", on ? "Enabled" : "Disabled"), row("Port Status", on && sh.net.portUp(sh.dev, name) ? "Secure-up" : "Secure-down"), row("Violation Mode", cap(sh.dev.get(key, "switchport port-security violation") || "shutdown")),
-      row("Maximum MAC Addresses", sh.dev.get(key, "switchport port-security maximum") || 1), row("Total MAC Addresses", on ? learned.length : 0), row("Sticky MAC Addresses", on && sticky ? learned.length : 0),
+      row("Aging Time", "0 mins"), row("Aging Type", "Absolute"), row("SecureStatic Address Aging", "Disabled"),
+      row("Maximum MAC Addresses", sh.dev.get(key, "switchport port-security maximum") || 1), row("Total MAC Addresses", on ? learned.length : 0), row("Configured MAC Addresses", sh.dev.all(key, "switchport port-security mac-address").filter((text) => text !== "sticky").length), row("Sticky MAC Addresses", on && sticky ? learned.length : 0),
       row("Last Source Address:Vlan", learned.length ? learned[0][1] + ":" + learned[0][0] : "0000.0000.0000:0"), row("Security Violation Count", 0)].join("\n");
   });
   show("s", "ip dhcp snooping", (sh) => {
@@ -1598,8 +1618,12 @@
 
   // ---------------------------------------------------------------- PCs
 
-  const dotted = (label) => "   " + (label + (label.length % 2 ? " " : "")).padEnd(36, " .") + " : ";
+  // Windows puts its dots in fixed columns, so a long label covers some of them.
+  const dotted = (label) => "   " + label + ". ".repeat(17).slice(label.length, 33) + " : ";
+  const UNPLUGGED = ["Ethernet adapter Ethernet0:", "", dotted("Media State") + "Media disconnected"].join("\n");
+  const plugged = (sh) => sh.net.interfaces(sh.dev)[0].up;
   add("host", "h", "ipconfig [/all]", (sh, v, text) => {
+    if (!plugged(sh)) return UNPLUGGED;
     const { eth } = sh.dev;
     const item = sh.net.slaac(sh.dev, sh.net.interfaces(sh.dev)[0]);
     return ["Ethernet adapter Ethernet0:", "", ...(text.includes("all") ? [dotted("Physical Address") + hex(sh.dev.mac, 12).toUpperCase().replace(/(..)(?=.)/g, "$1-"), dotted("DHCP Enabled") + (eth.dhcp ? "Yes" : "No")] : []),
@@ -1608,6 +1632,7 @@
   });
   const renew = (sh) => {
     if (!sh.dev.eth.dhcp) return "This PC has a fixed address, so it doesn't use DHCP.";
+    if (!plugged(sh)) return "No operation can be performed on Ethernet0 while it has its media disconnected.\n\n" + UNPLUGGED;
     const ok = sh.net.dhcp(sh.dev);
     const { eth } = sh.dev;
     return (ok ? "" : "An error occurred while renewing interface Ethernet0 :\nunable to contact your DHCP server. Request has timed out.\n\n") +
@@ -1637,13 +1662,15 @@
     if (last.ok) marks[0] = "!";
     const far = !last.ok && last.dev !== sh.dev && last.hops.length && !last.back;
     const lines = marks.map((mark) => {
-      if (mark === "!") return "Reply from " + shown + ": bytes=32 time<1ms TTL=" + (128 - Math.max(0, last.hops.length - 1));
+      // A PC or server starts its replies at 128, a router or switch at 255. Windows leaves the TTL out for IPv6.
+      if (mark === "!") return "Reply from " + shown + ": " + (found.fam === 6 ? "time<1ms" : "bytes=32 time<1ms TTL=" + ((last.target.kind === "host" ? 128 : 255) - Math.max(0, last.hops.length - 1)));
       if (from === null) return "PING: transmit failed. General failure.";
       if (far && /noroute|acl/.test(last.why)) return "Reply from " + fmt(last.hops[last.hops.length - 1].addr, found.fam) + ": Destination " + (last.why === "acl" ? "net" : "host") + " unreachable.";
       return "Request timed out.";
     });
     const good = marks.filter((mark) => mark === "!").length;
-    return ["Pinging " + shown + " with 32 bytes of data:", ...lines, "", "Ping statistics for " + shown + ":", "    Packets: Sent = 4, Received = " + good + ", Lost = " + (4 - good) + " (" + (4 - good) * 25 + "% loss)"].join("\n");
+    return ["Pinging " + (found.name ? found.name + " [" + shown + "]" : shown) + " with 32 bytes of data:", ...lines, "", "Ping statistics for " + shown + ":", "    Packets: Sent = 4, Received = " + good + ", Lost = " + (4 - good) + " (" + (4 - good) * 25 + "% loss),",
+      ...(good ? ["Approximate round trip times in milli-seconds:", "    Minimum = 0ms, Maximum = 0ms, Average = 0ms"] : [])].join("\n");
   });
   add("host", "h", "(tracert|traceroute) <word>", (sh, [name]) => {
     const found = resolve(sh, name);
@@ -1658,8 +1685,9 @@
     if (!at) return "No DNS server is set on this PC.";
     const found = resolve(sh, name, at);
     if (found.error === "timeout") return "DNS request timed out.\n    timeout was 2 seconds.\n*** Request to " + fmt4(at) + " timed-out";
-    if (found.error) return "Server:  " + fmt4(at) + "\n\n*** " + fmt4(at) + " can't find " + found.name + ": Non-existent domain";
-    return "Server:  " + fmt4(at) + "\n\nName:    " + (found.name || name) + "\nAddress: " + fmt4(found.addr);
+    // The server has no reverse record, so Windows can't show its name.
+    const heading = "Server:  UnKnown\nAddress:  " + fmt4(at) + "\n\n";
+    return heading + (found.error ? "*** UnKnown can't find " + found.name + ": Non-existent domain" : "Name:    " + (found.name || name) + "\nAddress:  " + fmt4(found.addr));
   });
   add("host", "h", "ssh <word>", (sh, [target]) => {
     const [user, ip] = target.split("@");

@@ -153,11 +153,11 @@ ip access-list extended GUESTS-IN
 
 To remove it, use `no 35` in the same place.
 
-The match counts are the best way to test an ACL. Try the traffic, look again, and see which line went up. The implicit deny has no counter, so add `deny ip any any log` at the end if you want to see what it drops.
+Use the match counts to test an ACL. Try the traffic, look again, and see which line went up. The implicit deny has no counter, so add `deny ip any any log` at the end if you want to see what it drops.
 
 ## Port security
 
-This limits which devices can use a port, by MAC address. The port has to be a fixed access port first.
+This limits which devices can use a port, by MAC address. The port can't be left to choose its own mode, so set it to access first.
 
 ```text
 interface f0/5
@@ -304,3 +304,8 @@ Write the guest ACL, prove what it blocks and what it lets through, then lock a 
 You've built a network with two switches and two routers that hands out addresses, routes itself, reaches the internet, and keeps guests out. The next guides cover what's around it.
 
 [Guide 11, cables, devices and network designs](@/blog/2026/ccna_cables.md), starts at the bottom, with what's plugged in to what.
+
+## Sources
+
+- Cisco: [how access lists work](https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/security-vpn/security-vpn/m_sec-access-list-ov-0.html), [configuring them](https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html), [port security](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/sec/b_1712_sec_9300_cg/port_security.html), [DHCP snooping](https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html), [dynamic ARP inspection](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_dynamic_arp_inspection.html), [storm control](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-6/configuration_guide/sec/b_176_sec_9300_cg/configuring_port_based_traffic_control.html) and [RA guard](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_ip6-ra-guard.html)
+- Internet standards: [RFC 7123, IPv6 risks on IPv4 networks](https://www.rfc-editor.org/rfc/rfc7123.html)

@@ -52,7 +52,7 @@ In a playbook, the same facts let you skip a server that doesn't have the disk:
         state: present
 ```
 
-`number` is the partition's number, and you always have to give it. The next one starts where this ends. Without `part_start` and `part_end`, it uses the whole disk. `label: gpt` matters, because the module makes an MBR table, `msdos`, if you leave it out. `state` matters even more: the default is `info`, which only looks.
+`number` is the partition's number, and you always have to give it. The next one starts where this ends. Without `part_start` and `part_end`, it uses the whole disk. `label: gpt` matters, because the module makes an MBR table, `msdos`, if you leave it out. If the disk already has the other kind of table, this replaces it, and **its partitions are lost**. `state` matters even more: the default is `info`, which only looks.
 
 ## LVM
 
@@ -174,7 +174,7 @@ The third task is what makes it safe to run twice. `swapon` on its own fails whe
 | `setsebool -P` | `ansible.posix.seboolean`, with `persistent: true` |
 | `semanage port` | `community.general.seport` |
 | `semanage fcontext` | `community.general.sefcontext` |
-| `restorecon` | There isn't one, so use `ansible.builtin.command` |
+| `restorecon` | Not in the version used here, so use `ansible.builtin.command`. Newer versions of the collection, from 13.5.0, have `community.general.serestorecon`. |
 
 ```yaml
   tasks:
@@ -230,4 +230,5 @@ These modules need `policycoreutils-python-utils` on the managed node, so instal
 
 - Red Hat: [EX294 objectives](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux)
 - Ansible: [parted](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html), [lvg](https://docs.ansible.com/projects/ansible/latest/collections/community/general/lvg_module.html), [lvol](https://docs.ansible.com/projects/ansible/latest/collections/community/general/lvol_module.html), [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html), [sefcontext](https://docs.ansible.com/projects/ansible/latest/collections/community/general/sefcontext_module.html) and [unarchive](https://docs.ansible.com/projects/ansible-core/2.16/collections/ansible/builtin/unarchive_module.html)
+- Ansible's pages describe the newest version of `community.general`. The labs copy version 8.6.8.
 - On the control node: `ansible-doc community.general.lvol`, `ansible-doc ansible.posix.mount`

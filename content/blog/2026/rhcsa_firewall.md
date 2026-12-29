@@ -126,7 +126,7 @@ curl -v http://servera
 | What you see | What it means |
 | --- | --- |
 | The page | It works |
-| `No route to host` | The firewall turned it away |
+| `No route to host` | If `ping` works, the firewall turned it away. If not, check the address and the network. |
 | `Connection refused` | It got through, but nothing is listening |
 
 Check too that it's on at boot with `systemctl is-enabled firewalld`. A task to open a port isn't a reason to turn the firewall off.

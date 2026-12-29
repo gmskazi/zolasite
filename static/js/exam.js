@@ -195,7 +195,7 @@
           make("p", "", "You have a test in progress, with " + minutes(unfinished.left()) + " left. The clock is still running."),
         );
       } else {
-        if (whole) row.append(chooser());
+        if (versions.length > 1) row.append(chooser());
         row.append(button(last ? "Take it again" : "Start the test", "btn btn--main", function () { begin(exam.start({ version: version ? version.id : "" })); }));
         if (sitting && sitting.over) row.append(button("See your results", "btn", function () { dialog.showModal(); }));
         if (last) row.append(make("p", "", "Last time: " + last.score + "%" + (last.version ? " for " + last.version : "") + ", on " + day(last.date) + "."));
@@ -230,7 +230,7 @@
     }
 
     const save = () => remember(data.id, { run: sitting.save() });
-    const title = () => data.title + (whole ? " " + sitting.version.name : "");
+    const title = () => data.title + (versions.length > 1 ? " " + sitting.version.name : "");
 
     function frame() {
       const bar = make("header", "exam-bar");

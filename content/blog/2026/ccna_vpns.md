@@ -50,7 +50,7 @@ You need to describe how VPNs work for this exam. You don't have to configure on
 | Is it always on? | Usually | When somebody connects |
 | Usually uses | IPsec | TLS, or IPsec |
 
-A remote access VPN that uses **TLS** runs over port 443, the same as a secure website. That's why it works from most hotels. Cisco's client is Cisco Secure Client, which used to be called AnyConnect.
+A remote access VPN that uses **TLS** runs over port 443, the same as a secure website. Cisco's client is Cisco Secure Client, which used to be called AnyConnect.
 
 ## What a VPN gives you
 
@@ -127,9 +127,9 @@ A simple IPsec tunnel only carries unicast IP packets. OSPF's hellos are multica
 | Encrypts | No | Yes | Yes |
 | Carries OSPF | Yes | Not by itself | Yes |
 
-Newer Cisco routers can also use a virtual tunnel interface, or VTI. It's an IPsec tunnel that acts like a normal interface, so it carries OSPF without GRE.
+Cisco routers can also use a virtual tunnel interface, or VTI. It's an IPsec tunnel that acts like a normal interface, so it carries OSPF without GRE.
 
-Every header takes up room. A full 1500-byte packet no longer fits once these are added, so a VPN often needs a smaller MTU, such as 1400. If small pings work across a VPN and web pages hang, look there first.
+Every header takes up room. A full 1500-byte packet no longer fits once these are added, so a VPN can need a smaller MTU, such as 1400. If small pings work across a VPN and web pages hang, look there first.
 
 ## Reading a VPN's status
 
@@ -188,3 +188,8 @@ There's no lab here, because neither exam asks you to configure a VPN.
 ## Next
 
 [Guide 17, NTP, syslog and SNMP](@/blog/2026/ccna_ntp_syslog_snmp.md), covers how you find out that something broke before people tell you.
+
+## Sources
+
+- Internet standards: [RFC 4301, IPsec](https://www.rfc-editor.org/rfc/rfc4301.html), [RFC 4303, ESP](https://www.rfc-editor.org/rfc/rfc4303.html), [RFC 4302, AH](https://www.rfc-editor.org/rfc/rfc4302.html), [RFC 3948, ESP through NAT](https://www.rfc-editor.org/rfc/rfc3948.html) and [RFC 7296, IKEv2](https://www.rfc-editor.org/rfc/rfc7296.html)
+- Cisco: [GRE, IPsec and packet sizes](https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html), [checking a tunnel](https://www.cisco.com/c/en/us/support/docs/security-vpn/ipsec-negotiation-ike-protocols/5409-ipsec-debug-00.html), [Secure Client](https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/Cisco-Secure-Client-5/admin/guide/b-cisco-secure-client-admin-guide-5-0/deploy-anyconnect.html) and [SD-WAN security](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/security/ios-xe-17/security-book-xe/configure-security-param.html)

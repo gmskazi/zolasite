@@ -17,7 +17,7 @@ series = 'RHCE'
 area = 'Playbooks'
 +++
 
-A playbook says what a server should be like, not how to get it there. Get the shape of the file right and learn to look modules up, and most of the exam is filling in the blanks.
+A playbook says what a server should be like, not how to get it there. Get the shape of the file right and learn to look modules up, and the rest is filling in the blanks.
 
 **Exam objectives:** Create plays and playbooks. Work with commonly used modules. Use the documentation to look up modules and commands. Configure systems to a specified state.
 
@@ -54,7 +54,7 @@ YAML uses spaces to show what belongs to what, and it doesn't allow tabs. Tell `
 autocmd FileType yaml setlocal expandtab shiftwidth=2 tabstop=2 autoindent
 ```
 
-These catch everyone:
+Watch for these:
 
 - **A colon and a space inside a value.** `name: Fix: ports` is an error. Put quotes round it.
 - **A value that starts with {% raw %}`{{`{% endraw %}.** It needs quotes: {% raw %}`name: "{{ package }}"`{% endraw %}.
@@ -100,7 +100,7 @@ ansible-playbook web.yml -v
 
 ## Look modules up offline
 
-This is the most useful skill for the exam. You don't have to remember any module's options, only how to find them:
+Red Hat lists this as an objective. You don't have to remember any module's options, only how to find them:
 
 ```bash
 ansible-doc -l
@@ -118,7 +118,7 @@ ansible-doc -t keyword -l
 ansible-doc -t keyword become
 ```
 
-## The modules you'll use most
+## Modules for everyday jobs
 
 | Job | Module |
 | --- | --- |

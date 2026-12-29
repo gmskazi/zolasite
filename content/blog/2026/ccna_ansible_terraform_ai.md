@@ -38,7 +38,7 @@ This guide is about handing work over: first to a tool that does exactly what yo
 
 ## Ansible
 
-Ansible logs in to your devices and makes them match a file that you wrote. It runs on one Linux machine, called the **control node**. Nothing is installed on the switches: it uses SSH, just as you would. For Cisco devices, the control node also needs the `cisco.ios` collection and the `ansible-pylibssh` package.
+Ansible logs in to your devices and makes them match a file that you wrote. It runs on one Linux machine, called the **control node**. Nothing is installed on the switches: it uses SSH, just as you would. For Cisco devices, the control node also needs the `cisco.ios` collection and an SSH library. `ansible-pylibssh` is the one to choose.
 
 | Word | What it is |
 | --- | --- |
@@ -102,7 +102,7 @@ SW2         : ok=1    changed=0    unreachable=0    failed=0
 | `ok` | Steps that finished. It includes the ones that changed something |
 | `changed` | Steps that had to change something |
 | `unreachable` | Ansible couldn't connect |
-| `failed` | A step didn't work. On Cisco devices, a failed login usually counts here too |
+| `failed` | A step didn't work. On Cisco devices, a failed login can count here too |
 
 Here, SW1 needed the VLAN and SW2 already had it. Run it again and both say `changed=0`. That's called being **idempotent**: running it twice does no more than running it once.
 
@@ -258,3 +258,11 @@ The switches are simulated, and so is Ansible. It has the parts that this guide 
 ## Next
 
 [Guide 21, troubleshooting](@/blog/2026/ccna_troubleshooting.md), brings everything together: one network, five faults, and nobody to tell you where to look.
+
+## Sources
+
+- Ansible: [ios_config](https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_config_module.html), [connecting with SSH](https://docs.ansible.com/projects/ansible/latest/collections/ansible/netcommon/network_cli_connection.html) and [network problems](https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_debug_troubleshooting.html)
+- Terraform: [introduction](https://developer.hashicorp.com/terraform/intro), [secrets in the state file](https://developer.hashicorp.com/terraform/language/state/sensitive-data) and [how it began](https://www.hashicorp.com/en/resources/the-story-of-hashicorp-terraform-with-mitchell-hashimoto)
+- Puppet: [its agent](https://www.puppet.com/docs/puppet/7/services_agent_unix.html)
+- Chef: [overview](https://docs.chef.io/client/19/overview/chef_overview/)
+- Cisco: [VLANs in the running configuration](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/vlan/b_1715_vlan_9300_cg/configuring_vlans.html) and [AI agents in operations](https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/what-is-agentic-operations-agenticops.html)

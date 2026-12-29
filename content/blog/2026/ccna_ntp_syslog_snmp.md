@@ -240,3 +240,8 @@ On most versions, SNMPv3 users with a password don't appear in `show running-con
 ## Next
 
 [Guide 18, QoS, TFTP and FTP](@/blog/2026/ccna_qos.md), covers what happens when a link is full. It's only for v1.1, so for v2.0 go on to [guide 19](@/blog/2026/ccna_controllers_apis.md).
+
+## Sources
+
+- Cisco: [NTP](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/syst-mgmt/b-system-management/m_bsm-time-calendar-set.html), [the NTP commands](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html), [system messages](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/configuring_system_message_logs.html), [SNMP](https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/mgmt/management-configuration-guide/snmp-configuration.html) and [what IOS XE 26.1.1 stops accepting](https://www.cisco.com/c/en/us/products/collateral/networking/switches/catalyst-9000-switches/c9000-ios-xe-resilient-infra-pb.html)
+- Internet standards: [RFC 5905, NTP](https://www.rfc-editor.org/rfc/rfc5905.html), [RFC 5424, syslog](https://www.rfc-editor.org/rfc/rfc5424.html), [RFC 5426, syslog over UDP](https://www.rfc-editor.org/rfc/rfc5426.html) and [RFC 3416, SNMP](https://www.rfc-editor.org/rfc/rfc3416.html)

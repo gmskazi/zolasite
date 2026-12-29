@@ -67,6 +67,8 @@ There's no broadcast in IPv6. Multicast does that job, so only the devices that 
 | Multicast | `ff` (ff00::/8) | A group of devices |
 | Loopback | `::1` | The device itself |
 
+Anycast and multicast are named on the v1.1 list, but not on v2.0's.
+
 **Anycast** doesn't have its own range. It's an ordinary unicast address given to several devices, and routers deliver to the nearest one.
 
 Every interface with IPv6 has a link-local address, even when it has nothing else. Routers use them as next hops, and OSPFv3 uses them to talk to its neighbours. The same one can exist on every link, so when you ping one you also have to say which interface to use.
@@ -176,7 +178,7 @@ interface g0/1
  ipv6 address 2001:db8:12::/64 eui-64
 ```
 
-An address with `ff:fe` in the middle of its second half was almost certainly made this way. Most PCs and phones now use random numbers instead, so that they can't be tracked by their MAC address.
+An address with `ff:fe` in the middle of its second half was almost certainly made this way. Windows and Apple devices don't do this by default, so that they can't be tracked by their MAC address.
 
 ## When it doesn't work
 
@@ -209,3 +211,9 @@ Set up both routers from the examples above, and check what the PC does.
 ## Next
 
 You've now seen a few router commands. [Guide 4, first setup on a Cisco device](@/blog/2026/ccna_first_setup.md), goes back to the beginning: getting in, securing it, and saving your work.
+
+## Sources
+
+- Cisco: [IPv6 addresses on IOS XE](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html)
+- Internet standards: [RFC 4291, address types and EUI-64](https://www.rfc-editor.org/rfc/rfc4291.html), [RFC 5952, how to write an address](https://www.rfc-editor.org/rfc/rfc5952.html), [RFC 4861, Neighbor Discovery](https://www.rfc-editor.org/rfc/rfc4861.html), [RFC 4862, SLAAC](https://www.rfc-editor.org/rfc/rfc4862.html), [RFC 4193, unique local addresses](https://www.rfc-editor.org/rfc/rfc4193.html), [RFC 6164, /127 links](https://www.rfc-editor.org/rfc/rfc6164.html) and [RFC 7421, why a network is a /64](https://www.rfc-editor.org/rfc/rfc7421.html)
+- Microsoft and Apple: [random addresses in Windows](https://learn.microsoft.com/en-us/powershell/module/nettcpip/set-netipv6protocol) and [IPv6 on Apple devices](https://support.apple.com/guide/security/ipv6-security-seccb625dcd9/web)

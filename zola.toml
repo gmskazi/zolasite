@@ -1,6 +1,6 @@
 base_url = "https://nakatechlabs.com"
 title = "NakaTechLabs"
-description = "Guides and shortcuts for the terminal, Mac apps, Git, Python, Cisco networking and Linux, with simulated CCNA, RHCSA and RHCE labs."
+description = "Guides and shortcuts for the terminal, Mac apps, Git, Python, Cisco networking, security and Linux, with simulated CCNA, RHCSA and RHCE labs."
 generate_feeds = true
 feed_limit = 40
 compile_sass = true
@@ -31,7 +31,7 @@ main_nav = [
 # Which of the five keycap colours in sass/main.scss each subject gets. A study guide takes the colour of its
 # `area`, by the area's place in the list for its series. Any other guide takes the colour of the last topic in
 # its `categories`. A tag takes the colour of the newest guide that uses it, unless it's named here.
-colours = { Network = 1, CCNA = 1, Cisco = 1, Programming = 2, RHCE = 2, Mac = 3, Web = 4, Security = 4, Linux = 5, RHCSA = 5, RHEL = 5 }
+colours = { Network = 1, CCNA = 1, Cisco = 1, Programming = 2, RHCE = 2, "CCNA Automation" = 2, Mac = 3, Web = 4, Security = 4, "CCNA Cybersecurity" = 4, Cybersecurity = 4, Linux = 5, RHCSA = 5, RHEL = 5 }
 # Linked in the footer and named as the author's business in the structured data.
 business = { name = "Made Easy IT", url = "https://madeeasyit.com.au/" }
 social_links = [
@@ -40,5 +40,7 @@ social_links = [
 
 [extra.areas]
 CCNA = ["Infrastructure", "Switching", "Routing", "Services and security", "Operations"]
+"CCNA Automation" = ["Code and Git", "APIs and platforms", "Apps and security", "Infrastructure", "Networking"]
+"CCNA Cybersecurity" = ["Security concepts", "Monitoring", "Host analysis", "Network analysis", "Policies and response"]
 RHCSA = ["Command line", "Users and security", "Running systems", "Storage", "Networking"]
 RHCE = ["Setup and tools", "Playbooks", "Templates and secrets", "Roles and collections", "Everyday RHEL jobs"]

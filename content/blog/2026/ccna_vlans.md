@@ -114,7 +114,7 @@ interface f0/13
 
 ### Ports that supply power
 
-Phones, cameras and access points often get their power from the switch over the same cable. That's PoE. It's on by default on switches that support it, with `power inline auto`.
+Phones, cameras and access points can get their power from the switch over the same cable. That's PoE. It's on by default on switches that support it, with `power inline auto`.
 
 `show power inline` lists what each port is supplying and how much is left. If a phone won't start, look there first.
 
@@ -125,9 +125,9 @@ Phones, cameras and access points often get their power from the switch over the
 | Desktop, printer, sensor | Access |
 | Phone with a PC behind it | Access, with a voice VLAN |
 | Access point that works alone, with several networks | Trunk |
-| Access point run by a central controller | Access, because traffic is tunnelled to the controller |
-| Server running virtual machines | Trunk, often as an EtherChannel |
-| Firewall or load balancer | Trunk if it serves several VLANs, often as an EtherChannel with LACP. Access if it's only in one |
+| Access point run by a central controller | Access, because traffic is tunnelled to the controller. In FlexConnect mode it can need a trunk |
+| Server running virtual machines | Trunk. It can be an EtherChannel |
+| Firewall or load balancer | Trunk if it serves several VLANs, and it can be an EtherChannel. Access if it's only in one |
 
 ## Set up the trunks
 
@@ -255,7 +255,7 @@ Fa0/24   10,20,99
 Gi0/1    10,20,99
 ```
 
-Read it from top to bottom. A VLAN that's in the first list but missing from the second hasn't been created on this switch. One that's missing from the third is blocked by spanning tree, which is the next guide.
+Read it from top to bottom. A VLAN that's in the first list but missing from the second hasn't been created on this switch, or it's shut down. If it's only missing from the third, look at spanning tree, which is the next guide.
 
 ## When it doesn't work
 
@@ -283,3 +283,7 @@ Build the VLANs, the trunks and the router side, then prove they work with one p
 ## Next
 
 The two switches have one cable between them. Adding a second for safety would create a loop, unless something stops it. That's [guide 6, spanning tree and EtherChannel](@/blog/2026/ccna_spanning_tree.md).
+
+## Sources
+
+- Cisco: [VLANs](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/vlan/b_1713_vlan_9300_cg/configuring_vlans.html), [trunks](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/vlan/b_1713_vlan_9300_cg/configuring_vlan_trunks.html), [voice VLANs](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/vlan/b_1713_vlan_9300_cg/configuring_voice_vlans.html), [Power over Ethernet](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-11/configuration_guide/int_hw/b_1711_int_and_hw_9300_cg/configuring_poe.html), [routing between VLANs on a router](https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/lan-wan/lan-wan/m_lsw-conf-rout-vlan.html), [and on a switch](https://www.cisco.com/c/en/us/support/docs/lan-switching/inter-vlan-routing/41260-189.html) and [FlexConnect](https://www.cisco.com/c/en/us/td/docs/wireless/controller/8-10/config-guide/b_cg810/flexconnect.html)

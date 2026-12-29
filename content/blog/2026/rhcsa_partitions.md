@@ -34,9 +34,9 @@ NAME          SIZE FSTYPE      MOUNTPOINTS
 vda            20G
 ├─vda1        600M vfat        /boot/efi
 ├─vda2          1G xfs         /boot
-└─vda3         19G LVM2_member
+└─vda3       18.4G LVM2_member
   ├─rhel-swap   2G swap        [SWAP]
-  └─rhel-root  17G xfs         /
+  └─rhel-root 16.4G xfs         /
 vdb            10G
 ```
 

@@ -16,7 +16,7 @@ author = 'Aito Nakajima'
 series = 'CCNA'
 +++
 
-Knowing the answers isn't the same as finding them with a clock running. This practice exam has the same time limit and the same kinds of question as the real one, and you can't go back. It isn't made or approved by Cisco, and its labs run on a simulator.
+Knowing the answers isn't the same as finding them with a clock running. This practice exam has the same time limit and the same kinds of question as the real one. You can't go back to a question. It isn't made or approved by Cisco, and its labs run on a simulator.
 
 Choose your version first. It then draws 100 questions from the 21 study guides, with the same share for each section that Cisco gives it. You get a different set each time.
 
@@ -33,14 +33,14 @@ These are original questions, based on Cisco's list of topics. They aren't from 
 | | Real exam | This one |
 | --- | --- | --- |
 | Time | 120 minutes | 120 minutes |
-| Questions | Cisco doesn't say. People who train for it estimate 100 to 120 | 100 |
+| Questions | Cisco doesn't publish a number | 100, which is 72 seconds each |
 | Kinds of question | Multiple choice, drag and drop, and labs | The same |
-| Going back | You can't | You can't |
+| Going back | People who have taken it say you can't | You can't |
 | Labs | Yes | Up to 6, on a simulator that only knows the commands in these guides |
 | Result | Pass or fail, within 48 hours. The pass mark isn't published | A percentage, straight away |
 | Afterwards | A score for each section | A score for each section and each guide, and every answer explained |
 
-The time includes the labs, and they take the longest. If one is going badly, do the parts you can and move on. Here you get marks for each part you finish. Cisco doesn't say how it marks its own.
+The time includes the labs. If one is going badly, do the parts you can and move on. Here you get marks for each part you finish. Cisco doesn't say how it marks its own.
 
 ## Which version?
 
@@ -65,7 +65,6 @@ Look at the sections more than the total. A low one tells you what to study next
 ## Where this comes from
 
 - [Cisco's CCNA page](https://www.cisco.com/site/us/en/learn/training-certifications/certifications/enterprise/ccna/index.html) has the time limit, the dates and how you get your result.
-- [Cisco's exam tutorials](https://learningnetwork.cisco.com/s/certification-exam-tutorials) let you try each kind of question before the day.
+- [Cisco's exam tutorial page](https://learningnetwork.cisco.com/s/certification-exam-tutorials) has a video that shows how each kind of question works.
 - [Cisco's exam policies](https://www.cisco.com/c/en/us/training-events/training-certifications/exams/policies.html) cover scores and confidentiality.
-- [Moderators on Cisco's forum](https://learningnetwork.cisco.com/s/question/0D5Kd0000CCsfLUKQZ/ccna-exam-tips) confirm that you can't go back.
-- [Infosec Institute](https://www.infosecinstitute.com/resources/ccna/ccna-certification-prep-ip-services) is where the estimate of 100 to 120 questions comes from.
+- [Members of Cisco's Learning Network forum](https://learningnetwork.cisco.com/s/question/0D5Kd0000CCsfLUKQZ/ccna-exam-tips) say that you can't go back. None of the Cisco pages above mention it.

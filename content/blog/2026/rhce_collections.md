@@ -17,7 +17,7 @@ series = 'RHCE'
 area = 'Roles and collections'
 +++
 
-`ansible-core` comes with about 70 modules, and there's nothing for firewalld, LVM or SELinux Booleans among them. Those are in collections, and on the exam you may have to install one before you can start.
+`ansible-core` comes with about 70 modules, and there's nothing for firewalld, LVM or SELinux Booleans among them. Those are in collections, and installing one is an exam objective.
 
 **Exam objectives:** Install Ansible content collections and use them in playbooks. Obtain a set of related roles, supplementary modules and other content from content collections, and use them.
 
@@ -32,7 +32,7 @@ A collection is a package of modules, roles and plugins. Its name has two parts,
 | `community.general` | `lvg`, `lvol`, `parted`, `filesystem`, `sefcontext`, `seport`, `archive`, `flatpak` |
 | `redhat.rhel_system_roles` | Roles for SELinux, time, storage, the firewall and more |
 
-The first question about any module is where it lives. If the name you write isn't found, Ansible says `couldn't resolve module/action`. That means the collection isn't installed where it's looking.
+The first question about any module is where it lives. If the name you write isn't found, Ansible says `couldn't resolve module/action`. Check the spelling first. If that's right, the collection isn't installed where Ansible is looking.
 
 ## Install one
 

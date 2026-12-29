@@ -1,0 +1,24 @@
+{# A full practice exam, drawn from every short test in one series: {{ <full_exam track="ccnaauto" /> }} reads
+   data/ccnaauto.toml. Each section gets the share of questions that Cisco gives it. static/js/exam.js runs it.
+   As in lab.html, there can't be a blank line here. #}
+{%- component full_exam(track) %}
+{%- set data = load_data(path="data/" ~ track ~ ".toml") %}
+{%- set minutes = (data.full * data.seconds / 60) | round | int %}
+<div class="exam" id="exam-{{ track }}">
+  <p><strong>{{ data.full }} questions in {{ minutes }} minutes.</strong> {{ data.quiz_note }} You can't go back to a question, and you don't see your score or the answers until the end.</p>
+  <div data-exam-start><p>Turn on JavaScript to take the test.</p></div>
+  <script type="application/json">
+    {
+      "id": {{ track | json_encode | safe }},
+      "title": {{ data.exam_name | json_encode | safe }},
+      "minutes": {{ minutes }},
+      "count": {{ data.full }},
+      "most": 0,
+      "note": "Every question counts the same here, and matching can earn part of a mark. {{ data.score_note }}",
+      "versions": {{ data.versions | json_encode | safe }},
+      "exams": {{ data.exams | json_encode | replace(from="</", to="<\\/") | safe }},
+      "labs": {}
+    }
+  </script>
+</div>
+{%- endcomponent full_exam %}

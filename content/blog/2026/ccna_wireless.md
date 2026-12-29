@@ -69,7 +69,7 @@ In 5 GHz, the 20 MHz channels are numbered 36, 40, 44, 48 and so on, and none of
 
 ### Wider channels
 
-Two channels can be joined to make one of 40 MHz, and those can be joined again to make 80 or 160. A wider channel is faster, but there are fewer to go round. In 2.4 GHz, stay on 20 MHz. In a busy office, 20 or 40 MHz in 5 GHz often works better than 80, because access points overlap less.
+Two channels can be joined to make one of 40 MHz, and those can be joined again to make 80 or 160. A wider channel is faster, but there are fewer to go round. In 2.4 GHz, stay on 20 MHz. In a busy office, 20 or 40 MHz in 5 GHz leaves more channels to share out, so access points overlap less.
 
 ### Radar channels
 
@@ -96,12 +96,12 @@ Noise   -90 dBm
 SNR      28 dB      (-62) - (-90) = 28
 ```
 
-| | Good for voice | Usable | Poor |
-| --- | --- | --- | --- |
-| RSSI | -67 dBm or stronger | Down to about -75 | Weaker than -80 |
-| SNR | 25 dB or more | About 15 to 25 | Under 10 |
+| | For voice | For data |
+| --- | --- | --- |
+| RSSI | -67 dBm or stronger | Depends on the device |
+| SNR | 25 dB or more | 20 dB or more |
 
-These are common targets, not limits. A strong signal with a lot of noise is still a bad connection, so look at both.
+These are Cisco's targets, not limits. A strong signal with a lot of noise is still a bad connection, so look at both.
 
 Every 3 dB doubles or halves the power, and every 10 dB is ten times more or less.
 
@@ -147,7 +147,7 @@ WPA3-Personal uses **SAE**, simultaneous authentication of equals. Every guess h
 
 WPA3 also requires protected management frames, which stop a stranger from sending fake "disconnect" messages.
 
-**Transition mode** accepts WPA2 and WPA3 on one SSID, for the years when you have old and new devices. It isn't allowed on 6 GHz.
+**Transition mode** accepts WPA2 and WPA3 on one SSID, for the years when you have old and new devices. 6 GHz only allows the WPA3 half.
 
 An open network has no encryption. **Enhanced Open** adds encryption with no password, but doesn't prove whose network it is.
 
@@ -199,3 +199,8 @@ There's no lab here, because the simulator doesn't have any air. [Guide 13](@/bl
 ## Next
 
 [Guide 13, wireless controllers](@/blog/2026/ccna_wireless_controllers.md), connects the access points to a switch and sets up a Wi-Fi network from start to finish.
+
+## Sources
+
+- Cisco: [the radio guide (PDF)](https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/wireless-rf-reference-guide.pdf), [the WPA3 guide (PDF)](https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/wpa3-dg.pdf), [signal targets for voice](https://www.cisco.com/c/en/us/support/docs/wireless/5500-series-wireless-controllers/116057-site-survey-guidelines-wlan-00.html) and [signal-to-noise ratio](https://documentation.meraki.com/Wireless/Design_and_Configure/Architecture_and_Best_Practices/Signal-to-Noise_Ratio_%28SNR%29_and_Wireless_Signal_Strength)
+- Wi-Fi Alliance: [Wi-Fi 4, 5 and 6](https://www.wi-fi.org/news-events/newsroom/wi-fi-alliance-introduces-wi-fi-6) and [Wi-Fi 7](https://www.wi-fi.org/discover-wi-fi/wi-fi-certified-7)

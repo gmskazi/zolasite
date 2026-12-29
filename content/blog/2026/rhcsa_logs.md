@@ -17,7 +17,7 @@ series = 'RHCSA'
 area = 'Running systems'
 +++
 
-When something fails without saying why, the answer is nearly always in a log. The skill is narrowing thousands of lines down to the five that matter.
+When something fails without saying why, look in the logs. The skill is narrowing thousands of lines down to the few that matter.
 
 **Exam objectives:** Locate and interpret log files and journals, preserve system journals, and configure time service clients.
 

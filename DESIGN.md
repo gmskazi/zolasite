@@ -215,8 +215,8 @@ start panel, `static/js/exam.js` draws the test, and `static/js/exam-sitting.js`
 
 - The start panel sits on `--case` and says how many questions there are, how long you get, and the rules. If a test is
   in progress, it offers to carry on.
-- On the practice exam page, the start panel also asks which version of the exam you're taking. The choices are keycaps,
-  and the chosen one is `--lit`, like a chosen answer.
+- If an exam has more than one version, its practice exam page also asks which one you're taking. The choices are
+  keycaps, and the chosen one is `--lit`, like a chosen answer.
 - In a guide's own test, a question that belongs to one version says so in small `--muted` text above the question.
 - The test fills the screen, so nothing else on the page can distract or give an answer away. The bar at the top has
   the question number, the time left and "End test". The bar at the bottom has one button, "Next question".
@@ -269,6 +269,9 @@ The Red Hat guides have the same lab with Linux servers in it. `templates/compon
   without saving". Long lines scroll instead of wrapping, because YAML depends on its indents, and Enter keeps the indent.
 - On phones the text box also takes the output's place. While you type, it takes the task's too.
 
+A lab that runs Python has a "Load Python" button above the terminal, with the size of the download beside it. While it
+loads, the text says so and the rest of the terminal still works. Then both go away. If it fails, the text says what to do.
+
 The Labs page has a group for each exam, and a button at the top that jumps to each one.
 
 ### Hands-on practice exam
@@ -286,8 +289,8 @@ start panel, `static/js/paper.js` draws the exam, and `static/js/paper-sitting.j
 ### Code block
 
 `--panel` with a Copy button that is always visible. The button reads "Copied" only once the copy has worked and
-"Can't copy" if the browser refuses. Colours come from Zola's `tokyo-night` theme, except the background and comments,
-which are overridden for contrast.
+"Can't copy" if the browser refuses. Colours come from Zola's `tokyo-night` theme, except the background, comments
+and a few colours that were too dark to read, which are overridden for contrast.
 
 ### Shortcut table
 

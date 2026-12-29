@@ -28,6 +28,12 @@
 
 seconds = 75
 exam_page = "@/blog/2026/rhcsa_practice_exam.md"
+
+# What the guides say under a lab, and around a test.
+lab_note = "These servers are simulated in your browser. They don't run Red Hat Enterprise Linux."
+quiz_note = "The real exam has no questions like these, only real tasks on a live system. They check that you know why the commands work."
+exam_link = "For tasks against the clock, take a"
+exam_name = "RHCSA practice exam"
 note = "Red Hat says that what you set up has to still work after a restart, so this restarts its simulated servers before it marks them. Every task counts the same here, which may not be true of the real one."
 
 [setups]
@@ -146,7 +152,7 @@ why = "`man -k` searches the titles and short descriptions of every page. `man p
 q = "Which exams make up the RHCE in Ansible?"
 right = ["EX200 and EX294"]
 wrong = ["EX200 and EX342", "EX294 only", "EX294 and EX342"]
-why = "Both RHCE certifications need RHCSA, which is EX200. EX294 is the Ansible one, and EX342 is the Enterprise Linux one."
+why = "The RHCE in Ansible and the RHCE in Enterprise Linux both need RHCSA, which is EX200. EX294 is the Ansible one, and EX342 is the Enterprise Linux one."
 
 [[exams.questions]]
 q = "`man -k chrony` prints `chrony: nothing appropriate` on a server you've just installed, but `man chronyc` works. What's the most likely fix?"
@@ -1460,8 +1466,7 @@ why = "Changes in the menu last for one boot. Rescue mode needs root's password,
 q = "Put each step where it belongs when you reset a password with `init=/bin/bash`."
 targets = [
   { name = "First", items = ["Make / writable"] },
-  { name = "Second", items = ["Run passwd"] },
-  { name = "Third", items = ["Create /.autorelabel"] },
+  { name = "In between", items = ["Run passwd", "Create /.autorelabel"] },
   { name = "Last", items = ["Start systemd"] },
 ]
 extra = ["Mount /sysroot"]
@@ -1876,7 +1881,7 @@ why = "`/etc/crontab` and the files in `/etc/cron.d` have a user between the tim
 q = "You've written `backup.service` and `backup.timer`. Which do you enable?"
 right = ["`backup.timer`"]
 wrong = ["`backup.service`", "Both", "Neither, because timers are always on"]
-why = "The timer starts the service when it's time. Enabling the service would run it at boot."
+why = "The timer starts the service when it's time, so the service doesn't need enabling."
 
 [[exams.questions]]
 q = "Which command deletes the job that `atq` lists as number 4?"
@@ -2822,7 +2827,7 @@ wrong = ["`firewall-cmd --zone=home`", "`firewall-cmd --default=home --reload`",
 why = "It's one of the few commands that changes both sets of rules at once."
 
 [[exams.questions]]
-q = "A website opens with `curl localhost` on the server, but not from other servers. What does that tell you about the firewall?"
+q = "A website opens with `curl localhost` on the server. What does that tell you about the firewall?"
 right = ["Nothing yet. It never blocks the server from itself"]
 wrong = ["It's open", "It's turned off", "It lets `http` in, but only from the zone trusted"]
 why = "Always test from another server. `curl localhost` only shows that the web server is running."

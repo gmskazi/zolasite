@@ -101,6 +101,7 @@ wrong = ["Electrical interference on the cable", "The port is in the wrong VLAN"
 why = "Late collisions on a half-duplex port point to a duplex mismatch. Interference would show up as CRC errors."
 
 [[exams.questions]]
+v20 = 0
 q = "Which two are true of TCP but not of UDP?"
 right = ["It sends lost data again", "It sets up a connection before it sends data"]
 wrong = ["It uses port numbers", "It carries DHCP messages", "It has a smaller header"]
@@ -108,9 +109,9 @@ why = "TCP starts with a three-way handshake and recovers lost data. Both use po
 
 [[exams.questions]]
 q = "`show interfaces status` lists a switch port as `err-disabled`. What does that tell you?"
-right = ["A safety feature turned the port off"]
+right = ["The switch turned the port off because it found a problem"]
 wrong = ["Nothing is plugged in to the port", "Someone ran `shutdown` on the port", "The port's VLAN doesn't exist"]
-why = "An empty port shows `notconnect`, and one someone turned off shows `disabled`. Features such as BPDU guard and port security cause `err-disabled`."
+why = "An empty port shows `notconnect`, and one someone turned off shows `disabled`. BPDU guard and port security can cause `err-disabled`, and so can a duplex mismatch."
 
 [[exams.questions]]
 q = "R1 can ping a server behind R2. PC1, on a network behind R1, can ping R1 but not the server. What's the most likely cause?"
@@ -300,7 +301,7 @@ why = "Read the first digits: `2` or `3`, `fd`, `fe80` and `ff`. `::1` is the lo
 [[exams.questions]]
 q = "R1 and R2 need IPv6 on the link between them. Set up both ends."
 lab = "exam-ipv6"
-why = "`ipv6 unicast-routing` is the line people forget. The addresses work without it, but the router doesn't forward anything."
+why = "The router needs `ipv6 unicast-routing`. The addresses work without it, but it doesn't forward anything."
 
 # ---------------------------------------------------------------- 4. First setup
 
@@ -717,7 +718,7 @@ targets = [
   { name = "EIGRP", items = ["`D`"] },
 ]
 extra = ["`B`", "`R`"]
-why = "`B` is BGP and `R` is RIP. EIGRP is `D`, after its algorithm, DUAL."
+why = "`B` is BGP and `R` is RIP. EIGRP is `D`."
 
 [[exams.questions]]
 q = "R1 has two ways out: through R2, which is the main one, and through R3. Set up the routes. The links are already working."
@@ -1083,7 +1084,7 @@ why = "802.3af gives up to 15.4 watts at the port. This access point needs 802.3
 q = "Match each job to the cable that suits it."
 targets = [
     { name = "Copper, Cat 6", items = ["A desk phone 40 metres from the switch"] },
-    { name = "Multimode fiber", items = ["10 Gbps between two floors, 200 metres apart"] },
+    { name = "Multimode fiber", items = ["10 Gbps with 10GBASE-SR, between two floors 200 metres apart"] },
     { name = "Single-mode fiber", items = ["10 Gbps to a site 8 km away"] },
     { name = "Console cable", items = ["The first login to a new switch"] },
 ]
@@ -1101,7 +1102,7 @@ v11 = 1
 [[exams.questions]]
 q = "You're putting three access points close together on the 2.4 GHz band. Which channels should they use?"
 right = ["1, 6 and 11"]
-wrong = ["1, 2 and 3", "1, 5 and 9", "36, 40 and 44"]
+wrong = ["1, 2 and 3", "1, 4 and 8", "36, 40 and 44"]
 why = "Channels are 5 MHz apart but up to 22 MHz wide, so they need to be five apart not to overlap. 36, 40 and 44 are 5 GHz channels."
 
 [[exams.questions]]
@@ -1192,7 +1193,7 @@ v11 = 2
 v20 = 2
 q = "Access points tunnel all their traffic to a controller. Which kind of switch port does each access point need?"
 right = ["An access port in the access points' own VLAN"]
-wrong = ["A trunk that carries every Wi-Fi VLAN", "A trunk that carries only the native VLAN", "A routed port with its own IP address"]
+wrong = ["A trunk that carries every Wi-Fi VLAN", "A trunk that carries only the clients' VLANs", "A routed port with its own IP address"]
 why = "Each client's VLAN is inside the tunnel, so the switch only sees one kind of traffic: the access point talking to its controller."
 
 [[exams.questions]]
@@ -1223,7 +1224,7 @@ why = "Platinum is voice, Gold is video, Silver is everything else by default, a
 q = "A new WLAN works, but its clients get addresses from the Management VLAN. On an AireOS controller, which WLAN setting do you change?"
 right = ["Interface/Interface Group, on the General tab"]
 wrong = ["PSK Format, on the Security tab", "Quality of Service, on the QoS tab", "Session timeout, on the Advanced tab"]
-why = "The interface decides which VLAN the clients join. A new WLAN starts on the management interface, so it's easy to leave it there."
+why = "The interface decides which VLAN the clients join. This WLAN is still on the management interface."
 
 [[exams.questions]]
 v11 = 5
@@ -1266,7 +1267,7 @@ v11 = 1
 q = "Sort these by whether they describe a virtual machine or a container."
 targets = [
     { name = "Virtual machine", items = ["Has its own operating system", "Kept apart by a hypervisor"] },
-    { name = "Container", items = ["Shares the host's kernel", "Usually starts in about a second"] },
+    { name = "Container", items = ["Shares the host's kernel", "Starts faster, because there's no operating system to boot"] },
 ]
 why = "A virtual machine brings a whole operating system. A container only brings its program and the files it needs, so it's smaller and starts faster."
 
@@ -1352,7 +1353,7 @@ v20 = 0
 v11 = 5
 
 [[exams.questions]]
-q = "A web server hasn't been updated for two years, and it has a known bug that lets people in. What's the missing update an example of?"
+q = "A web server hasn't been updated for two years, and it has a known bug that lets people in. What's the bug an example of?"
 right = ["A vulnerability"]
 wrong = ["An exploit", "A threat", "A mitigation"]
 why = "A vulnerability is the weakness itself. An exploit is what someone uses to take advantage of it, and installing the update is the mitigation."
@@ -1624,7 +1625,7 @@ why = "Waiting until the queue is full is called tail drop. It hits many connect
 q = "Which two are true of TFTP?"
 right = ["It uses UDP port 69", "It has no login"]
 wrong = ["It uses TCP port 21", "It encrypts files", "It can list the files on the server"]
-why = "TFTP is as simple as possible: you ask for a file by name and you get it. That suits a trusted management network, and nowhere else."
+why = "TFTP is as simple as possible: you ask for a file by name and you get it. It has no login, so only use it on a network you trust."
 
 [[exams.questions]]
 q = "Why does FTP use two TCP connections?"
@@ -1777,7 +1778,7 @@ SW3         : ok=0    changed=0    unreachable=1    failed=0
 '''
 right = ["Ansible couldn't log in to SW3, so SW3 wasn't changed"]
 wrong = ["SW3 was already right, so nothing changed", "SW3 rejected one of the commands", "Nothing changed on any switch"]
-why = "Unreachable means Ansible never got in: the address, the route, SSH or the login. On Cisco devices, a failed login often counts as failed instead, so read the message above the recap."
+why = "Unreachable means Ansible never got in: the address, the route, SSH or the login. On Cisco devices, a failed login can count as failed instead, so read the message above the recap."
 
 [[exams.questions]]
 q = "What has to be installed on a switch before Ansible can manage it?"
@@ -1929,7 +1930,7 @@ why = "The same two addresses repeat, so it's a routing loop. Each router thinks
 
 [[exams.questions]]
 v11 = 2
-q = "Fa0/7 stopped working this morning. What happened?"
+q = "Fa0/7 stopped working this morning. What's the most likely cause?"
 exhibit = '''
 SW2# show logging
 Dec 28 08:31:44.902: %SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port Fa0/7
@@ -1939,7 +1940,7 @@ Dec 28 08:31:44.903: %PM-4-ERR_DISABLE: bpduguard error detected on Fa0/7,
 '''
 right = ["Someone plugged a switch in to it"]
 wrong = ["Its cable was unplugged", "Someone ran `shutdown` on it", "Too many devices used it at once"]
-why = "Only switches send BPDUs, and BPDU guard turns the port off when it hears one. Too many devices would be a port security message."
+why = "BPDUs normally come from switches, and BPDU guard turns the port off when one arrives. Too many devices would be a port security message."
 
 [[exams.questions]]
 v20 = 1

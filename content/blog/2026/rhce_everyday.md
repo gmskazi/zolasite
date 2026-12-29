@@ -74,7 +74,7 @@ Now it's RHCSA again, without logging in. Each of these is one job you already k
         enabled: true
 ```
 
-You nearly always need both lines. `state` is about now, and `enabled` is about after a restart. The other states are `stopped`, `restarted` and `reloaded`. Keep the last two for handlers, because they do something every time.
+To have it running now and after a restart, you need both lines. `state` is about now, and `enabled` is about after a restart. The other states are `stopped`, `restarted` and `reloaded`. Keep the last two for handlers, because they do something every time.
 
 Use `ansible.builtin.systemd_service` when you need something that only systemd has, such as `daemon_reload: true` after you add a unit file, or `masked: true`.
 

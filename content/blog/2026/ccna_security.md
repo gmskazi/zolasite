@@ -34,7 +34,7 @@ area = 'Services and security'
 
 ## What you're protecting
 
-Three goals come up in every security course, known as the CIA triad:
+Security has three goals, known as the CIA triad:
 
 | Goal | Means | Broken by |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Three goals come up in every security course, known as the CIA triad:
 
 ### On people
 
-Tricking someone is often easier than breaking in. This is **social engineering**.
+Some attacks trick people, not equipment. This is **social engineering**.
 
 | Trick | How it works |
 | --- | --- |
@@ -98,7 +98,7 @@ Cisco names three parts. None of them is a device.
 | Training | People with a particular job | A course on the new firewall for the network team |
 | Physical access control | The building | Badges, locked racks and cameras |
 
-The last one matters more than it seems. Anyone who can reach a router with a console cable can reset its password.
+The last one matters. Unless you turn password recovery off, anyone who can restart a router with a console cable plugged in can get past its password.
 
 ## Passwords
 
@@ -106,14 +106,14 @@ A password policy says how passwords are made, kept and changed.
 
 | Element | Common advice |
 | --- | --- |
-| Length | The most useful part. Longer beats more complicated |
+| Length | Longer beats more complicated |
 | Complexity | A mix of letters, numbers and symbols |
 | Reuse | Never the same one in two places |
 | Changing | On a schedule in older policies. Newer advice is to change it when it may have been stolen |
 | Storage | In a password manager, not in a file or on a note |
 | Defaults | Change them before the device goes on the network |
 
-Advice has moved on. Since 2017, the US standards body NIST has said that length matters more than forced symbols, and that regular changes lead people to pick worse passwords. The exam may still describe the older rules.
+Advice has moved on. Since 2017, the US standards body NIST has said that length matters more than forced symbols, and that regular changes lead people to pick worse passwords. Cisco's v1.1 list still names complexity, so know both.
 
 ### More than a password
 
@@ -161,11 +161,13 @@ no ip http server
 
 | Line | What it does |
 | --- | --- |
-| `security passwords min-length 12` | Refuses new passwords that are shorter. Old ones stay as they are |
+| `security passwords min-length 12` | Refuses new passwords that are shorter |
 | `login block-for 120 attempts 3 within 60` | After 3 failures in 60 seconds, refuses logins for 120 seconds |
 | `transport input ssh` | Turns off Telnet, which sends passwords as plain text |
 | `exec-timeout 5 0` | Logs you out after 5 minutes of doing nothing |
 | `no ip http server` | Turns off the web page that isn't encrypted |
+
+The first line is only for routers. Catalyst switches don't have it. Some virtual routers don't either: IOS XE 17.18.2 in Cisco Modeling Labs rejects it.
 
 `login block-for` also stops **you** from getting in while it's active, except on the console. Add `login quiet-mode access-class` with an ACL that lists your management network, so you can still log in from there.
 
@@ -173,7 +175,7 @@ no ip http server
 
 | What you see | Likely cause |
 | --- | --- |
-| `Password too short` | The minimum length is doing its job |
+| `Invalid Password length` or `Password too short` | The password is shorter than your minimum. IOS 15.9 also refuses secrets over 25 characters. The wording depends on the software |
 | SSH is refused for everyone, then works again | `login block-for` was triggered. Check the log for who was guessing |
 | You're logged out while reading output | `exec-timeout` is short |
 | A new user can log in but can't configure | They need `privilege 15`, or the enable secret |
@@ -189,3 +191,9 @@ no ip http server
 ## Next
 
 [Guide 16, VPNs](@/blog/2026/ccna_vpns.md), protects traffic after it leaves your building.
+
+## Sources
+
+- NIST: [password advice](https://pages.nist.gov/800-63-3/sp800-63b.html), [and why](https://pages.nist.gov/800-63-FAQ/), [multifactor authentication](https://csrc.nist.gov/glossary/term/multi_factor_authentication), [vulnerability](https://csrc.nist.gov/glossary/term/vulnerability), [phishing](https://csrc.nist.gov/glossary/term/phishing), [pharming](https://csrc.nist.gov/glossary/term/pharming), [watering hole](https://csrc.nist.gov/glossary/term/watering_hole_attack), [man in the middle](https://csrc.nist.gov/glossary/term/man_in_the_middle_attack), [buffer overflow](https://csrc.nist.gov/glossary/term/buffer_overflow), [worm](https://csrc.nist.gov/glossary/term/worm) and [trojan](https://csrc.nist.gov/glossary/term/trojan_horse)
+- CISA: [denial of service](https://www.cisa.gov/news-events/news/understanding-denial-service-attacks) and [reflection and amplification](https://www.cisa.gov/news-events/alerts/2014/01/17/udp-based-amplification-attacks)
+- Cisco: [hardening a device](https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html), [blocking repeated logins](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_usr_cfg/configuration/xe-16-12/sec-usr-cfg-xe-16-12-book/sec-login-enhance.html), [minimum password length](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/security/s1/sec-s1-cr-book/sec-cr-s1.html) and [which devices have it](https://netascode.cisco.com/docs/data_models/iosxe/device/system/)

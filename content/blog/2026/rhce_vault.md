@@ -85,14 +85,14 @@ The `user` module wants a hash, the same as `/etc/shadow` has, not the password 
 The filter makes a different hash each time, so every run would count as a change. There are two ways to stop that:
 
 - `update_password: on_create` only sets it for a new user.
-- `password_hash('sha512', 'saltysalt')` always uses the same salt. That keeps the password right as well, but the salt should be a secret too.
+- `password_hash('sha512', 65534 | random(seed=inventory_hostname) | string)` uses the same salt each time, and a different one for each server. That keeps the password right as well.
 
 ## Stop typing the vault password
 
 Put it in a file on one line, and make sure that nobody else can read it:
 
 ```bash
-echo 'Lantern-58' > vault.pass
+vim vault.pass
 chmod 600 vault.pass
 ```
 
@@ -123,7 +123,7 @@ db_password: !vault |
           6238…
 ```
 
-Don't type a real secret on the command line, because your shell remembers it. Put `--stdin-name db_password` in place of `--name` and the value, and it waits for you to type the secret. Press Ctrl+D twice when you've typed it.
+Don't type a real secret on the command line, because your shell remembers it. Put `--stdin-name db_password` in place of `--name` and the value, and it waits for you to type the secret. Don't press Enter after it, or that's encrypted too. Press Ctrl+D twice.
 
 A common pattern does both jobs. Keep a readable file that says {% raw %}`db_password: "{{ vault_db_password }}"`{% endraw %}, and an encrypted one that sets `vault_db_password`.
 
@@ -157,4 +157,5 @@ The first asks for the old password, then the new one twice. But if `ansible.cfg
 
 - Red Hat: [EX294 objectives](https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux)
 - Ansible: [Ansible Vault](https://docs.ansible.com/projects/ansible-core/2.16/vault_guide/index.html), [ansible-vault](https://docs.ansible.com/projects/ansible-core/2.16/cli/ansible-vault.html), [password_hash](https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/playbooks_filters.html#hashing-and-encrypting-strings-and-passwords) and [the user module](https://docs.ansible.com/projects/ansible-core/2.16/collections/ansible/builtin/user_module.html)
+- Ansible: [encrypting one value](https://docs.ansible.com/projects/ansible-core/2.16/vault_guide/vault_encrypting_content.html), and [keeping the names of secrets readable](https://docs.ansible.com/projects/ansible-core/2.16/tips_tricks/ansible_tips_tricks.html)
 - On the control node: `man ansible-vault`, `ansible-doc ansible.builtin.user`

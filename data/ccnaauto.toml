@@ -1,0 +1,3059 @@
+# The practice labs and tests of the CCNA Automation guides. A guide shows a lab with
+# {{ <rhel_lab id="ccnaauto-git" /> }}, a short test with {{ <quiz id="ccnaauto-git" /> }}, and the full practice exam
+# with {{ <full_exam track="ccnaauto" /> }}. Restart zola serve after changing this file, then run mise run test.
+#
+# The exam topics are Cisco's, for 200-901 CCNAAUTO v1.1. The tasks and questions are original. Never add real exam
+# questions: Cisco's are confidential.
+#
+# data/rhcsa.toml explains how a lab is written. These labs also have:
+#   needs   the parts of the simulator they use: git, web (APIs, and curl for them), docker, ansible or python
+#   apis    which APIs the lab can reach, from static/js/dev-web.js and dev-restconf.js
+#   note    what to say under the lab, if `lab_note` below doesn't fit
+#   said    on a task: a pattern to find in what the command printed. With `ran` too, one command has to match both.
+#   check   can use `api-state`, which prints what an API holds, one thing on each line
+#
+# Every question is in one of Cisco's six sections. Set `section` for a whole test, and again on any question that
+# differs. data/exams.toml explains the kinds of question.
+
+seconds = 72
+full = 100
+exam_page = "@/blog/2026/ccna_automation_practice_exam.md"
+
+# What the guides say under a lab, and around a test.
+lab_note = "This computer and everything it connects to are simulated in your browser."
+quiz_note = "They're original, not Cisco's. There are multiple-choice and matching questions."
+score_note = "Cisco doesn't publish how it scores the real exam or what the pass mark is."
+exam_link = "For every topic at once, take the"
+exam_name = "CCNA Automation practice exam"
+
+[[versions]]
+id = "section"
+name = "v1.1"
+when = "exam 200-901 CCNAAUTO"
+until = "2099-12-31"
+sections = [
+    { name = "Software development and design", share = 15 },
+    { name = "Understanding and using APIs", share = 20 },
+    { name = "Cisco platforms and development", share = 15 },
+    { name = "Application deployment and security", share = 15 },
+    { name = "Infrastructure and automation", share = 20 },
+    { name = "Network fundamentals", share = 15 },
+]
+
+[setups]
+dev = '''
+useradd dev
+'''
+automation = '''
+useradd dev
+echo 'dev ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/dev
+chmod 440 /etc/sudoers.d/dev
+'''
+
+# ---------------------------------------------------------------- 1. The exam, and Bash
+
+[[labs]]
+id = "ccnaauto-bash"
+title = "Set up a project from the command line"
+intro = "You're starting a network automation project. Make its directories, bring in a list of devices, then read a script before you run it."
+user = "dev"
+consoles = ["dev"]
+
+[labs.servers.dev]
+setup = ["dev", '''
+mkdir -p /srv/share /home/dev/old-project/logs
+printf 'SW1 perth 10.1.0.11\nSW2 perth 10.1.0.12\nSW3 sydney 10.2.0.11\nR1 perth 10.1.0.1\nR2 sydney 10.2.0.1\n' > /srv/share/devices.txt
+echo 'nothing to keep' > /home/dev/old-project/logs/old.log
+cat > /srv/share/backup.sh <<'END'
+#!/bin/bash
+# Keeps a copy of the devices at one site.
+site=$1
+if [ -z "$site" ]; then
+  echo "usage: $0 SITE"
+  exit 1
+fi
+cd ~/netauto || exit 1
+mkdir -p "backups/$site"
+grep " $site " inventory.txt > "backups/$site/devices.txt"
+echo "Saved $(wc -l < "backups/$site/devices.txt") devices for $site"
+END
+chmod 644 /srv/share/backup.sh
+chown -R dev:dev /home/dev/old-project
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "In your home directory, make a directory called `netauto` with two more inside it, `scripts` and `backups`."
+answer = '''
+pwd
+mkdir -p netauto/scripts netauto/backups
+ls netauto
+'''
+check = '''
+test -d /home/dev/netauto/scripts
+test -d /home/dev/netauto/backups
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Copy `/srv/share/devices.txt` into `netauto`, and call the copy `inventory.txt`."
+answer = '''
+cp /srv/share/devices.txt netauto/inventory.txt
+cat netauto/inventory.txt
+'''
+check = '''
+cmp -s /srv/share/devices.txt /home/dev/netauto/inventory.txt
+test ! -e /home/dev/netauto/devices.txt
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Move into `netauto`, and list every file there, including the directories, with their permissions."
+answer = '''
+cd netauto
+ls -l
+'''
+said = 'drwx.*backups[\s\S]*inventory\.txt'
+
+[[labs.tasks]]
+on = "dev"
+text = "Set an environment variable called `API_URL` to `https://api.lab.example.com/v1`. Add it to `~/.bashrc` too, so that new shells have it."
+answer = '''
+export API_URL=https://api.lab.example.com/v1
+echo 'export API_URL=https://api.lab.example.com/v1' >> ~/.bashrc
+echo $API_URL
+'''
+check = "su - dev -c 'echo $API_URL' | grep -qx 'https://api.lab.example.com/v1'"
+
+[[labs.tasks]]
+on = "dev"
+text = "Read `/srv/share/backup.sh` and work out what it does. Then copy it into `~/netauto/scripts`, make the copy executable, and run it for `perth`."
+answer = '''
+cat /srv/share/backup.sh
+cp /srv/share/backup.sh ~/netauto/scripts/
+chmod +x ~/netauto/scripts/backup.sh
+~/netauto/scripts/backup.sh perth
+cat ~/netauto/backups/perth/devices.txt
+'''
+check = '''
+test -x /home/dev/netauto/scripts/backup.sh
+test "$(wc -l < /home/dev/netauto/backups/perth/devices.txt)" = 3
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Delete the directory `~/old-project` and everything in it."
+answer = '''
+ls -R ~/old-project
+rm -r ~/old-project
+'''
+check = "test ! -e /home/dev/old-project"
+
+# ---------------------------------------------------------------- 2. JSON, XML and YAML
+
+[[labs]]
+id = "ccnaauto-data"
+title = "Read JSON, XML and YAML with Python"
+intro = "The same devices are in three files, in three formats. Read each one with Python, and turn one format into another."
+note = "Python is real. The computer it runs on is simulated in your browser."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "python"]
+
+[labs.servers.dev]
+setup = ["dev", '''
+cat > /home/dev/devices.json <<'END'
+{"site": "perth", "devices": [{"name": "SW1", "ip": "10.1.0.11", "vlans": [10, 20], "managed": true}, {"name": "SW2", "ip": "10.1.0.12", "vlans": [10, 30], "managed": false}, {"name": "R1", "ip": "10.1.0.1", "vlans": [], "managed": true}]}
+END
+cat > /home/dev/devices.xml <<'END'
+<?xml version="1.0"?>
+<site name="perth">
+  <device type="switch">
+    <name>SW1</name>
+    <ip>10.1.0.11</ip>
+  </device>
+  <device type="switch">
+    <name>SW2</name>
+    <ip>10.1.0.12</ip>
+  </device>
+  <device type="router">
+    <name>R1</name>
+    <ip>10.1.0.1</ip>
+  </device>
+</site>
+END
+cat > /home/dev/broken.json <<'END'
+{
+  "hostname": "SW4",
+  "vlans": [10, 20,],
+  "uplink": 'Gi0/24',
+  "managed": True
+}
+END
+chown dev:dev /home/dev/*
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "`devices.json` is all on one line. Print it with one value on each line, so that you can see its shape."
+answer = "python3 -m json.tool devices.json"
+said = '\n\s+\{\n\s+"name": "SW1",'
+
+[[labs.tasks]]
+on = "dev"
+text = "Write a script called `names.py` that loads `devices.json` and prints the name of each device on its own line. Then run it."
+answer = '''
+vim names.py
+import json
+
+with open("devices.json") as file:
+    data = json.load(file)
+
+for device in data["devices"]:
+    print(device["name"])
+:wq
+python3 names.py
+'''
+ran = 'python3? .*names\.py'
+said = '^SW1\nSW2\nR1$'
+
+[[labs.tasks]]
+on = "dev"
+text = "Write `managed.py` to print only the devices that are managed, with the number of VLANs each one has, such as `SW1 2`."
+answer = '''
+vim managed.py
+import json
+
+with open("devices.json") as file:
+    data = json.load(file)
+
+for device in data["devices"]:
+    if device["managed"]:
+        print(device["name"], len(device["vlans"]))
+:wq
+python3 managed.py
+'''
+ran = 'python3? .*managed\.py'
+said = '^SW1\W+2\nR1\W+0$'
+
+[[labs.tasks]]
+on = "dev"
+text = "Write `routers.py` to read `devices.xml`, and print the name and address of every device whose `type` is `router`."
+answer = '''
+vim routers.py
+import xml.etree.ElementTree as ET
+
+root = ET.parse("devices.xml").getroot()
+for device in root.findall("device"):
+    if device.get("type") == "router":
+        print(device.find("name").text, device.find("ip").text)
+:wq
+python3 routers.py
+'''
+ran = 'python3? .*routers\.py'
+said = '^R1\W+10\.1\.0\.1$'
+
+[[labs.tasks]]
+on = "dev"
+text = "Write `convert.py` to load `devices.json` and save the same data as YAML, in `devices.yaml`."
+answer = '''
+vim convert.py
+import json
+
+import yaml
+
+with open("devices.json") as file:
+    data = json.load(file)
+
+with open("devices.yaml", "w") as file:
+    yaml.safe_dump(data, file, sort_keys=False)
+:wq
+python3 convert.py
+cat devices.yaml
+'''
+check = '''
+grep -q '^site: perth$' /home/dev/devices.yaml
+grep -q '^devices:$' /home/dev/devices.yaml
+grep -q 'name: SW2$' /home/dev/devices.yaml
+grep -q 'managed: false$' /home/dev/devices.yaml
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "`broken.json` isn't valid JSON, and there are three mistakes in it. Find them, and fix the file until Python can load it."
+answer = '''
+python3 -m json.tool broken.json
+vim broken.json
+:%d
+{
+  "hostname": "SW4",
+  "vlans": [10, 20],
+  "uplink": "Gi0/24",
+  "managed": true
+}
+:wq
+python3 -m json.tool broken.json
+'''
+ran = 'python3? .*broken\.json'
+said = '"hostname": "SW4",[\s\S]*"uplink": "Gi0/24",[\s\S]*"managed": true'
+
+# ---------------------------------------------------------------- 3. Functions, classes and tests
+
+[[labs]]
+id = "ccnaauto-tests"
+title = "Write a test, watch it fail, then fix the code"
+intro = "`subnet.py` works out how many hosts fit in a subnet, but it's wrong. Prove it with a unit test before you fix it. Then write some code the other way round, test first."
+note = "Python is real. The computer it runs on is simulated in your browser."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "python"]
+
+[labs.servers.dev]
+setup = ["dev", '''
+cat > /home/dev/subnet.py <<'END'
+def usable_hosts(prefix):
+    """How many addresses in an IPv4 subnet can be given to hosts."""
+    return 2 ** (32 - prefix)
+END
+chown dev:dev /home/dev/subnet.py
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "Try the function first. In one command, print what it gives for a /24."
+answer = '''
+cat subnet.py
+python3 -c 'from subnet import usable_hosts; print(usable_hosts(24))'
+'''
+said = '\b256\b'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Write a unit test in `test_subnet.py`, and run it. It should fail.
+Make a class based on `unittest.TestCase`
+Test that `usable_hosts(24)` is 254
+'''
+answer = '''
+vim test_subnet.py
+import unittest
+
+from subnet import usable_hosts
+
+
+class TestUsableHosts(unittest.TestCase):
+    def test_slash_24(self):
+        self.assertEqual(usable_hosts(24), 254)
+
+
+if __name__ == "__main__":
+    unittest.main()
+:wq
+python3 -m unittest test_subnet
+'''
+said = '256 != 254[\s\S]*FAILED \(failures=1\)'
+
+[[labs.tasks]]
+on = "dev"
+text = "Now fix `subnet.py`. The network and broadcast addresses can't be given to hosts. Run the test again until it passes."
+after = true
+answer = '''
+vim subnet.py
+:%d
+def usable_hosts(prefix):
+    """How many addresses in an IPv4 subnet can be given to hosts."""
+    return 2 ** (32 - prefix) - 2
+:wq
+python3 -m unittest test_subnet
+'''
+said = 'Ran [1-9]\d* tests? in [\s\S]*\nOK$'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+A prefix of 40 makes no sense, so `usable_hosts(40)` should raise a `ValueError`. Write the test first and see it fail, then change the function.
+Add a test to `test_subnet.py` that uses `assertRaises`
+Finish with both tests passing
+'''
+after = true
+answer = '''
+vim test_subnet.py
+:%d
+import unittest
+
+from subnet import usable_hosts
+
+
+class TestUsableHosts(unittest.TestCase):
+    def test_slash_24(self):
+        self.assertEqual(usable_hosts(24), 254)
+
+    def test_prefix_too_long(self):
+        with self.assertRaises(ValueError):
+            usable_hosts(40)
+
+
+if __name__ == "__main__":
+    unittest.main()
+:wq
+python3 -m unittest test_subnet
+vim subnet.py
+:%d
+def usable_hosts(prefix):
+    """How many addresses in an IPv4 subnet can be given to hosts."""
+    if not 0 <= prefix <= 30:
+        raise ValueError("the prefix has to be from 0 to 30")
+    return 2 ** (32 - prefix) - 2
+:wq
+python3 -m unittest -v test_subnet
+'''
+said = 'Ran ([2-9]|[1-9]\d+) tests in [\s\S]*\nOK$'
+check = "grep -q 'assertRaises(ValueError' /home/dev/test_subnet.py"
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Put related data and code together in a class. In `device.py`, write a class called `Device`.
+It's made with a name and an address, as in `Device("SW1", "10.1.0.11")`
+Its method `ssh_command` returns `ssh admin@10.1.0.11`
+Import it in a second file or with `python3 -c`, and print what the method returns
+'''
+answer = '''
+vim device.py
+class Device:
+    def __init__(self, name, ip):
+        self.name = name
+        self.ip = ip
+
+    def ssh_command(self):
+        return f"ssh admin@{self.ip}"
+:wq
+python3 -c 'from device import Device; print(Device("SW1", "10.1.0.11").ssh_command())'
+'''
+said = '^ssh admin@10\.1\.0\.11$'
+check = "grep -q '^class Device' /home/dev/device.py"
+
+# ---------------------------------------------------------------- 4. Git
+
+[[labs]]
+id = "ccnaauto-git"
+title = "Change a config with Git, and settle a conflict"
+intro = "The team keeps its switch configs in a Git repository at /srv/git/site.git. Change one on a branch, then deal with a colleague who changed the same line."
+user = "dev"
+consoles = ["dev"]
+needs = ["git"]
+
+[labs.servers.dev]
+packages = ["git-core"]
+setup = ["dev", '''
+install -d -o dev -g dev /srv/git
+cat > /root/seed.sh <<'END'
+git init -q --bare -b main /srv/git/site.git
+git clone -q /srv/git/site.git /tmp/seed 2> /dev/null
+cd /tmp/seed
+git config user.name Kim
+git config user.email kim@lab.example.com
+printf 'hostname SW1\nvlan 10\nvlan 20\nntp server 10.1.0.5\nlogging host 10.1.0.8\n' > switch.cfg
+echo 'api_key: lab-key-write' > secrets.yml
+git add .
+git commit -q -m 'Add the config of SW1'
+git push -q origin main
+git switch -q -c kim-ntp
+sed -i 's/^ntp server .*/ntp server 10.1.0.7/' switch.cfg
+git commit -q -a -m 'Move NTP to the new server'
+git push -q origin kim-ntp
+END
+su - dev -c 'bash -s' < /root/seed.sh
+rm -rf /tmp/seed /root/seed.sh
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "Tell Git who you are, for every repository: the name `Dev User` and the address `dev@lab.example.com`."
+answer = '''
+git config --global user.name 'Dev User'
+git config --global user.email dev@lab.example.com
+'''
+check = '''
+su - dev -c 'git config --global user.name' | grep -qx 'Dev User'
+su - dev -c 'git config --global user.email' | grep -qx dev@lab.example.com
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Clone `/srv/git/site.git` into your home directory, then look at its history and its branches."
+answer = '''
+git clone /srv/git/site.git
+cd site
+git log --oneline
+git branch -a
+'''
+check = "su - dev -c 'git -C site remote get-url origin' | grep -q /srv/git/site.git"
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+`secrets.yml` should never have been committed.
+Stop tracking it, but keep the file on your disk
+Add its name to `.gitignore`, so that it doesn't come back
+Commit both changes on `main`
+'''
+answer = '''
+git rm --cached secrets.yml
+echo secrets.yml > .gitignore
+git add .gitignore
+git status
+git commit -m 'Stop tracking the secrets file'
+'''
+check = '''
+test -f /home/dev/site/secrets.yml
+su - dev -c 'git -C site ls-tree --name-only main' | grep -qx .gitignore
+su - dev -c 'git -C site ls-tree --name-only main' | grep -c secrets | grep -qx 0
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Make a branch called `ntp`, and switch to it. On it, change the NTP server in `switch.cfg` to `10.1.0.9`. Look at the difference before you commit it."
+answer = '''
+git switch -c ntp
+sed -i 's/10.1.0.5/10.1.0.9/' switch.cfg
+git diff
+git commit -a -m 'Use the NTP server at 10.1.0.9'
+'''
+check = "su - dev -c 'git -C site show ntp:switch.cfg' | grep -q 'ntp server 10.1.0'"
+ran = 'git diff'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Kim changed the same line on a branch called `kim-ntp`. While you're on `ntp`, merge `origin/kim-ntp` into it.
+Git can't choose between the two addresses, so open the file and keep Kim's, `10.1.0.7`
+Leave no conflict markers behind, then finish the merge
+'''
+after = true
+answer = '''
+git merge origin/kim-ntp
+git status
+cat switch.cfg
+vim switch.cfg
+:%d
+hostname SW1
+vlan 10
+vlan 20
+ntp server 10.1.0.7
+logging host 10.1.0.8
+:wq
+git add switch.cfg
+git commit -m "Merge Kim's NTP change"
+git log --oneline --graph
+'''
+check = '''
+test ! -e /home/dev/site/.git/MERGE_HEAD
+su - dev -c 'git -C site show ntp:switch.cfg' | grep -qx 'ntp server 10.1.0.7'
+su - dev -c 'git -C site show ntp:switch.cfg' | grep -cE '^(<<<<<<<|=======|>>>>>>>)|10.1.0.9' | grep -qx 0
+su - dev -c 'git -C site log --oneline ntp' | grep -q 'Move NTP to the new server'
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Merge `ntp` into `main`, and push `main` to the team's repository."
+after = true
+answer = '''
+git switch main
+git merge ntp
+git push
+'''
+check = '''
+su - dev -c 'git -C /srv/git/site.git show main:switch.cfg' | grep -qx 'ntp server 10.1.0.7'
+su - dev -c 'git -C /srv/git/site.git ls-tree --name-only main' | grep -qx .gitignore
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "The work is merged, so delete your `ntp` branch."
+after = true
+answer = '''
+git branch -d ntp
+git branch
+'''
+check = "su - dev -c 'git -C site branch' | grep -c ntp | grep -qx 0"
+
+# ---------------------------------------------------------------- 5. REST APIs with curl
+
+[[labs]]
+id = "ccnaauto-apis"
+title = "Use a REST API with curl"
+intro = "The inventory API from this guide is at https://api.lab.example.com/v1. The key `lab-key-read` can only read, and `lab-key-write` can change things too."
+note = "This computer and the API are simulated in your browser. Nothing you send leaves this page."
+user = "dev"
+consoles = ["dev"]
+needs = ["web"]
+apis = ["inventory"]
+
+[labs.servers.dev]
+setup = ["dev"]
+
+[[labs.tasks]]
+on = "dev"
+text = "Ask for `/v1/devices` without a key, and include the response headers in the output. Which status code do you get?"
+answer = "curl -i https://api.lab.example.com/v1/devices"
+said = 'HTTP/1.1 401 Unauthorized'
+
+[[labs.tasks]]
+on = "dev"
+text = "Ask again with the read-only key. Use the filters to get only the `access` switches at `perth`."
+answer = "curl -H 'X-API-Key: lab-key-read' 'https://api.lab.example.com/v1/devices?site=perth&role=access'"
+said = '^\{"total": ?2,[\s\S]*"SW1"[\s\S]*"SW2"'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Add a new device. The API answers 201 when it's made.
+The name is `SW4`, the site is `perth`, and the role is `access`
+The address is `10.1.0.14`
+'''
+answer = '''
+curl -i -X POST https://api.lab.example.com/v1/devices -H 'X-API-Key: lab-key-write' -H 'Content-Type: application/json' -d '{"name": "SW4", "site": "perth", "role": "access", "ip": "10.1.0.14"}'
+'''
+check = "api-state api.lab | grep '\"name\":\"SW4\"' | grep '\"site\":\"perth\"' | grep '\"role\":\"access\"' | grep -q '\"ip\":\"10.1.0.14\"'"
+
+[[labs.tasks]]
+on = "dev"
+text = "SW3 has the ID 3, and it isn't managed yet. Set `managed` to `true` and leave the rest of it as it is."
+answer = '''
+curl -X PATCH https://api.lab.example.com/v1/devices/3 -H 'X-API-Key: lab-key-write' -H 'Content-Type: application/json' -d '{"managed": true}'
+'''
+check = "api-state api.lab | grep '\"name\":\"SW3\"' | grep '\"role\":\"core\"' | grep '\"vlans\":\\[10,20,30\\]' | grep -q '\"managed\":true'"
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Use a token in place of a key. Send the user name `dev` and the password `practice` to `/v1/token` with basic authentication, then use the token you get as a bearer token.
+With it, delete the firewall, which has the ID 6
+'''
+answer = '''
+curl -X POST -u dev:practice https://api.lab.example.com/v1/token
+TOKEN=$(curl -s -X POST -u dev:practice https://api.lab.example.com/v1/token | cut -d '"' -f 4)
+curl -i -X DELETE https://api.lab.example.com/v1/devices/6 -H "Authorization: Bearer $TOKEN"
+'''
+ran = 'curl .*Bearer'
+check = "test \"$(api-state api.lab | grep -c FW1)\" = 0"
+
+[[labs.tasks]]
+on = "dev"
+text = "Ask for the firewall again, but print only the status code. It should be 404 now."
+after = true
+answer = "curl -s -o /dev/null -w '%{http_code}\\n' -H 'X-API-Key: lab-key-read' https://api.lab.example.com/v1/devices/6"
+said = '^404$'
+
+# ---------------------------------------------------------------- 6. APIs with Python
+
+[[labs]]
+id = "ccnaauto-requests"
+title = "Call an API from Python"
+intro = "This is the same inventory API, now from Python with the requests library. The key `lab-key-write` can read and change things."
+note = "Python and its requests library are real. This computer and the API are simulated in your browser, and nothing you send leaves this page."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "python"]
+apis = ["inventory"]
+
+[labs.servers.dev]
+setup = ["dev", '''
+cat > /home/dev/add.py <<'END'
+import json
+import os
+
+import requests
+
+url = "https://api.lab.example.com/v1/devices"
+headers = {"X-API-Key": os.environ["API_KEY"]}
+device = {"name": "SW5", "site": "perth", "role": "acess", "ip": "10.1.0.15"}
+
+response = requests.post(url, headers=headers, data=json.dumps(device), timeout=5)
+print(response.status_code, response.text)
+END
+cat > /home/dev/busy.py <<'END'
+import os
+
+import requests
+
+url = "https://api.lab.example.com/v1/devices"
+headers = {"X-API-Key": os.environ["API_KEY"]}
+
+for number in range(1, 16):
+    response = requests.get(url, headers=headers, timeout=5)
+    response.raise_for_status()
+    print(number, response.status_code)
+END
+chown dev:dev /home/dev/*.py
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "Keep the key out of your code. Put `lab-key-write` in an environment variable called `API_KEY`, and check that Python can read it."
+answer = '''
+export API_KEY=lab-key-write
+python3 -c 'import os; print(os.environ["API_KEY"])'
+'''
+ran = 'python3?'
+said = 'lab-key-write'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Write `sydney.py` to print the name and address of every device at `sydney`.
+Let `requests` build the query, with `params`
+Take the key from the environment
+Stop with an error if the request fails, with `raise_for_status()`
+'''
+answer = '''
+vim sydney.py
+import os
+
+import requests
+
+url = "https://api.lab.example.com/v1/devices"
+headers = {"X-API-Key": os.environ["API_KEY"]}
+
+response = requests.get(url, headers=headers, params={"site": "sydney"}, timeout=5)
+response.raise_for_status()
+for device in response.json()["devices"]:
+    print(device["name"], device["ip"])
+:wq
+python3 sydney.py
+'''
+ran = 'python3? .*sydney\.py'
+said = '^SW3\W+10\.2\.0\.11\nR2\W+10\.2\.0\.1\nFW1\W+10\.2\.0\.2$'
+check = '''
+grep -q 'params' /home/dev/sydney.py
+grep -q 'raise_for_status()' /home/dev/sydney.py
+grep -c 'lab-key' /home/dev/sydney.py | grep -qx 0
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "`add.py` should add a switch called SW5, but the API refuses it. Run it, use the status code and the message to work out why, and fix it. There are two mistakes."
+answer = '''
+python3 add.py
+vim add.py
+:%d
+import os
+
+import requests
+
+url = "https://api.lab.example.com/v1/devices"
+headers = {"X-API-Key": os.environ["API_KEY"]}
+device = {"name": "SW5", "site": "perth", "role": "access", "ip": "10.1.0.15"}
+
+response = requests.post(url, headers=headers, json=device, timeout=5)
+print(response.status_code, response.text)
+:wq
+python3 add.py
+'''
+check = "api-state api.lab | grep '\"name\":\"SW5\"' | grep -q '\"role\":\"access\"'"
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+`busy.py` sends 15 requests, but the API only allows 10 in 10 seconds. Change it so that all 15 work.
+When the status code is 429, wait for the number of seconds in the `Retry-After` header, then send the request again
+'''
+answer = '''
+python3 busy.py
+vim busy.py
+:%d
+import os
+import time
+
+import requests
+
+url = "https://api.lab.example.com/v1/devices"
+headers = {"X-API-Key": os.environ["API_KEY"]}
+
+for number in range(1, 16):
+    response = requests.get(url, headers=headers, timeout=5)
+    while response.status_code == 429:
+        time.sleep(int(response.headers["Retry-After"]))
+        response = requests.get(url, headers=headers, timeout=5)
+    response.raise_for_status()
+    print(number, response.status_code)
+:wq
+python3 busy.py
+'''
+ran = 'python3? .*busy\.py'
+said = '(?:^|\n)15 200$'
+check = "grep -q 'Retry-After' /home/dev/busy.py"
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Write `token.py` to log in and make one change.
+Post to `/v1/token` with basic authentication, as `dev` with the password `practice`
+Send the token that comes back as a bearer token, and set `managed` to `true` on the device with the ID 6
+Print the status code
+'''
+answer = '''
+vim token.py
+import requests
+
+base = "https://api.lab.example.com/v1"
+login = requests.post(f"{base}/token", auth=("dev", "practice"), timeout=5)
+login.raise_for_status()
+headers = {"Authorization": "Bearer " + login.json()["token"]}
+
+response = requests.patch(f"{base}/devices/6", headers=headers, json={"managed": True}, timeout=5)
+print(response.status_code)
+:wq
+python3 token.py
+'''
+ran = 'python3? .*token\.py'
+said = '\b200\b'
+check = "api-state api.lab | grep '\"name\":\"FW1\"' | grep -q '\"managed\":true'"
+
+# ---------------------------------------------------------------- 8. Scripts for Cisco platforms
+
+[[labs]]
+id = "ccnaauto-scripts"
+title = "Get devices and clients, and post to a space"
+intro = "Three scripts for three platforms: the Meraki dashboard, Catalyst Center and Webex. The keys, networks and devices are made up for this lab, and they're in `notes.txt`."
+note = "Python is real, and so are the Meraki and Webex libraries. This computer, the platforms and their data are simulated in your browser, and nothing you send leaves this page."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "python"]
+apis = ["meraki", "catalyst", "webex"]
+
+[labs.servers.dev]
+setup = ["dev", '''
+cat > /home/dev/notes.txt <<'END'
+Meraki
+  API key           practice-key-not-real
+  organization ID   549236
+  Perth network ID  L_646829496481105433
+
+Catalyst Center
+  address           catalyst.lab.example.com (its certificate is self-signed)
+  user              dev
+  password          practice
+
+Webex
+  access token      practice-token-not-real
+END
+chown dev:dev /home/dev/notes.txt
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "Read `notes.txt`. Then put the Meraki key in the environment variable that the Meraki library reads by itself, `MERAKI_DASHBOARD_API_KEY`."
+answer = '''
+cat notes.txt
+export MERAKI_DASHBOARD_API_KEY=practice-key-not-real
+echo $MERAKI_DASHBOARD_API_KEY
+'''
+ran = 'MERAKI_DASHBOARD_API_KEY'
+said = 'practice-key-not-real'
+
+[[labs.tasks]]
+on = "dev"
+text = "Write `devices.py` with the Meraki library. Print the name and model of every device in the organization, one on each line."
+answer = '''
+vim devices.py
+import meraki
+
+dashboard = meraki.DashboardAPI(suppress_logging=True)
+devices = dashboard.organizations.getOrganizationDevices("549236", total_pages="all")
+for device in devices:
+    print(device["name"], device["model"])
+:wq
+python3 devices.py
+'''
+ran = 'python3? .*devices\.py'
+said = 'perth-sw1\W+MS130-24P[\s\S]*sydney-ap1\W+MR46'
+
+[[labs.tasks]]
+on = "dev"
+text = "Write `clients.py` to print the description and address of every client seen on the Perth network."
+answer = '''
+vim clients.py
+import meraki
+
+dashboard = meraki.DashboardAPI(suppress_logging=True)
+clients = dashboard.networks.getNetworkClients("L_646829496481105433", total_pages="all")
+for client in clients:
+    print(client["description"], client["ip"])
+:wq
+python3 clients.py
+'''
+ran = 'python3? .*clients\.py'
+said = '\d+\.\d+\.\d+\.\d+'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Catalyst Center has two steps, so write `catalyst.py` with `requests`.
+Get a token from `/dna/system/api/v1/auth/token` with a `POST` and basic authentication
+Send it in `X-Auth-Token`, and get `/dna/intent/api/v1/network-device`
+Print the hostname and management address of each device
+'''
+answer = '''
+vim catalyst.py
+import requests
+import urllib3
+
+urllib3.disable_warnings()  # only because this lab's certificate is self-signed
+base = "https://catalyst.lab.example.com"
+
+login = requests.post(f"{base}/dna/system/api/v1/auth/token", auth=("dev", "practice"), verify=False, timeout=10)
+login.raise_for_status()
+headers = {"X-Auth-Token": login.json()["Token"]}
+
+response = requests.get(f"{base}/dna/intent/api/v1/network-device", headers=headers, verify=False, timeout=10)
+response.raise_for_status()
+for device in response.json()["response"]:
+    print(device["hostname"], device["managementIpAddress"])
+:wq
+python3 catalyst.py
+'''
+ran = 'python3? .*catalyst\.py'
+said = 'perth-dist1\W+\d+\.\d+\.\d+\.\d+[\s\S]*perth-edge1\W+\d+\.\d+\.\d+\.\d+'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Write `webex.py` to manage a Webex space. The library reads its token from `WEBEX_ACCESS_TOKEN`.
+Make a space called `Change window`
+Add `kim@lab.example.com` to it
+Post `SW1 restarts at 22:00` in it
+'''
+answer = '''
+export WEBEX_ACCESS_TOKEN=practice-token-not-real
+vim webex.py
+from webexpythonsdk import WebexAPI
+
+api = WebexAPI()
+room = api.rooms.create("Change window")
+api.memberships.create(roomId=room.id, personEmail="kim@lab.example.com")
+api.messages.create(roomId=room.id, text="SW1 restarts at 22:00")
+print("Posted in", room.title)
+:wq
+python3 webex.py
+'''
+check = '''
+api-state webexapis | grep -q '"title":"Change window"'
+api-state webexapis | grep -q '"personEmail":"kim@lab.example.com"'
+api-state webexapis | grep -q '"text":"SW1 restarts at 22:00"'
+'''
+
+# ---------------------------------------------------------------- 9. YANG and RESTCONF
+
+[[labs]]
+id = "ccnaauto-restconf"
+title = "Configure a router with RESTCONF"
+intro = "router1.lab.example.com answers RESTCONF with the ietf-interfaces model. Log in as `dev` with the password `practice`. Its certificate is self-signed, so curl needs `-k`."
+note = "Python is real. This computer and the router are simulated in your browser. The router doesn't run Cisco IOS XE, and only knows the parts of the data that this guide uses."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "python"]
+apis = ["router"]
+
+[labs.servers.dev]
+setup = ["dev"]
+
+[[labs.tasks]]
+on = "dev"
+text = "Get the interface `GigabitEthernet2` from `ietf-interfaces:interfaces`, as JSON."
+answer = '''
+curl -k -u dev:practice -H 'Accept: application/yang-data+json' https://router1.lab.example.com/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet2
+'''
+said = '"ietf-interfaces:interface": \{[\s\S]*"name": "GigabitEthernet2"'
+
+[[labs.tasks]]
+on = "dev"
+text = "Get the same interface without asking for JSON. Which format do you get?"
+answer = "curl -k -u dev:practice https://router1.lab.example.com/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet2"
+said = '<interface xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">'
+
+[[labs.tasks]]
+on = "dev"
+text = "Turn on `GigabitEthernet3`, and give it the description `Link to SW2`. Change only those two things."
+answer = '''
+curl -k -i -u dev:practice -X PATCH https://router1.lab.example.com/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet3 -H 'Content-Type: application/yang-data+json' -d '{"ietf-interfaces:interface": {"description": "Link to SW2", "enabled": true}}'
+'''
+check = '''
+api-state router1 | grep '"name":"GigabitEthernet3"' | grep '"enabled":true' | grep -q '"description":"Link to SW2"'
+api-state router1 | grep '"name":"GigabitEthernet3"' | grep -q ethernetCsmacd
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Create `Loopback10` with one request, and look for the status code 201.
+Its type is `iana-if-type:softwareLoopback`, and it's enabled
+Its IPv4 address is `10.10.10.10` with the netmask `255.255.255.255`
+'''
+answer = '''
+vim loopback.json
+{
+  "ietf-interfaces:interface": {
+    "name": "Loopback10",
+    "type": "iana-if-type:softwareLoopback",
+    "enabled": true,
+    "ietf-ip:ipv4": {
+      "address": [{"ip": "10.10.10.10", "netmask": "255.255.255.255"}]
+    }
+  }
+}
+:wq
+curl -k -i -u dev:practice -X PUT https://router1.lab.example.com/restconf/data/ietf-interfaces:interfaces/interface=Loopback10 -H 'Content-Type: application/yang-data+json' -d @loopback.json
+'''
+check = '''
+api-state router1 | grep '"name":"Loopback10"' | grep softwareLoopback | grep '"enabled":true' | grep '"ip":"10.10.10.10"' | grep -q '"netmask":"255.255.255.255"'
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Write `interfaces.py` with `requests` to print the name of every interface on the router, and whether it's enabled."
+answer = '''
+vim interfaces.py
+import requests
+import urllib3
+
+urllib3.disable_warnings()  # only because this lab's certificate is self-signed
+url = "https://router1.lab.example.com/restconf/data/ietf-interfaces:interfaces"
+headers = {"Accept": "application/yang-data+json"}
+
+response = requests.get(url, headers=headers, auth=("dev", "practice"), verify=False, timeout=10)
+response.raise_for_status()
+for interface in response.json()["ietf-interfaces:interfaces"]["interface"]:
+    print(interface["name"], interface["enabled"])
+:wq
+python3 interfaces.py
+'''
+ran = 'python3? .*interfaces\.py'
+said = 'GigabitEthernet1\W+True\nGigabitEthernet2\W+True\nGigabitEthernet3\W+(?:True|False)'
+
+[[labs.tasks]]
+on = "dev"
+text = "Delete `Loopback10`."
+after = true
+answer = "curl -k -i -u dev:practice -X DELETE https://router1.lab.example.com/restconf/data/ietf-interfaces:interfaces/interface=Loopback10"
+check = "test \"$(api-state router1 | grep -c Loopback10)\" = 0"
+
+# ---------------------------------------------------------------- 10. Docker
+
+[[labs]]
+id = "ccnaauto-docker"
+title = "Build an image and run it"
+intro = "There's a one-page website in `~/site`. Put it in a Docker image, run it, then ship a new version."
+note = "This computer and its Docker are simulated in your browser. Nothing is downloaded or run for real."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "docker"]
+
+[labs.servers.dev]
+packages = ["docker-ce-cli"]
+setup = ["dev", '''
+groupadd docker
+usermod -aG docker dev
+mkdir /home/dev/site
+echo '<h1>Network status: version 1</h1>' > /home/dev/site/index.html
+chown -R dev:dev /home/dev/site
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "Run `python3 -V` in a container made from `python:3.14-slim`, and have the container removed when it ends."
+answer = '''
+docker run --rm python:3.14-slim python3 -V
+docker images
+'''
+ran = 'docker run .*--rm'
+said = 'Python 3\.14'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+In `~/site`, write a `Dockerfile`.
+Start from `python:3.14-slim`, and work in `/srv/site`
+Copy `index.html` into it
+Say that it uses port 8000, and run it as the user `nobody`
+Start it with `python3 -m http.server 8000`
+'''
+answer = '''
+cd ~/site
+vim Dockerfile
+FROM python:3.14-slim
+WORKDIR /srv/site
+COPY index.html .
+EXPOSE 8000
+USER nobody
+CMD ["python3", "-m", "http.server", "8000"]
+:wq
+'''
+check = '''
+grep -qiE '^FROM +python:3.14-slim' /home/dev/site/Dockerfile
+grep -qiE '^WORKDIR +/srv/site' /home/dev/site/Dockerfile
+grep -qiE '^COPY +.*index.html|^COPY +\. ' /home/dev/site/Dockerfile
+grep -qiE '^EXPOSE +8000' /home/dev/site/Dockerfile
+grep -qiE '^USER +nobody' /home/dev/site/Dockerfile
+grep -qiE '^CMD .*http.server.*8000' /home/dev/site/Dockerfile
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Build the image, and tag it `status:1.0`."
+answer = '''
+docker build -t status:1.0 .
+docker images
+'''
+check = "docker images | grep -q '^status:1.0 '"
+
+[[labs.tasks]]
+on = "dev"
+text = "Run it in the background as a container called `web`, with port 8080 on this computer leading to port 8000 in the container. Then open the page with curl."
+after = true
+answer = '''
+docker run -d --name web -p 8080:8000 status:1.0
+docker ps
+curl http://localhost:8080
+'''
+ran = 'curl .*8080'
+check = "docker ps --format '{{.Names}} {{.Ports}}' | grep '^web ' | grep -q '8080->8000'"
+
+[[labs.tasks]]
+on = "dev"
+text = "Look at what the web server has logged, then use `docker exec` to see which user it runs as."
+after = true
+answer = '''
+docker logs web
+docker exec web id
+'''
+ran = 'docker exec .*web'
+said = 'nobody'
+
+[[labs.tasks]]
+on = "dev"
+text = '''
+Ship version 2.
+Change `index.html` so that it says `version 2`, and build it as `status:2.0`
+Replace the container with a new one called `web`, from the new image and on the same port
+'''
+after = true
+answer = '''
+sed -i 's/version 1/version 2/' index.html
+docker build -t status:2.0 .
+docker stop web
+docker rm web
+docker run -d --name web -p 8080:8000 status:2.0
+curl http://localhost:8080
+'''
+check = '''
+docker ps --format '{{.Names}} {{.Image}} {{.Ports}}' | grep '^web status:2.0 ' | grep -q '8080->8000'
+curl -s http://localhost:8080 | grep -q 'version 2'
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "Nothing uses the image `status:1.0` now, so remove it."
+after = true
+answer = '''
+docker rmi status:1.0
+docker images
+'''
+check = "docker images | grep -c 'status:1.0' | grep -qx 0"
+
+# ---------------------------------------------------------------- 12. Application security
+
+[[labs]]
+id = "ccnaauto-security"
+title = "Find four security holes and close them"
+intro = "These small scripts all work, and none of them is safe. Break each one yourself first, then fix it."
+note = "Python and its SQLite database are real. The computer they run on is simulated in your browser."
+user = "dev"
+consoles = ["dev"]
+needs = ["web", "python"]
+
+[labs.servers.dev]
+setup = ["dev", '''
+cat > /home/dev/find.py <<'END'
+import sqlite3
+import sys
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE devices (name TEXT, ip TEXT, password TEXT)")
+db.executemany("INSERT INTO devices VALUES (?, ?, ?)", [
+    ("SW1", "10.1.0.11", "river-54"),
+    ("SW2", "10.1.0.12", "stone-18"),
+    ("R1", "10.1.0.1", "maple-77"),
+])
+
+name = sys.argv[1]
+rows = db.execute(f"SELECT name, ip FROM devices WHERE name = '{name}'").fetchall()
+for row in rows:
+    print(*row)
+print(len(rows), "found")
+END
+cat > /home/dev/comment.py <<'END'
+import sys
+
+comment = sys.argv[1]
+print("<h1>Comments</h1>")
+print(f"<p>{comment}</p>")
+END
+cat > /home/dev/report.py <<'END'
+API_KEY = "lab-key-write"
+
+print("Sending the report with a key that ends in", API_KEY[-5:])
+END
+echo 'API_KEY=lab-key-write' > /home/dev/.env
+chmod 644 /home/dev/.env
+chown dev:dev /home/dev/*.py /home/dev/.env
+''']
+
+[[labs.tasks]]
+on = "dev"
+text = "`find.py` looks up one device by name. Try it with `SW1`. Then attack it: give it a name that makes it list every device."
+answer = '''
+python3 find.py SW1
+python3 find.py "' OR '1'='1"
+'''
+ran = 'python3? .*find\.py'
+said = 'SW1[\s\S]*SW2[\s\S]*R1[\s\S]*3 found$'
+
+[[labs.tasks]]
+on = "dev"
+text = "Change the query in `find.py` so that the name is passed as a parameter. Then try the same attack again. It should find nothing."
+after = true
+answer = '''
+sed -i "s/db.execute(f.*/db.execute(\"SELECT name, ip FROM devices WHERE name = ?\", (name,)).fetchall()/" find.py
+grep SELECT find.py
+python3 find.py SW1
+python3 find.py "' OR '1'='1"
+'''
+ran = "find\\.py .*OR"
+said = '^0 found$'
+check = "grep -qE 'name = (\\?|:)' /home/dev/find.py"
+
+[[labs.tasks]]
+on = "dev"
+text = "`comment.py` puts what a visitor typed straight into a page. Give it `<script>alert(1)</script>` to see the problem. Then fix it with `html.escape`, and try again."
+answer = '''
+python3 comment.py '<script>alert(1)</script>'
+vim comment.py
+:%d
+import html
+import sys
+
+comment = html.escape(sys.argv[1])
+print("<h1>Comments</h1>")
+print(f"<p>{comment}</p>")
+:wq
+python3 comment.py '<script>alert(1)</script>'
+'''
+ran = 'python3? .*comment\.py'
+said = '&lt;script&gt;'
+
+[[labs.tasks]]
+on = "dev"
+text = "`report.py` has an API key written in it. Change it to read `API_KEY` from the environment, then run it with the key set there."
+answer = '''
+vim report.py
+:%d
+import os
+
+API_KEY = os.environ["API_KEY"]
+
+print("Sending the report with a key that ends in", API_KEY[-5:])
+:wq
+export API_KEY=lab-key-write
+python3 report.py
+'''
+ran = 'python3? .*report\.py'
+said = 'ends in write$'
+check = '''
+grep -c 'lab-key' /home/dev/report.py | grep -qx 0
+grep -q 'environ\|getenv' /home/dev/report.py
+'''
+
+[[labs.tasks]]
+on = "dev"
+text = "The key is also in a file called `.env`, which everybody on this computer can read. Make it readable and writable by its owner, and by nobody else."
+answer = '''
+ls -l .env
+chmod 600 .env
+ls -l .env
+'''
+check = "stat -c %a /home/dev/.env | grep -qx 600"
+
+# ---------------------------------------------------------------- 13. Infrastructure as code
+
+[[labs]]
+id = "ccnaauto-ansible"
+title = "Read a playbook, then run it"
+intro = "There's a playbook in `~/automation` for the server web1. Work out what it will do before you run it, then change it."
+note = "These servers are simulated in your browser, and so is Ansible."
+user = "dev"
+consoles = ["control", "web1"]
+needs = ["ansible"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["web1"]
+setup = ["automation", '''
+mkdir -p /home/dev/automation
+cat > /home/dev/automation/ansible.cfg <<'END'
+[defaults]
+inventory = ./inventory
+remote_user = dev
+
+[privilege_escalation]
+become = true
+END
+echo web1 > /home/dev/automation/inventory
+cat > /home/dev/automation/site.yml <<'END'
+---
+- name: Set up the status page
+  hosts: web1
+  tasks:
+    - name: Install the web server
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Add the account that publishes the page
+      ansible.builtin.user:
+        name: publisher
+        groups: apache
+        append: true
+
+    - name: Write the page
+      ansible.builtin.copy:
+        content: "Network status: all good\n"
+        dest: /var/www/html/index.html
+        owner: publisher
+        mode: "0644"
+      notify: Restart the web server
+
+    - name: Start the web server now and after a restart
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart the web server
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+END
+chown -R dev:dev /home/dev/automation
+''']
+
+[labs.servers.web1]
+setup = ["automation"]
+
+[[labs.tasks]]
+on = "control"
+text = "Read `~/automation/site.yml`. Without changing anything on web1, ask Ansible what it would do."
+answer = '''
+cd ~/automation
+cat site.yml
+ansible-playbook --check site.yml
+'''
+ran = 'ansible-playbook .*(--check|-C)'
+
+[[labs.tasks]]
+on = "control"
+text = "Run the playbook for real."
+answer = "ansible-playbook site.yml"
+check = '''
+@web1 systemctl is-active -q httpd
+@web1 systemctl is-enabled -q httpd
+@web1 grep -q 'all good' /var/www/html/index.html
+@web1 id -nG publisher | grep -qw apache
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Run it once more, and look at the recap. A playbook like this changes nothing the second time."
+after = true
+answer = "ansible-playbook site.yml"
+ran = 'ansible-playbook'
+said = 'web1 .*changed=0'
+
+[[labs.tasks]]
+on = "control"
+text = "Change the page's text in the playbook to `Network status: maintenance tonight`, and run it. Only one task should change anything, and it should set off the handler."
+after = true
+answer = '''
+sed -i 's/all good/maintenance tonight/' site.yml
+ansible-playbook site.yml
+'''
+said = 'RUNNING HANDLER \[Restart the web server\][\s\S]*web1 .*changed=2'
+check = "@web1 grep -q 'maintenance tonight' /var/www/html/index.html"
+
+[[labs.tasks]]
+on = "web1"
+text = "On web1, check the result for yourself: open `http://localhost` with curl."
+after = true
+answer = "curl http://localhost"
+ran = 'curl'
+said = 'maintenance tonight'
+
+# ---------------------------------------------------------------- 14. Networking for applications
+
+[[labs]]
+id = "ccnaauto-network"
+title = "Find out why an app can't connect"
+intro = "An app on client can't open http://status.lab.example.com, which web1 serves. There are three separate faults. Work from the name to the port, and fix each one."
+note = "These servers are simulated in your browser."
+user = "root"
+consoles = ["client", "web1"]
+
+[labs.servers.client]
+setup = ["echo '192.168.50.199 status.lab.example.com' >> /etc/hosts"]
+
+[labs.servers.web1]
+packages = ["httpd"]
+setup = ['''
+echo 'Network status: all good' > /var/www/html/index.html
+systemctl disable -q httpd
+''']
+
+[[labs.tasks]]
+on = "client"
+text = "On client, try the page with curl. Then find out which address the name leads to."
+answer = '''
+curl -m 5 http://status.lab.example.com
+getent hosts status.lab.example.com
+'''
+ran = '(getent|dig|host|nslookup|ping) .*status'
+
+[[labs.tasks]]
+on = "web1"
+text = "Find the address that web1 really has, and look at whether anything there listens on TCP port 80."
+answer = '''
+ip -br addr
+ss -tln
+'''
+ran = '\b(ss|netstat)\b'
+
+[[labs.tasks]]
+on = "client"
+text = "The name leads to the wrong address, because of an old line in `/etc/hosts` on client. Correct it, so that the name leads to web1."
+answer = '''
+grep status /etc/hosts
+WEB=$(getent hosts web1 | cut -d ' ' -f 1)
+sed -i "s/^192.168.50.199 /$WEB /" /etc/hosts
+getent hosts status.lab.example.com
+'''
+check = "test \"$(getent hosts status.lab.example.com | cut -d ' ' -f 1)\" = \"$(getent hosts web1 | cut -d ' ' -f 1)\""
+
+[[labs.tasks]]
+on = "web1"
+text = "Nothing listens on port 80, because the web server isn't running. Start `httpd` on web1, now and after every restart."
+answer = '''
+systemctl enable --now httpd
+ss -tln
+curl http://localhost
+'''
+check = '''
+systemctl is-active -q httpd
+systemctl is-enabled -q httpd
+'''
+
+[[labs.tasks]]
+on = "web1"
+text = "The page opens on web1, but client still can't reach it. Allow the http service through the firewall on web1, now and after a restart."
+answer = '''
+firewall-cmd --list-all
+firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+'''
+check = '''
+firewall-cmd --query-service=http
+firewall-cmd --permanent --query-service=http
+'''
+
+[[labs.tasks]]
+on = "client"
+text = "Try the page from client again."
+after = true
+answer = "curl http://status.lab.example.com"
+ran = 'curl'
+said = 'all good'
+
+# ---------------------------------------------------------------- Test 1. The exam, and Bash
+
+[[exams]]
+id = "ccnaauto-bash"
+topic = "Bash commands and scripts"
+guide = "/blog/2026/ccna-automation-start/"
+section = 4
+
+[[exams.questions]]
+q = "You're in `/home/dev/netauto/scripts`. Which command moves you to `/home/dev/netauto/backups`?"
+right = ["`cd ../backups`"]
+wrong = ["`cd ./backups`", "`cd /backups`", "`cd ~/backups`"]
+why = "`..` is the directory above, which holds both. `.` is the directory you're in, and `~` is `/home/dev`."
+
+[[exams.questions]]
+q = "Which command makes `logs/2027/january` when none of those directories exist yet?"
+right = ["`mkdir -p logs/2027/january`"]
+wrong = ["`mkdir logs/2027/january`", "`touch logs/2027/january`", "`cp -r logs/2027/january`"]
+why = "`-p` makes every directory that's missing on the way. Without it, `mkdir` stops because `logs` isn't there."
+
+[[exams.questions]]
+q = "A Python script reads `os.environ[\"API_KEY\"]`, and stops with a `KeyError`. You had typed `API_KEY=abc123` in the same shell. What was missing?"
+right = ["`export`"]
+wrong = ["Double quotes around the value", "A `$` before the name", "`sudo`"]
+why = "Without `export`, the variable belongs to this shell only. Programs that it starts don't get it."
+
+[[exams.questions]]
+q = "What does `echo 'export SITE=perth' >> ~/.bashrc` do?"
+right = ["Sets `SITE` in shells that you open from now on"]
+wrong = ["Sets `SITE` in this shell straight away", "Replaces everything in `.bashrc` with one line", "Sets `SITE` for every user on the computer"]
+why = "`>>` adds a line to the end of the file. New shells read it. This one doesn't until you run `source ~/.bashrc`."
+
+[[exams.questions]]
+q = "`./deploy.sh` gives `Permission denied`, and the file belongs to you. Which command fixes that?"
+right = ["`chmod +x deploy.sh`"]
+wrong = ["`mv deploy.sh deploy`", "`touch deploy.sh`", "`cat deploy.sh`"]
+why = "The file isn't marked as something that can be run. `chmod +x` adds that."
+
+[[exams.questions]]
+q = "Match each command to what it does."
+targets = [
+    { name = "mv", items = ["Renames a file"] },
+    { name = "rm -r", items = ["Deletes a directory and what's in it"] },
+    { name = "cp -r", items = ["Copies a directory"] },
+    { name = "pwd", items = ["Prints where you are"] },
+]
+extra = ["Prints the start of a file"]
+why = "Renaming and moving are the same job, so both are `mv`. `head` prints the start of a file."
+
+[[exams.questions]]
+q = "Which two are absolute paths?"
+right = ["`/etc/hosts`", "`/home/dev/site.yml`"]
+wrong = ["`../site.yml`", "`site.yml`", "`./hosts`"]
+why = "An absolute path starts at `/`, so it means the same thing wherever you are."
+
+[[exams.questions]]
+section = 5
+q = "What does this script automate?"
+exhibit = '''
+#!/bin/bash
+set -e
+apt-get update
+apt-get install -y python3 python3-venv
+useradd --create-home automation
+cp -r /tmp/project /home/automation/project
+chown -R automation /home/automation/project
+'''
+right = ["It installs Python, makes an account, and gives that account a copy of a project"]
+wrong = ["It updates a project, and removes the old account", "It installs a project from the internet as root", "It makes an account, and backs up that account's home directory to `/tmp`"]
+why = "Read one line at a time: two packages, one new account with a home directory, a copy into it, and a change of owner."
+
+[[exams.questions]]
+section = 5
+q = "The script is run as `./save.sh sydney`. Which directory does it make?"
+exhibit = '''
+#!/bin/bash
+site=$1
+if [ -z "$site" ]; then
+  echo "usage: $0 SITE"
+  exit 1
+fi
+mkdir -p "backups/$site"
+'''
+right = ["`backups/sydney`"]
+wrong = ["`backups/save.sh`", "`sydney/backups`", "None, because it prints the usage and stops"]
+why = "`$1` is the first thing after the script's name. `$0` is the name itself. `-z` is only true when the text is empty."
+
+[[exams.questions]]
+section = 5
+q = "When does `./deploy.sh` run in `./test.sh && ./deploy.sh`?"
+right = ["Only if `test.sh` ends with an exit status of 0"]
+wrong = ["Only if `test.sh` ends with an exit status other than 0", "At the same time as `test.sh`", "Always, after `test.sh` ends"]
+why = "`&&` means \"and then, if that worked\". An exit status of 0 means it worked. `||` is for when it didn't."
+
+[[exams.questions]]
+section = 5
+q = "How many files does this make?"
+exhibit = '''
+cd /srv/configs
+for name in sw1 sw2 r1; do
+  touch "$name.cfg" "$name.bak"
+done
+'''
+right = ["6"]
+wrong = ["1", "3", "5"]
+why = "The loop runs three times, and makes two files each time."
+
+# ---------------------------------------------------------------- Test 2. JSON, XML and YAML
+
+[[exams]]
+id = "ccnaauto-data"
+topic = "JSON, XML and YAML"
+guide = "/blog/2026/ccna-automation-data-formats/"
+section = 1
+
+[[exams.questions]]
+q = "Which data format is this?"
+exhibit = '''
+site: perth
+devices:
+  - name: SW1
+    vlans: [10, 20]
+  - name: R1
+    vlans: []
+'''
+right = ["YAML"]
+wrong = ["JSON", "XML", "HTML"]
+why = "The structure comes from the indentation, and each item in a list starts with `-`. YAML lets you write short lists in brackets too."
+
+[[exams.questions]]
+q = "Match each format to how it shows its structure."
+targets = [
+    { name = "JSON", items = ["Braces, brackets and commas"] },
+    { name = "YAML", items = ["Indentation"] },
+    { name = "XML", items = ["Opening and closing tags"] },
+]
+extra = ["Columns of a fixed width"]
+why = "All three can hold the same data. Only the way they mark where things start and end is different."
+
+[[exams.questions]]
+q = "Which of these is valid JSON?"
+right = ['`{"name": "SW1", "up": true}`']
+wrong = ["`{'name': 'SW1', 'up': true}`", '`{"name": "SW1", "up": True}`', '`{"name": "SW1", "up": true,}`']
+why = "JSON needs double quotes, `true` in lower case, and no comma after the last item. `True` is Python."
+
+[[exams.questions]]
+q = "What does this print?"
+exhibit = '''
+import json
+
+text = '{"interfaces": [{"name": "Gi1", "mtu": 1500}, {"name": "Gi2", "mtu": 9000}]}'
+data = json.loads(text)
+print(data["interfaces"][1]["mtu"])
+'''
+right = ["`9000`"]
+wrong = ["`1500`", "`Gi2`", "It stops with an error"]
+why = "Lists count from 0, so `[1]` is the second interface."
+
+[[exams.questions]]
+q = "`response_text` is a string that holds JSON. Which line turns it into a dictionary?"
+right = ["`data = json.loads(response_text)`"]
+wrong = ["`data = json.load(response_text)`", "`data = json.dumps(response_text)`", "`data = json.dump(response_text)`"]
+why = "`loads` reads a string, and `load` reads a file. The two `dump` functions go the other way, from data to JSON."
+
+[[exams.questions]]
+q = "Which Python type does a JSON object become?"
+right = ["`dict`"]
+wrong = ["`list`", "`tuple`", "`str`"]
+why = "An object, in braces, becomes a dictionary. An array, in brackets, becomes a list."
+
+[[exams.questions]]
+q = "What does this print?"
+exhibit = '''
+import xml.etree.ElementTree as ET
+
+text = "<router><name>R1</name><port>830</port></router>"
+root = ET.fromstring(text)
+print(type(root.find("port").text).__name__)
+'''
+right = ["`str`"]
+wrong = ["`int`", "`float`", "`NoneType`"]
+why = "XML doesn't say what's a number, so ElementTree gives you text. Use `int()` to turn it into a number."
+
+[[exams.questions]]
+q = "Why is `yaml.safe_load` used in place of `yaml.load` for a file from somebody else?"
+right = ["`safe_load` only makes ordinary data, so the file can't make Python run code"]
+wrong = ["`safe_load` encrypts what it reads, so nobody else can see the values", "`safe_load` checks that each value is the type that your code expects", "`safe_load` is the only one that can read lists inside dictionaries"]
+why = "YAML has tags that can ask for any Python object. `safe_load` stops with an error if it finds one. It only builds things such as dictionaries, lists, text and numbers."
+
+[[exams.questions]]
+q = "Which two are true of YAML, but not of JSON?"
+right = ["It can have comments", "Its structure can come from indentation"]
+wrong = ["It has an array type", "It can be read by Python", "It can hold text and numbers"]
+why = "JSON has no comments, and ignores spaces between items. Both have lists, text and numbers, and Python can read both."
+
+[[exams.questions]]
+q = "What's wrong with this XML?"
+exhibit = '''
+<device>
+  <name>SW1</name>
+  <vlans><vlan>10</vlans></vlan>
+</device>
+'''
+right = ["Two closing tags are in the wrong order"]
+wrong = ["There's more than one root element", "The number needs quotes", "Tag names have to be in capitals"]
+why = "Elements have to close in the opposite order to the one they opened in, so `</vlan>` comes before `</vlans>`."
+
+# ---------------------------------------------------------------- Test 3. Functions, classes and tests
+
+[[exams]]
+id = "ccnaauto-tests"
+topic = "Functions, classes and tests"
+guide = "/blog/2026/ccna-automation-python-tests/"
+section = 1
+
+[[exams.questions]]
+q = "In test-driven development, what do you do first?"
+right = ["Write a test that fails"]
+wrong = ["Write the code, then a test that passes", "Refactor the code", "Write all the documentation"]
+why = "The order is red, green, refactor. A failing test shows that the test works, and says what the code has to do."
+
+[[exams.questions]]
+q = "Match each step of test-driven development to what happens in it."
+targets = [
+    { name = "Red", items = ["A new test fails"] },
+    { name = "Green", items = ["Just enough code makes it pass"] },
+    { name = "Refactor", items = ["The code is tidied, and the tests still pass"] },
+]
+extra = ["The code goes to production without tests"]
+why = "Each time round adds one small piece of behaviour."
+
+[[exams.questions]]
+q = "The same six lines appear in four places in a script. What's the main benefit of moving them into a function?"
+right = ["A mistake in them only has to be fixed in one place"]
+wrong = ["The script will send less traffic over the network", "Nobody else will be able to change those lines", "Python will find any mistakes in them for you"]
+why = "Code that's written once is fixed once. It's also easier to read and to test."
+
+[[exams.questions]]
+q = "What's a Python module?"
+right = ["A file of Python code that other files can import"]
+wrong = ["A function that belongs to a class, and uses `self`", "A copy of Python that has its own packages", "A test that runs a whole program from start to end"]
+why = "`subnet.py` is a module, and you use it with `import subnet`. A function inside a class is a method."
+
+[[exams.questions]]
+section = 4
+q = "Which line belongs in the gap, to check that a /30 has 2 usable hosts?"
+exhibit = '''
+import unittest
+from subnet import usable_hosts
+
+class TestSubnet(unittest.TestCase):
+    def test_slash_30(self):
+        ____
+'''
+right = ["`self.assertEqual(usable_hosts(30), 2)`"]
+wrong = ["`return usable_hosts(30) == 2`", "`assertEqual(usable_hosts(30), 2)`", "`self.assertRaises(usable_hosts(30), 2)`"]
+why = "The assert methods belong to the test case, so they need `self`. Returning a value doesn't test anything, and `assertRaises` is for errors."
+
+[[exams.questions]]
+section = 4
+q = "This file is run with `python3 -m unittest`, and it says `Ran 0 tests`. Why?"
+exhibit = '''
+import unittest
+
+class TestVlan(unittest.TestCase):
+    def check_vlan_range(self):
+        self.assertTrue(1 <= 10 <= 4094)
+'''
+right = ["The method's name doesn't start with `test`"]
+wrong = ["The class needs an `__init__` method", "`assertTrue` isn't a real method", "The class should be called `unittest`"]
+why = "`unittest` only runs methods whose names start with `test`. It should be `test_vlan_range`."
+
+[[exams.questions]]
+section = 4
+q = "Which code passes only if `connect(\"\")` raises a `ValueError`?"
+right = ["`with self.assertRaises(ValueError): connect(\"\")`"]
+wrong = ["`self.assertEqual(connect(\"\"), ValueError)`", "`self.assertTrue(connect(\"\"))`", "`self.assertRaises(connect(\"\"))`"]
+why = "`assertRaises` watches the code inside the `with` block. In the others, the error happens before the check does."
+
+[[exams.questions]]
+section = 4
+q = "What does this result tell you?"
+exhibit = '''
+.F.
+======================================================================
+FAIL: test_slash_24 (test_subnet.TestSubnet.test_slash_24)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_subnet.py", line 7, in test_slash_24
+    self.assertEqual(usable_hosts(24), 254)
+AssertionError: 256 != 254
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=1)
+'''
+right = ["Two tests passed, and `usable_hosts(24)` returned 256"]
+wrong = ["Two tests passed, and `usable_hosts(24)` returned 254", "All three tests failed", "The test file has a syntax error"]
+why = "The first value in the message is what the code gave, and the second is what the test wanted. Each dot is a pass."
+
+[[exams.questions]]
+q = "Match each part of MVC to its job."
+targets = [
+    { name = "Model", items = ["Holds the data and its rules"] },
+    { name = "View", items = ["Shows the data to the user"] },
+    { name = "Controller", items = ["Acts on what the user does"] },
+]
+extra = ["Encrypts the data on the network"]
+why = "Keeping them apart means that you can change the page without touching the data, and test each one alone."
+
+[[exams.questions]]
+q = "A monitoring object keeps a list of functions, and calls each one when a link goes down. Which design pattern is that?"
+right = ["Observer"]
+wrong = ["Model-view-controller", "Singleton", "Waterfall"]
+why = "The monitor is the subject, and the functions are its observers. You can add another without changing the monitor. Waterfall is a way to run a project."
+
+[[exams.questions]]
+q = "What's an advantage of the Observer pattern?"
+right = ["Things that react to a change don't have to keep asking whether it's happened"]
+wrong = ["There can only ever be one object that reacts", "The user interface and the data are in one file", "Every change needs approval before it happens"]
+why = "The subject tells its observers when something changes, and it doesn't need to know what they do about it."
+
+[[exams.questions]]
+q = "What does this print?"
+exhibit = '''
+class Device:
+    def __init__(self, name):
+        self.name = name
+
+    def label(self):
+        return self.name.upper()
+
+print(Device("sw1").label())
+'''
+right = ["`SW1`"]
+wrong = ["`sw1`", "`Device`", "It stops, because `label` needs an argument"]
+why = "`self` is passed for you. The method takes the object's own name and returns it in capitals."
+
+# ---------------------------------------------------------------- Test 4. Git, diffs and code review
+
+[[exams]]
+id = "ccnaauto-git"
+topic = "Git, diffs and code review"
+guide = "/blog/2026/ccna-automation-git/"
+section = 1
+
+[[exams.questions]]
+q = "Match each Git command to what it does."
+targets = [
+    { name = "git add", items = ["Stages a change"] },
+    { name = "git commit", items = ["Saves a snapshot in your repository"] },
+    { name = "git push", items = ["Sends commits to the remote"] },
+    { name = "git clone", items = ["Copies a whole repository"] },
+]
+extra = ["Joins two branches"]
+why = "Changes go from your files to the staging area, then to your repository, then to the remote. `git merge` joins branches."
+
+[[exams.questions]]
+q = "What's the difference between `git fetch` and `git pull`?"
+right = ["`git pull` also brings what it gets into your branch"]
+wrong = ["`git fetch` also brings what it gets into your branch", "`git pull` only works on a new repository", "`git fetch` sends your commits too"]
+why = "`git fetch` only updates what your copy knows about the remote. Your files don't change until you merge, and `git pull` does both. If you have new commits as well, it stops and asks how to join them."
+
+[[exams.questions]]
+q = "`passwords.yml` was committed by mistake. Which command stops Git tracking it, but keeps the file on your disk?"
+right = ["`git rm --cached passwords.yml`"]
+wrong = ["`git rm passwords.yml`", "`git add passwords.yml`", "`git branch -d passwords.yml`"]
+why = "`--cached` only takes it out of the index. The passwords are still in the history, so they have to be changed as well."
+
+[[exams.questions]]
+q = "You're on `main`. Which commands make a branch called `vlan30` and move you to it? Choose two."
+right = ["`git switch -c vlan30`", "`git checkout -b vlan30`"]
+wrong = ["`git branch vlan30`", "`git merge vlan30`", "`git clone vlan30`"]
+why = "Both make the branch and switch to it. `git branch vlan30` makes it, but leaves you on `main`."
+
+[[exams.questions]]
+q = "During a merge you find this in a file. Which value is from the branch you were already on?"
+exhibit = '''
+<<<<<<< HEAD
+mtu 1500
+=======
+mtu 9000
+>>>>>>> jumbo-frames
+'''
+right = ["`mtu 1500`"]
+wrong = ["`mtu 9000`", "Both", "Neither"]
+why = "`HEAD` is where you are. The part under `=======` comes from the branch being merged in."
+
+[[exams.questions]]
+q = "After you've edited the file to settle a merge conflict, what do you do next?"
+right = ["Run `git add` on the file, then `git commit`"]
+wrong = ["Run `git merge` again", "Run `git clone` again", "Run `git push`, which removes the markers"]
+why = "`git add` says that the conflict is settled, and the commit finishes the merge."
+
+[[exams.questions]]
+section = 5
+q = "What did this change do?"
+exhibit = '''
+--- a/r1.cfg
++++ b/r1.cfg
+@@ -4,4 +4,5 @@
+ interface GigabitEthernet0/1
+- ip address 10.1.1.1 255.255.255.0
++ ip address 10.1.2.1 255.255.255.0
++ description Link to SW1
+  no shutdown
+ !
+'''
+right = ["It changed the address, and added a description"]
+wrong = ["It removed the description, and changed the address", "It added an interface", "It removed `no shutdown`"]
+why = "A changed line shows as one `-` and one `+`. The description only has a `+`, so it's new. Lines without either are only there for context."
+
+[[exams.questions]]
+section = 5
+q = "In a unified diff, what does `@@ -10,3 +10,5 @@` tell you?"
+right = ["This piece starts at line 10, and is now two lines longer"]
+wrong = ["Lines 3 to 5 were deleted", "Ten lines were removed, and ten were added", "The file has 15 lines"]
+why = "The first pair is the old file, and the second is the new one. Each is the first line, then how many lines: 3 before, and 5 after."
+
+[[exams.questions]]
+section = 5
+q = "A diff starts with `--- /dev/null` and `+++ b/sites.yml`. What happened to the file?"
+right = ["It's new"]
+wrong = ["It was deleted", "It was renamed to `null`", "It has no changes"]
+why = "There's nothing on the \"before\" side, so the file was created. A deleted file has `/dev/null` on the `+++` line."
+
+[[exams.questions]]
+section = 5
+q = "Which two are benefits of code review?"
+right = ["More than one person understands each change", "Mistakes can be found before the change is merged"]
+wrong = ["Tests aren't needed any more", "The author doesn't need to say why they made the change", "Changes reach production without anybody waiting"]
+why = "Review spreads knowledge and catches problems early. It works alongside tests, and it does take some time."
+
+[[exams.questions]]
+section = 5
+q = "Which change is easiest to review well?"
+right = ["Twenty lines that do one thing, with the reason in the description"]
+wrong = ["Two thousand lines that finish a whole project, with every reason in the description", "A fix, a new feature and new spacing in one pull request", "A change that's already running in production"]
+why = "Small changes with one purpose can be read properly. Reviewers miss more when there's a lot to read, or several things at once."
+
+[[exams.questions]]
+q = "Why is Git called distributed?"
+right = ["Every clone has the full history, so you can commit without a network"]
+wrong = ["Its files are split between several servers", "Every commit is sent to every user straight away", "It needs a central server for each command"]
+why = "Your copy is a complete repository. The remote is only where people agree to share their work."
+
+# ---------------------------------------------------------------- Test 5. How REST APIs work
+
+[[exams]]
+id = "ccnaauto-apis"
+topic = "REST APIs"
+guide = "/blog/2026/ccna-automation-rest-apis/"
+section = 2
+
+[[exams.questions]]
+q = "Using this documentation, which command lists the core devices in Sydney?"
+exhibit = '''
+Base URL     https://api.example.com/v1
+Send         X-API-Key: your key
+GET /devices Lists devices. Filters: site, role
+'''
+right = ["`curl -H 'X-API-Key: k1' 'https://api.example.com/v1/devices?site=sydney&role=core'`"]
+wrong = ["`curl -X POST -H 'X-API-Key: k1' https://api.example.com/v1/devices/sydney/core`", "`curl -u k1 'https://api.example.com/devices?site=sydney&role=core'`", "`curl -H 'X-API-Key: k1' 'https://api.example.com/v1/devices?site=sydney?role=core'`"]
+why = "The base URL includes `/v1`, the key goes in `X-API-Key`, and filters are joined with `&` after one `?`."
+
+[[exams.questions]]
+q = "Match each HTTP method to what it does in a REST API."
+targets = [
+    { name = "GET", items = ["Reads"] },
+    { name = "POST", items = ["Creates"] },
+    { name = "PUT", items = ["Replaces the whole resource"] },
+    { name = "PATCH", items = ["Changes part of the resource"] },
+    { name = "DELETE", items = ["Removes"] },
+]
+why = "`PUT` sends the complete new version. `PATCH` only sends what's different."
+
+[[exams.questions]]
+q = "Which status code should you expect when a `DELETE` works and there's nothing to send back?"
+right = ["204"]
+wrong = ["201", "202", "304"]
+why = "204 is No Content. There's no body, so don't try to parse one."
+
+[[exams.questions]]
+q = "You send a valid token, and the API answers 403. What does that mean?"
+right = ["The API knows who you are, but you're not allowed to do this"]
+wrong = ["The API doesn't recognise the token, so you should get another", "The thing you asked for doesn't exist, or it has moved", "You've sent too many requests in the last few seconds"]
+why = "403 is Forbidden, which is about permission. A token it doesn't recognise gives 401."
+
+[[exams.questions]]
+q = "Match each status code to its meaning."
+targets = [
+    { name = "201", items = ["Created"] },
+    { name = "401", items = ["Unauthorized"] },
+    { name = "404", items = ["Not Found"] },
+    { name = "429", items = ["Too Many Requests"] },
+    { name = "503", items = ["Service Unavailable"] },
+]
+extra = ["Moved Permanently"]
+why = "2xx is success, 4xx is a problem with the request, and 5xx is a problem on the server. 301 is Moved Permanently."
+
+[[exams.questions]]
+q = "An API answers a request to start a software upgrade with 202 and a task ID. What should your script do?"
+right = ["Ask about the task until it's finished"]
+wrong = ["Treat the upgrade as finished", "Send the same request again until it answers 200", "Report an error to the user"]
+why = "202 is Accepted: the work has started but isn't done. That's how an asynchronous API works."
+
+[[exams.questions]]
+q = "What's in the header section of this response?"
+exhibit = '''
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+Retry-After: 7
+
+{"errors": ["rate limit exceeded"]}
+'''
+right = ["The format of the body, and how long to wait"]
+wrong = ["The status code, and the reason for it", "The list of errors", "The method that was used"]
+why = "The headers are the lines between the status line and the empty line. The errors are in the body."
+
+[[exams.questions]]
+q = "You're sending XML, and you'd like JSON back. Which headers are right?"
+right = ["`Content-Type: application/xml` and `Accept: application/json`"]
+wrong = ["`Content-Type: application/json` and `Accept: application/xml`", "`Content-Type: application/xml` and `Content-Type: application/json`", "`Accept: application/xml, application/json`"]
+why = "`Content-Type` describes what you send. `Accept` says what you'd like to get."
+
+[[exams.questions]]
+q = "A list has 1,300 devices, and the API gives 500 at a time. How do you get all of them?"
+right = ["Keep asking for the next page until there isn't one"]
+wrong = ["Send the same request three times, and join the answers", "Use `POST` in place of `GET`", "Raise the timeout"]
+why = "Long lists come in pages. The documentation says how to ask for the next one, such as with `offset` or a link in a header."
+
+[[exams.questions]]
+q = "What does it mean that `PUT` is idempotent?"
+right = ["Sending the same request twice leaves the same result as sending it once"]
+wrong = ["It can only be sent once, and the server refuses a second one", "It never changes anything on the server, so it's always safe", "The server remembers earlier requests, and compares them with this one"]
+why = "That makes it safe to try again if you never got an answer. `POST` isn't idempotent, so trying again could create two."
+
+[[exams.questions]]
+q = "Which of these is an RPC style of API?"
+right = ["You call a named operation, such as `get-config`, and pass it values"]
+wrong = ["Each device has its own URL, and you read it with a `GET` request", "The server sends you a `POST` when something happens", "Each answer has a link to the next page"]
+why = "RPC is about actions, and REST is about resources. NETCONF works by remote procedure calls."
+
+[[exams.questions]]
+q = "Which two describe a REST API?"
+right = ["Each request carries everything the server needs", "Resources are identified by URLs"]
+wrong = ["The server keeps a session open for each client", "All requests go to one URL with the action in the body", "Only XML can be used"]
+why = "REST is stateless, and built around resources. Sending every action to one URL is more like SOAP."
+
+# ---------------------------------------------------------------- Test 6. APIs with Python
+
+[[exams]]
+id = "ccnaauto-requests"
+topic = "APIs with Python"
+guide = "/blog/2026/ccna-automation-python-requests/"
+section = 2
+
+[[exams.questions]]
+q = "Which line belongs in the gap, to send `device` as JSON?"
+exhibit = '''
+import requests
+
+url = "https://api.example.com/v1/devices"
+headers = {"X-API-Key": key}
+device = {"name": "SW9", "site": "perth"}
+
+____
+print(response.status_code)
+'''
+right = ["`response = requests.post(url, headers=headers, json=device)`"]
+wrong = ["`response = requests.get(url, headers=headers, json=device)`", "`response = requests.post(url, headers=headers, params=device)`", "`response = requests.post(url, json=headers, data=device)`"]
+why = "`POST` creates something, and `json=` turns the dictionary into JSON and sets `Content-Type`. `params=` would put it in the URL."
+
+[[exams.questions]]
+q = "What does `response.raise_for_status()` do?"
+right = ["Stops with an error if the status code is 4xx or 5xx"]
+wrong = ["Tries the request again until the status code is 200", "Prints the status code and the error message, then carries on", "Changes a 4xx or 5xx status code to 200"]
+why = "Without it, `requests` carries on after a 404 or a 500, and your script might use an error message as if it were data."
+
+[[exams.questions]]
+q = "A script gets 415 from an API. The body is valid JSON, sent with `data=json.dumps(device)`. What's wrong?"
+right = ["`Content-Type` doesn't say that the body is JSON"]
+wrong = ["The API key has run out or was mistyped", "The JSON has the wrong field names", "`GET` should have been used"]
+why = "415 is Unsupported Media Type. `data=` sends text without saying what it is. Use `json=device`, or add the header yourself."
+
+[[exams.questions]]
+q = "Which header does `requests.get(url, auth=(\"dev\", \"practice\"))` send?"
+right = ["`Authorization: Basic`, with the name and password in Base64"]
+wrong = ["`Authorization: Bearer`, with the password", "`X-API-Key`, with the password", "`Authorization: Basic`, with the name and password encrypted"]
+why = "Base64 is only a way of writing it, and anyone can turn it back. It's HTTPS that keeps it secret."
+
+[[exams.questions]]
+q = "Match each kind of authentication to how it's usually sent."
+targets = [
+    { name = "Basic", items = ["A name and password with each request"] },
+    { name = "API key", items = ["One fixed value in a header or the query"] },
+    { name = "Token", items = ["A value you log in to get, which runs out"] },
+]
+extra = ["A list of addresses that are allowed in"]
+why = "The documentation says which one an API uses, and which header it wants it in."
+
+[[exams.questions]]
+q = "What's the difference between polling and a webhook?"
+right = ["With polling you keep asking, and with a webhook the service sends you a request when something happens"]
+wrong = ["With polling the service calls you when something happens, and with a webhook you keep calling the service", "Polling needs a public web server, and a webhook doesn't", "A webhook only works with XML"]
+why = "A webhook saves all the requests whose answer would be \"nothing yet\". It does need an address that the service can reach."
+
+[[exams.questions]]
+q = "Why do services sign their webhooks with a shared secret?"
+right = ["So that you can check who really sent the event"]
+wrong = ["So that the event arrives before the others", "So that nobody can read the body on the way", "So that your server can log in to the service"]
+why = "Anyone who finds your address could send a fake event. Without the secret, they can't make a signature that matches."
+
+[[exams.questions]]
+q = "In this sequence, why can't step 3 come before step 2?"
+exhibit = '''
+Script              Controller
+  | 1. POST /auth/token |
+  |-------------------->|
+  | 2. 200, token       |
+  |<- - - - - - - - - - |
+  | 3. GET /devices     |
+  |    X-Auth-Token     |
+  |-------------------->|
+  | 4. 200, devices     |
+  |<- - - - - - - - - - |
+'''
+right = ["Step 3 needs the token that comes back in step 2"]
+wrong = ["`GET` always has to follow `POST`", "The controller sends the devices in step 2", "Step 1 would delete the devices"]
+section = 5
+why = "Follow the data. The header in step 3 is filled from the answer in step 2, so the order matters."
+
+[[exams.questions]]
+q = "In a sequence diagram, a script posts to an API and gets 202. A minute later there's an arrow from the API to the script's web server. What is it?"
+right = ["A webhook that says the job is finished"]
+wrong = ["The answer to the script's first request", "The script logging in again with a new token", "A page of results that the script missed"]
+section = 5
+why = "The first request has been answered already, with 202. A new arrow that starts at the API is a request of its own."
+
+[[exams.questions]]
+q = "What should a script do when it gets this?"
+exhibit = '''
+HTTP/1.1 429 Too Many Requests
+Retry-After: 30
+'''
+right = ["Wait 30 seconds, then send the request again"]
+wrong = ["Send the request 30 more times straight away", "Get a new token", "Give up, because the resource is gone"]
+why = "429 means you've asked too often, and `Retry-After` says how long to wait."
+
+[[exams.questions]]
+q = "The documentation says `GET /api/v1/sites/{siteId}`. A script calls `/api/v1/site/12`, and gets 404. What's the most likely cause?"
+right = ["The path should be `sites`, not `site`"]
+wrong = ["The account isn't allowed to read sites", "The server has run out of memory", "The request needs a body"]
+why = "404 means that the path or the ID wasn't found, so compare the path with the documentation letter by letter."
+
+[[exams.questions]]
+q = "What does this print if the API answers `{\"clients\": [{\"mac\": \"00:1b:54:aa:10:01\"}, {\"mac\": \"00:1b:54:aa:10:02\"}]}`?"
+exhibit = '''
+data = response.json()
+print(len(data["clients"]), data["clients"][-1]["mac"][-2:])
+'''
+right = ["`2 02`"]
+wrong = ["`2 01`", "`1 02`", "`2 00`"]
+why = "The list has two items. `[-1]` is the last one, and `[-2:]` is the last two characters of its address."
+
+# ---------------------------------------------------------------- Test 7. Cisco's platforms and APIs
+
+[[exams]]
+id = "ccnaauto-platforms"
+topic = "Cisco's platforms"
+guide = "/blog/2026/ccna-automation-cisco-platforms/"
+section = 3
+
+[[exams.questions]]
+q = "Match each platform to what it manages."
+targets = [
+    { name = "Meraki", items = ["Networks run from the cloud"] },
+    { name = "Catalyst Center", items = ["Campus and branch networks"] },
+    { name = "ACI", items = ["Data center networks"] },
+    { name = "SD-WAN Manager", items = ["WAN links between sites"] },
+]
+extra = ["Phone calls between users"]
+why = "Each is a controller for a different part of the network. Phone calls belong to Unified Communications Manager and Webex."
+
+[[exams.questions]]
+q = "Which platform should you use to deploy one service across routers from several makers, and roll it back everywhere if one device fails?"
+right = ["Network Services Orchestrator"]
+wrong = ["Meraki dashboard", "Cisco Intersight", "Firewall Management Center"]
+why = "NSO describes services with YANG, and uses a network element driver for each kind of device. A change succeeds everywhere or is undone."
+
+[[exams.questions]]
+q = "Which header carries your token to Catalyst Center?"
+right = ["`X-Auth-Token`"]
+wrong = ["`X-auth-access-token`", "`APIC-cookie`", "`Authorization: Bearer`"]
+why = "The others belong to Firewall Management Center, ACI and Meraki. ACI's is a cookie."
+
+[[exams.questions]]
+q = "In ACI, what's a tenant?"
+right = ["A container for one customer's or team's policies"]
+wrong = ["A physical switch that joins two parts of the fabric", "A user who has logged in", "A cable between a leaf and a spine"]
+why = "Tenants keep settings apart, and one could be a customer, a department or a test environment."
+
+[[exams.questions]]
+q = "How does Intersight check who's calling its API?"
+right = ["Each request is signed with a private key that belongs to an API key"]
+wrong = ["The password is in the URL", "A cookie from `aaaLogin` is in each request", "It only accepts requests from an IP address that you registered"]
+why = "The private key is never sent with a request. Only the signature is. The `aaaLogin` cookie belongs to UCS Manager. Intersight also accepts OAuth."
+
+[[exams.questions]]
+q = "Which Unified Communications Manager API is for administrators, uses SOAP, and adds phones and users?"
+right = ["AXL"]
+wrong = ["UDS", "The xAPI", "pxGrid"]
+why = "UDS is a REST API for things that users can see and change themselves. The xAPI is for Webex devices, and pxGrid is for sharing data from ISE."
+
+[[exams.questions]]
+q = "Match each security platform to its job."
+targets = [
+    { name = "ISE", items = ["Decides who can join the network"] },
+    { name = "Secure Endpoint", items = ["Watches computers for malware"] },
+    { name = "Secure Malware Analytics", items = ["Runs suspicious files in a sandbox"] },
+    { name = "XDR", items = ["Joins up alerts from many products"] },
+]
+why = "Firewall rules belong to a fifth platform, Secure Firewall Management Center, which used to be called Firepower."
+
+[[exams.questions]]
+q = "You've written a script for Catalyst Center, but you don't have one to test it on. Which DevNet resource do you need?"
+right = ["Sandbox"]
+wrong = ["Code Exchange", "The community forums", "Learning Labs"]
+why = "A sandbox is a real environment that you can use for free. Code Exchange is for finding code, not for running it."
+
+[[exams.questions]]
+section = 5
+q = "You need the same access policy on 400 switches. Why use a controller?"
+right = ["You say what you want once, and it sets up each device"]
+wrong = ["Switches that are the same model can't be changed any other way", "It removes the need for user accounts", "Each switch then needs its own script"]
+why = "That's the strength of managing at controller level. Working device by device suits a few devices, or settings that the controller doesn't cover."
+
+[[exams.questions]]
+section = 5
+q = "What's a northbound API?"
+right = ["The one that a controller offers to your scripts and apps"]
+wrong = ["The one that a controller uses to reach devices", "One that only works in one direction", "The console port on a switch"]
+why = "Northbound faces you, and southbound faces the devices."
+
+[[exams.questions]]
+q = "Which feature do you turn on before you can send `show` commands to a Nexus switch over HTTPS and get JSON back?"
+right = ["NX-API, with `feature nxapi`"]
+wrong = ["RESTCONF, with `restconf`", "Guest Shell, with `guestshell enable`", "SNMP, with `snmp-server community`"]
+why = "NX-API CLI takes commands and answers in JSON or XML. The others are for IOS XE, or don't run `show` commands over HTTPS."
+
+# ---------------------------------------------------------------- Test 8. Scripts for Cisco platforms
+
+[[exams]]
+id = "ccnaauto-scripts"
+topic = "Scripts for Cisco platforms"
+guide = "/blog/2026/ccna-automation-scripts/"
+section = 3
+
+[[exams.questions]]
+q = "Which line belongs in the gap, to print the name of every device in a Meraki organization?"
+exhibit = '''
+import meraki
+
+dashboard = meraki.DashboardAPI(key)
+devices = ____
+for device in devices:
+    print(device["name"])
+'''
+right = ["`dashboard.organizations.getOrganizationDevices(org_id, total_pages=\"all\")`"]
+wrong = ["`dashboard.getDevices(org_id)`", "`requests.get(dashboard, org_id)`", "`dashboard.networks.getNetworkClients(org_id)`"]
+why = "The library groups its methods by what they belong to, and names them after the API's operations. The last one lists clients, and needs a network ID."
+
+[[exams.questions]]
+q = "What does this script print?"
+exhibit = '''
+login = requests.post(f"{base}/dna/system/api/v1/auth/token", auth=(user, password))
+headers = {"X-Auth-Token": login.json()["Token"]}
+answer = requests.get(f"{base}/dna/intent/api/v1/network-device", headers=headers).json()
+for device in answer["response"]:
+    if device["reachabilityStatus"] != "Reachable":
+        print(device["hostname"])
+'''
+right = ["The devices that Catalyst Center can't reach"]
+wrong = ["Every device that Catalyst Center manages", "The devices that Meraki can't reach", "The users who can't log in"]
+section = 5
+why = "The path and `X-Auth-Token` belong to Catalyst Center, and the `if` only lets through devices that aren't reachable."
+
+[[exams.questions]]
+q = "How do you get a token from Catalyst Center?"
+right = ["`POST` to its token URL with basic authentication"]
+wrong = ["`GET` its device list with the password in the URL", "Copy it from the Meraki dashboard", "`DELETE` the old token"]
+why = "The answer has the token under `Token`. After that you send it in `X-Auth-Token`."
+
+[[exams.questions]]
+q = "In the Webex API, what's a room?"
+right = ["What the Webex app calls a space"]
+wrong = ["A meeting room with a video device in it", "One message and its replies", "A list of everyone in the company"]
+why = "Spaces are called rooms in the API, so you make one with `POST /v1/rooms`."
+
+[[exams.questions]]
+q = "Match each job to its Webex request."
+targets = [
+    { name = "Make a space", items = ["POST /v1/rooms"] },
+    { name = "Add a person", items = ["POST /v1/memberships"] },
+    { name = "Send a message", items = ["POST /v1/messages"] },
+    { name = "List your spaces", items = ["GET /v1/rooms"] },
+]
+extra = ["PUT /v1/people"]
+why = "Each thing is a resource of its own. A membership joins a person to a room."
+
+[[exams.questions]]
+q = "Which body sends a message to a Webex space?"
+right = ["`{\"roomId\": room_id, \"text\": \"SW1 is down\"}`"]
+wrong = ["`{\"room\": \"Alerts\", \"message\": \"SW1 is down\"}`", "`{\"title\": \"SW1 is down\"}`", "`{\"personEmail\": \"SW1 is down\"}`"]
+why = "You need the space's ID, not its name, and the words go in `text` or `markdown`."
+
+[[exams.questions]]
+q = "Which two does an SDK usually do for you?"
+right = ["Send the login with each request", "Build the URL for each operation"]
+wrong = ["Give you more permissions than your account has", "Raise the API's rate limit", "Save each answer in a file"]
+why = "It wraps the same API, so your account's permissions and limits still apply."
+
+[[exams.questions]]
+q = "You want a list of the clients seen on a Meraki network. What do you need first?"
+right = ["The network's ID"]
+wrong = ["The MAC address of each client", "The serial number of every switch", "A webhook"]
+why = "Start from the organization, get its networks, then ask for the clients of one. Each step gives you the ID for the next."
+
+[[exams.questions]]
+section = 5
+q = "What does this script do?"
+exhibit = '''
+base = f"https://{router}/restconf/data/ietf-interfaces:interfaces"
+headers = {"Accept": "application/yang-data+json", "Content-Type": "application/yang-data+json"}
+found = requests.get(base, headers=headers, auth=login).json()
+for port in found["ietf-interfaces:interfaces"]["interface"]:
+    if not port.get("description"):
+        body = {"ietf-interfaces:interface": {"description": "UNUSED"}}
+        requests.patch(f"{base}/interface={quote(port['name'], safe='')}", json=body, headers=headers, auth=login)
+'''
+right = ["Adds a description to every interface that doesn't have one"]
+wrong = ["Turns off every interface that isn't used", "Removes every description", "Lists the interfaces, and changes nothing"]
+why = "It reads all the interfaces, then sends a `PATCH` only to those without a description. `quote` turns any slash in the name into `%2F`."
+
+[[exams.questions]]
+section = 5
+q = "Which platform is this script for, and what does it do?"
+exhibit = '''
+s = requests.Session()
+s.post(f"{host}/api/aaaLogin.json", json=credentials)
+answer = s.get(f"{host}/api/class/fabricNode.json").json()
+for item in answer["imdata"]:
+    print(item["fabricNode"]["attributes"]["name"])
+'''
+right = ["ACI. It lists the switches and controllers in the fabric."]
+wrong = ["Meraki. It lists the networks in an organization.", "Webex. It lists the people in a space.", "Catalyst Center. It lists the sites."]
+why = "`fabricNode` is a switch or controller in an ACI fabric. `aaaLogin` and `imdata` fit ACI as well, but a Nexus switch uses them too."
+
+# ---------------------------------------------------------------- Test 9. YANG, NETCONF and RESTCONF
+
+[[exams]]
+id = "ccnaauto-restconf"
+topic = "YANG, NETCONF and RESTCONF"
+guide = "/blog/2026/ccna-automation-yang-restconf/"
+section = 3
+
+[[exams.questions]]
+q = "Match each part of model-driven programmability to its job."
+targets = [
+    { name = "YANG", items = ["Describes the data"] },
+    { name = "JSON", items = ["Writes the data as text"] },
+    { name = "NETCONF", items = ["Carries the data to the device"] },
+]
+extra = ["Stores the history of each change"]
+why = "The model, the encoding and the protocol are separate. RESTCONF can carry the same model as JSON or as XML."
+
+[[exams.questions]]
+section = 5
+q = "In this YANG model, what identifies one entry in the list?"
+exhibit = '''
+list vlan {
+  key "id";
+  leaf id {
+    type uint16 { range "1..4094"; }
+  }
+  leaf name {
+    type string;
+  }
+}
+'''
+right = ["`id`"]
+wrong = ["`name`", "`vlan`", "Its place in the list"]
+why = "The `key` statement names the leaf that's different for each entry."
+
+[[exams.questions]]
+section = 5
+q = "Which leaf in this tree is read-only?"
+exhibit = '''
+module: lab-interfaces
+  +--rw interfaces
+     +--rw interface* [name]
+        +--rw name            string
+        +--rw description?    string
+        +--rw enabled?        boolean
+        +--ro oper-status?    enumeration
+'''
+right = ["`oper-status`"]
+wrong = ["`name`", "`description`", "`enabled`"]
+why = "`ro` means read-only, which is `config false` in the module. The device reports it, and you can't set it."
+
+[[exams.questions]]
+section = 5
+q = "What does the `?` after `description` mean in a YANG tree?"
+right = ["It's optional"]
+wrong = ["It's a list", "It's read-only", "It's a key"]
+why = "`?` marks an optional leaf, and `*` marks a list or a leaf-list."
+
+[[exams.questions]]
+q = "Which transport and port does NETCONF use by default?"
+right = ["SSH, port 830"]
+wrong = ["HTTPS, port 443", "Telnet, port 23", "UDP, port 161"]
+why = "RESTCONF is the one that uses HTTPS."
+
+[[exams.questions]]
+q = "Match each RESTCONF method to the NETCONF operation it's closest to."
+targets = [
+    { name = "GET", items = ["get-config"] },
+    { name = "PUT", items = ["edit-config with replace"] },
+    { name = "PATCH", items = ["edit-config with merge"] },
+    { name = "DELETE", items = ["edit-config with delete"] },
+]
+extra = ["lock"]
+why = "RESTCONF has no method for locking. `PUT` replaces everything at that place, and `PATCH` only merges your changes in."
+
+[[exams.questions]]
+q = "Which URL reads the interface `GigabitEthernet0/1` with RESTCONF?"
+right = ["`https://r1/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet0%2F1`"]
+wrong = ["`https://r1/restconf/data/ietf-interfaces:interfaces/interface/GigabitEthernet0/1`", "`https://r1/restconf/data/ietf-interfaces:interfaces?interface=GigabitEthernet0/1`", "`https://r1:830/restconf/ietf-interfaces/GigabitEthernet0%2F1`"]
+why = "A list entry is `list=key`, and a slash inside the key has to be written as `%2F`."
+
+[[exams.questions]]
+q = "You want a RESTCONF answer in JSON. Which header do you send?"
+right = ["`Accept: application/yang-data+json`"]
+wrong = ["`Content-Type: text/json`", "`Accept: application/yang-data+xml`", "`X-Format: json`"]
+why = "`Accept` says what you'd like back. RESTCONF has its own media types for data that's described by YANG."
+
+[[exams.questions]]
+section = 5
+q = "What does this answer tell you?"
+exhibit = '''
+{
+  "ietf-interfaces:interface": {
+    "name": "GigabitEthernet3",
+    "type": "iana-if-type:ethernetCsmacd",
+    "enabled": false,
+    "ietf-ip:ipv4": {}
+  }
+}
+'''
+right = ["The interface is turned off, and has no IPv4 address"]
+wrong = ["The interface is on, but its cable is unplugged", "The interface doesn't exist", "The request failed"]
+why = "`enabled` is `false`, which is the same as `shutdown`, and the `ipv4` container is empty."
+
+[[exams.questions]]
+section = 5
+q = "A NETCONF client sends `<edit-config>`, and gets `<rpc-reply message-id=\"7\"><ok/></rpc-reply>`. What happened?"
+right = ["The change was accepted"]
+wrong = ["The device has no configuration", "Seven changes were made", "The session was closed"]
+why = "`<ok/>` means that it worked and there's no data to return. `message-id` matches the reply to request number 7."
+
+[[exams.questions]]
+q = "What's the candidate datastore for?"
+right = ["Preparing changes, then committing them all at once"]
+wrong = ["Keeping the configuration that's loaded when the device starts", "Storing counters and other data that can't be changed", "Keeping a copy of another device's configuration"]
+why = "It's a draft. Nothing takes effect until `<commit>`. Not every device has one."
+
+[[exams.questions]]
+section = 5
+q = "Which two are advantages of model-driven programmability over reading `show` output with a script?"
+right = ["The data has defined names and types", "Values can be checked against the model"]
+wrong = ["No login is needed", "It only works on Cisco devices", "The output is laid out for people to read"]
+why = "The model is a contract. A `show` command's layout can change with any software version."
+
+# ---------------------------------------------------------------- Test 10. Where apps run, and Docker
+
+[[exams]]
+id = "ccnaauto-docker"
+topic = "Where apps run, and Docker"
+guide = "/blog/2026/ccna-automation-docker/"
+section = 4
+
+[[exams.questions]]
+q = "A factory needs answers from its cameras within a few milliseconds, even if its internet connection fails. What suits it best?"
+right = ["Edge computing"]
+wrong = ["The public cloud", "A private cloud in another city", "A bigger internet connection"]
+why = "Doing the work on the site removes the trip to a data centre, and doesn't depend on the connection."
+
+[[exams.questions]]
+q = "Match each deployment model to its description."
+targets = [
+    { name = "Public cloud", items = ["A provider's equipment, shared by many customers"] },
+    { name = "Private cloud", items = ["A cloud that one organisation uses"] },
+    { name = "Hybrid cloud", items = ["Two or more clouds, connected"] },
+    { name = "Edge", items = ["Computing close to where data is made"] },
+]
+why = "A private cloud can be on your own site, or run for you somewhere else. What makes it private is that only you use it."
+
+[[exams.questions]]
+q = "What do containers share that virtual machines don't?"
+right = ["The host's operating system kernel"]
+wrong = ["One IP address for all of them", "The same files in every container", "The hypervisor that starts them"]
+why = "Each virtual machine runs its own operating system on a hypervisor. Containers are processes kept apart by one kernel, which is why they're small and quick to start."
+
+[[exams.questions]]
+q = "An app needs direct access to special hardware, and all the speed a server can give. Which is best?"
+right = ["Bare metal"]
+wrong = ["A container", "A virtual machine", "A public cloud function"]
+why = "On bare metal there's nothing between the operating system and the hardware."
+
+[[exams.questions]]
+q = "When does the last line of this Dockerfile run?"
+exhibit = '''
+FROM python:3.14-slim
+WORKDIR /app
+COPY . .
+RUN pip install -r requirements.txt
+CMD ["python3", "app.py"]
+'''
+right = ["When a container starts"]
+wrong = ["When the image is built", "Each time a file is copied", "When the image is pushed to a registry"]
+why = "`CMD` is for running, and `RUN` is for building."
+
+[[exams.questions]]
+q = "What does `EXPOSE 8000` in a Dockerfile do?"
+right = ["It notes that the app uses port 8000, but doesn't open it"]
+wrong = ["It sends port 8000 on your computer to the container", "It blocks every other port", "It starts a web server on port 8000"]
+why = "Use `-p` with `docker run` to make the port reachable. `EXPOSE` tells people, and some tools, which port to use."
+
+[[exams.questions]]
+q = "You want to open a container's port 80 as port 8080 on your computer. Which command is right?"
+right = ["`docker run -d -p 8080:80 web`"]
+wrong = ["`docker run -d -p 80:8080 web`", "`docker run -d -e 8080=80 web`", "`docker run -d -v 8080:80 web`"]
+why = "The host's side comes first, then the container's. `-e` is for environment variables, and `-v` shares directories."
+
+[[exams.questions]]
+q = "Match each Docker command to what it does."
+targets = [
+    { name = "docker build", items = ["Makes an image from a Dockerfile"] },
+    { name = "docker run", items = ["Starts a new container"] },
+    { name = "docker ps", items = ["Lists running containers"] },
+    { name = "docker pull", items = ["Gets an image from a registry"] },
+]
+extra = ["Removes an image"]
+why = "An image is built or pulled, then run. `docker rmi` removes one."
+
+[[exams.questions]]
+q = "`docker rm web` says that the container is running. What are two ways to remove it?"
+right = ["`docker stop web`, then `docker rm web`", "`docker rm -f web`"]
+wrong = ["`docker rmi web`", "`docker logs web`, then `docker rm web`", "`docker pull web`"]
+why = "A running container has to be stopped first. `-f` does both. `docker rmi` is for images."
+
+[[exams.questions]]
+q = "Why is `requirements.txt` copied before the rest of the code here?"
+exhibit = '''
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python3", "app.py"]
+'''
+right = ["So that a change to the code doesn't install every package again"]
+wrong = ["Because `COPY` can only copy one file at a time", "So that the packages are kept out of the image", "Because `RUN` deletes files that were copied before it"]
+why = "Docker reuses each layer until one changes. The packages are only installed again when `requirements.txt` changes."
+
+[[exams.questions]]
+q = "Which account does the app run as?"
+exhibit = '''
+FROM alpine:3.25
+RUN adduser -D app
+COPY server /usr/local/bin/
+USER app
+ENTRYPOINT ["/usr/local/bin/server"]
+'''
+right = ["`app`"]
+wrong = ["`root`", "`alpine`", "`server`"]
+why = "`USER` applies to everything after it, including `ENTRYPOINT`. Without it, the app would run as root."
+
+# ---------------------------------------------------------------- Test 11. DevOps and CI/CD
+
+[[exams]]
+id = "ccnaauto-cicd"
+topic = "DevOps, CI/CD and testing networks"
+guide = "/blog/2026/ccna-automation-cicd/"
+section = 5
+
+[[exams.questions]]
+section = 1
+q = "Match each way of working to its description."
+targets = [
+    { name = "Waterfall", items = ["Each stage is finished before the next starts"] },
+    { name = "Agile", items = ["Small pieces are delivered often, with feedback"] },
+    { name = "Lean", items = ["Anything the customer doesn't value is cut"] },
+]
+extra = ["Every change is made by one person"]
+why = "Agile and lean overlap, and many teams use both. Waterfall is the one that depends on getting the plan right first."
+
+[[exams.questions]]
+section = 1
+q = "The requirements are fixed by law, well understood, and won't change. Which method suits that best?"
+right = ["Waterfall"]
+wrong = ["Agile", "Lean", "Observer"]
+why = "Waterfall works when you can plan everything first. Agile is for when you expect to learn and change. Observer is a design pattern."
+
+[[exams.questions]]
+section = 1
+q = "In Scrum, what's a sprint?"
+right = ["A fixed period of a month or less, in which the team finishes some usable work"]
+wrong = ["The last week before a deadline, when the team stops taking on new work", "A list of everything the product still needs, in order of importance", "A short meeting that's held every day, to plan the next 24 hours"]
+why = "The list is the product backlog, and the daily meeting is the daily scrum."
+
+[[exams.questions]]
+section = 4
+q = "What's the difference between continuous delivery and continuous deployment?"
+right = ["With delivery, a person decides when to release"]
+wrong = ["With deployment, a person decides when to release", "Delivery doesn't have any tests", "Deployment only works with containers"]
+why = "In both, every change that passes the tests is ready. Continuous deployment releases it without anyone pressing a button."
+
+[[exams.questions]]
+section = 4
+q = "Match each part of a pipeline to its job."
+targets = [
+    { name = "Source control", items = ["Holds the code and starts the pipeline"] },
+    { name = "CI server", items = ["Runs each stage"] },
+    { name = "Artifact repository", items = ["Stores what was built"] },
+    { name = "Monitoring", items = ["Shows whether the release is working"] },
+]
+why = "Building once and storing the result means that testing and production get exactly the same thing."
+
+[[exams.questions]]
+section = 4
+q = "A unit test fails in the pipeline. What should happen next?"
+right = ["The pipeline stops, and the author is told"]
+wrong = ["The change goes to production with a warning", "The failed test is deleted", "The pipeline carries on, and stops after deployment"]
+why = "Each stage is a gate. It's cheaper to fix a problem here than in production."
+
+[[exams.questions]]
+section = 4
+q = "Which two are principles of DevOps?"
+right = ["Development and operations share responsibility for what they release", "Repeated work is automated"]
+wrong = ["Only operations staff may see the monitoring", "Changes are saved up for one large release each year", "The person who made a mistake is named in public"]
+why = "DevOps favours small, frequent changes, shared goals, and learning from failure without blame."
+
+[[exams.questions]]
+q = "Why run a network change through a CI/CD pipeline?"
+right = ["Problems are found by automatic tests before a real device is changed"]
+wrong = ["Devices no longer need to have a configuration of their own", "It removes the need to back up devices before a change", "Nobody has to write down or approve what's changed"]
+why = "The change is checked, tried in a test network and recorded. It can also be undone by going back a version."
+
+[[exams.questions]]
+q = "You want to try a new OSPF design on simulated routers before you buy or change anything. Which Cisco tool is for that?"
+right = ["Cisco Modeling Labs"]
+wrong = ["Cisco Webex", "Cisco Intersight", "Cisco ISE"]
+why = "Cisco Modeling Labs runs virtual network devices in a topology that you draw."
+
+[[exams.questions]]
+q = "What's pyATS for?"
+right = ["Writing tests that check a network is working as it should"]
+wrong = ["Drawing diagrams of a network from its configuration", "Storing the container images that a pipeline builds", "Sending the team a message when a device fails"]
+why = "It connects to the devices in a testbed file, and its library can turn `show` output into data and compare it before and after a change."
+
+[[exams.questions]]
+q = "What would you put in the test stage of a pipeline for network changes?"
+right = ["Build the change in a simulated network, and check that hosts can still reach each other"]
+wrong = ["Restart every production router, and check that each one comes back", "Send the change to all the real devices at once, and watch for complaints", "Delete the last working version, so that nobody can go back to it"]
+why = "The test stage comes before production, so it needs somewhere safe to try the change."
+
+# ---------------------------------------------------------------- Test 12. Security for apps
+
+[[exams]]
+id = "ccnaauto-security"
+topic = "Security for apps"
+guide = "/blog/2026/ccna-automation-app-security/"
+section = 4
+
+[[exams.questions]]
+q = "An API key was pushed to a public Git repository an hour ago. What should you do first?"
+right = ["Cancel the key and make a new one"]
+wrong = ["Delete the line and commit again", "Make the repository private", "Wait to see whether anyone uses it"]
+why = "Somebody may already have a copy, and the key stays in the history. Only cancelling it makes it useless."
+
+[[exams.questions]]
+q = "What's wrong with this code?"
+exhibit = '''
+name = input("Device: ")
+query = f"SELECT ip FROM devices WHERE name = '{name}'"
+rows = db.execute(query).fetchall()
+'''
+right = ["It's open to SQL injection"]
+wrong = ["It's open to cross-site scripting", "It sends the password as plain text", "It leaves the database's port open"]
+why = "What the user types becomes part of the query. Use a placeholder, and pass the value separately."
+
+[[exams.questions]]
+q = "Match each threat to its main fix."
+targets = [
+    { name = "SQL injection", items = ["Parameterised queries"] },
+    { name = "XSS", items = ["Escaping output"] },
+    { name = "CSRF", items = ["A random token in each form"] },
+]
+extra = ["A longer DNS TTL"]
+why = "Each fix breaks the thing that the attack depends on: text that becomes a query, text that becomes a page, and a request that can't be told from a real one."
+
+[[exams.questions]]
+q = "A visitor writes a comment that contains a script. Everyone who opens the page runs it. What is this?"
+right = ["Stored cross-site scripting"]
+wrong = ["Reflected cross-site scripting", "Cross-site request forgery", "Command injection"]
+why = "It's saved on the server and sent to every visitor. A reflected one comes back only to the person who opened the link."
+
+[[exams.questions]]
+q = "You're logged in to your bank. A page in another tab makes your browser send the bank a transfer request, with your cookie. What is this?"
+right = ["Cross-site request forgery"]
+wrong = ["Cross-site scripting", "SQL injection", "A brute-force attack"]
+why = "No script runs on the bank's page. Your browser is tricked into sending a request that you didn't mean to."
+
+[[exams.questions]]
+q = "How should an app store its users' passwords?"
+right = ["Hashed with a slow algorithm, and a different salt for each user"]
+wrong = ["Encrypted with AES, and the key kept in the same database", "In Base64, so that nobody can read them by accident", "Hashed with a fast algorithm, and the same salt for everyone"]
+why = "A hash can't be turned back. A slow one makes guessing expensive, and a salt means that equal passwords don't have equal hashes."
+
+[[exams.questions]]
+q = "Which is an example of encryption in transit?"
+right = ["An API that's only offered over HTTPS"]
+wrong = ["A laptop with an encrypted disk", "An encrypted backup on a shelf", "A database that encrypts its files"]
+why = "In transit means while it crosses a network. The others protect data at rest."
+
+[[exams.questions]]
+q = "What does a reverse proxy do?"
+right = ["Takes requests from users for the servers behind it"]
+wrong = ["Makes requests to the internet for users inside", "Turns the app's name into an IP address", "Tells each switch where to forward a frame"]
+why = "It stands in front of servers, and can also handle TLS and keep copies of answers. A forward proxy stands in front of users."
+
+[[exams.questions]]
+q = "You're moving an app to a new address next week. What should you do to its DNS record beforehand?"
+right = ["Lower its TTL"]
+wrong = ["Raise its TTL", "Delete it", "Change its type"]
+why = "Other DNS servers keep an answer until its TTL runs out. With a short one, users find the new address sooner."
+
+[[exams.questions]]
+q = "How does a load balancer help you update an app without downtime?"
+right = ["Servers can be taken out, updated and put back one at a time"]
+wrong = ["It updates all of the servers for you at the same moment", "It stores the old version in DNS", "It blocks users until the update is finished"]
+why = "The others carry on taking requests, and a health check stops traffic from going to a server that isn't ready."
+
+[[exams.questions]]
+q = "A button to delete users is hidden from people who aren't administrators, but anyone who sends the request can still delete a user. What kind of problem is this?"
+right = ["Broken access control"]
+wrong = ["SQL injection", "Weak encryption", "A missing patch"]
+why = "Hiding a button isn't a check. The server has to check every request itself."
+
+# ---------------------------------------------------------------- Test 13. Infrastructure as code
+
+[[exams]]
+id = "ccnaauto-iac"
+topic = "Infrastructure as code"
+guide = "/blog/2026/ccna-automation-infrastructure-as-code/"
+section = 5
+
+[[exams.questions]]
+q = "What does it mean that a playbook is idempotent?"
+right = ["Running it again changes nothing if everything already matches"]
+wrong = ["It can only be run once", "It runs on every machine in the inventory at the same time", "It undoes its changes when it ends"]
+why = "It describes how things should be, so there's nothing to do when they're already like that."
+
+[[exams.questions]]
+q = "Someone changes a router by hand, and it no longer matches the files in Git. What's that called?"
+right = ["Drift"]
+wrong = ["A fast-forward", "Idempotence", "A handler"]
+why = "With infrastructure as code the files are the truth, so the next run puts the router back or reports the difference."
+
+[[exams.questions]]
+q = "Which of these is declarative?"
+right = ["\"VLAN 20 exists and is called VOICE\""]
+wrong = ["\"Enter config mode, type `vlan 20`, then type `name VOICE`\"", "\"If VLAN 20 is missing, log in and add it\"", "\"Copy the commands from the last switch, one by one\""]
+why = "Declarative means that you describe the result, and the tool works out the steps."
+
+[[exams.questions]]
+q = "Match each tool to what it's best known for."
+targets = [
+    { name = "Ansible", items = ["Playbooks, with no agent on the devices"] },
+    { name = "Terraform", items = ["Plans changes, and keeps a state file"] },
+    { name = "Cisco NSO", items = ["Services across devices from many makers"] },
+]
+extra = ["Tests written with testbeds"]
+why = "Ansible runs tasks in order. Terraform compares its files with its state, then shows a plan. NSO models services in YANG and works through network element drivers. Testbeds belong to pyATS."
+
+[[exams.questions]]
+q = "What does this playbook do?"
+exhibit = '''
+- hosts: web
+  become: true
+  tasks:
+    - ansible.builtin.package:
+        name: telnet
+        state: absent
+    - ansible.builtin.service:
+        name: sshd
+        state: started
+        enabled: true
+'''
+right = ["Removes telnet, and makes sure SSH is running now and after a restart"]
+wrong = ["Installs telnet, and restarts SSH", "Removes telnet, and stops SSH", "Installs telnet and SSH on every machine in the inventory"]
+why = "`absent` means it shouldn't be installed. `started` is about now, and `enabled` is about the next restart."
+
+[[exams.questions]]
+q = "When does the handler run?"
+exhibit = '''
+  tasks:
+    - name: Write the settings
+      ansible.builtin.template:
+        src: ntp.conf.j2
+        dest: /etc/chrony.conf
+      notify: Restart chrony
+  handlers:
+    - name: Restart chrony
+      ansible.builtin.service:
+        name: chronyd
+        state: restarted
+'''
+right = ["At the end of the play, and only if the file changed"]
+wrong = ["Every time the playbook runs", "Before the task that notifies it", "Only if the task fails, to undo what it did"]
+why = "A handler waits for a task to report a change. If the file was already right, nothing restarts."
+
+[[exams.questions]]
+q = "What does this recap tell you?"
+exhibit = '''
+sw1  : ok=5  changed=0  unreachable=0  failed=0  skipped=0
+sw2  : ok=5  changed=2  unreachable=0  failed=0  skipped=0
+sw3  : ok=0  changed=0  unreachable=1  failed=0  skipped=0
+'''
+right = ["sw1 was already right, sw2 was changed, and Ansible couldn't log in to sw3"]
+wrong = ["sw1 failed, sw2 was changed, and sw3 was already right before it ran", "Only sw2 was reached", "All three were changed"]
+why = "`changed=0` with `ok=5` means that there was nothing to do. `unreachable` means that the connection failed."
+
+[[exams.questions]]
+q = "Where does Ansible get the list of machines to work on?"
+right = ["The inventory"]
+wrong = ["The handlers", "The recap", "The state file"]
+why = "`hosts:` in a play names a machine or a group from the inventory. The state file belongs to Terraform."
+
+[[exams.questions]]
+q = "What does this task do?"
+exhibit = '''
+- name: Account for backups
+  ansible.builtin.user:
+    name: backup
+    groups: operators
+    append: true
+    shell: /sbin/nologin
+'''
+right = ["Makes sure the account exists, is also in `operators`, and can't log in to a shell"]
+wrong = ["Takes the account out of `operators`, and gives it an ordinary shell", "Makes sure `operators` is the only group that the account is in", "Changes the account's password, and adds `operators` as its shell"]
+why = "`append: true` adds the group and keeps the others. `/sbin/nologin` refuses anyone who tries to log in as `backup`."
+
+[[exams.questions]]
+q = "Which two are benefits of keeping infrastructure in code?"
+right = ["Test and production can be built from the same files", "Every change has a history, and can be reviewed"]
+wrong = ["Devices don't need passwords any more", "Changes by hand are kept automatically", "Nothing needs to be tested"]
+why = "The files give you repeatable results and a record of who changed what. You still have to protect logins and test changes."
+
+[[exams.questions]]
+q = "What does `terraform plan` do?"
+right = ["Shows what would change, without changing it"]
+wrong = ["Makes the changes straight away", "Deletes everything that Terraform made", "Downloads the providers"]
+why = "`terraform apply` makes the changes, `terraform destroy` removes them, and `terraform init` gets the providers."
+
+# ---------------------------------------------------------------- Test 14. Networking basics
+
+[[exams]]
+id = "ccnaauto-networking"
+topic = "Networking basics"
+guide = "/blog/2026/ccna-automation-networking/"
+section = 6
+
+[[exams.questions]]
+q = "What does a switch use to decide where to send a frame?"
+right = ["The destination MAC address"]
+wrong = ["The destination IP address", "The source port number", "The VLAN's name"]
+why = "It looks the address up in its MAC address table. Routers use IP addresses."
+
+[[exams.questions]]
+q = "Two computers are on the same switch, in VLAN 10 and VLAN 20. What do they need to talk to each other?"
+right = ["A device that routes between the VLANs"]
+wrong = ["A second switch", "The same MAC address", "A trunk to each computer"]
+why = "Each VLAN is a separate network, so traffic between them goes through a router or a layer 3 switch."
+
+[[exams.questions]]
+q = "What does the mask `255.255.255.192` look like as a prefix?"
+right = ["/26"]
+wrong = ["/24", "/25", "/27"]
+why = "192 is `11000000` in binary, which is two more bits after the first 24."
+
+[[exams.questions]]
+q = "A computer has the address 192.168.4.20/24. Where does it send a packet for 192.168.5.9?"
+right = ["To its default gateway"]
+wrong = ["Straight to 192.168.5.9", "To the broadcast address", "To its DNS server"]
+why = "192.168.5.9 isn't in 192.168.4.0/24, so the packet has to go through a router."
+
+[[exams.questions]]
+q = "A router has these routes. Which one does it use for 10.1.5.20?"
+exhibit = '''
+0.0.0.0/0       via 203.0.113.1
+10.0.0.0/8      via 10.0.0.2
+10.1.0.0/16     via 10.0.0.3
+10.1.5.0/24     via 10.0.0.4
+'''
+right = ["10.1.5.0/24"]
+wrong = ["0.0.0.0/0", "10.0.0.0/8", "10.1.0.0/16"]
+why = "All four match, and the longest prefix wins."
+
+[[exams.questions]]
+q = "Match each device to its job."
+targets = [
+    { name = "Switch", items = ["Connects devices in one network"] },
+    { name = "Router", items = ["Connects networks to each other"] },
+    { name = "Firewall", items = ["Allows or blocks traffic by rules"] },
+    { name = "Load balancer", items = ["Shares requests between servers"] },
+]
+why = "One box can do more than one of these jobs, but Cisco's topics list each by itself."
+
+[[exams.questions]]
+q = "Users connect to the VIP on port 443. Which port does the load balancer use to reach the web servers?"
+exhibit = '''
+Users --> [ Firewall ] --> [ Load balancer  VIP 10.1.0.10:443 ]
+                                 |                 |
+                          web1 10.1.0.11:8443  web2 10.1.0.12:8443
+'''
+right = ["8443"]
+wrong = ["443", "80", "830"]
+why = "The number beside each server is where it listens. The load balancer takes connections on 443 and opens its own to 8443."
+
+[[exams.questions]]
+q = "Match each plane to what belongs in it."
+targets = [
+    { name = "Data plane", items = ["Forwarding packets"] },
+    { name = "Control plane", items = ["Running OSPF"] },
+    { name = "Management plane", items = ["Logging in with SSH"] },
+]
+extra = ["Powering the device"]
+why = "The control plane decides the way, the data plane moves the traffic, and the management plane is for you."
+
+[[exams.questions]]
+q = "Many computers share one public address, and are told apart by port number. What's that called?"
+right = ["PAT"]
+wrong = ["DHCP", "DNS", "SNMP"]
+why = "PAT, or port address translation, is NAT that changes the port as well as the address."
+
+[[exams.questions]]
+q = "Match each protocol to its port."
+targets = [
+    { name = "SSH", items = ["22"] },
+    { name = "Telnet", items = ["23"] },
+    { name = "HTTP", items = ["80"] },
+    { name = "HTTPS", items = ["443"] },
+    { name = "NETCONF", items = ["830"] },
+]
+extra = ["161"]
+why = "161 is SNMP. RESTCONF runs over HTTPS, so it usually uses 443."
+
+[[exams.questions]]
+q = "Which service gives a computer its address, mask, gateway and DNS server?"
+right = ["DHCP"]
+wrong = ["NTP", "DNS", "NAT"]
+why = "DHCP lends an address for a set time, which is called a lease."
+
+[[exams.questions]]
+q = "Why does NTP matter when you're looking for the cause of a fault?"
+right = ["Logs from different devices can be put in the right order"]
+wrong = ["It sends the logs to one place faster than syslog does", "It gives each device a name that appears in its logs", "It encrypts the logs so that nobody can change them"]
+why = "If clocks disagree, you can't tell which event came first. Certificates also depend on the time being right."
+
+[[exams.questions]]
+q = "Which address is private?"
+right = ["172.20.1.1"]
+wrong = ["172.32.1.1", "192.167.1.1", "11.0.0.1"]
+why = "The private ranges are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. The second one goes from 172.16 to 172.31."
+
+[[exams.questions]]
+q = "A device sends a message to the monitoring server by itself when a fan fails. What is it?"
+right = ["An SNMP trap"]
+wrong = ["An SNMP get", "A DHCP request", "A DNS query"]
+why = "With a get, the manager asks. A trap is sent without anybody asking, to UDP port 162."
+
+# ---------------------------------------------------------------- Test 15. Why an app can't connect
+
+[[exams]]
+id = "ccnaauto-network"
+topic = "Why an app can't connect"
+guide = "/blog/2026/ccna-automation-troubleshooting/"
+section = 6
+
+[[exams.questions]]
+q = "`ping 10.1.0.20` works from your computer, but `curl http://10.1.0.20` hangs and times out. What's the most likely cause?"
+right = ["A firewall is dropping TCP port 80"]
+wrong = ["DNS has the wrong address", "Your computer has no default gateway", "The cable is unplugged"]
+why = "The ping shows that the address can be reached. You used the address, so DNS isn't involved. A hang means that packets are being dropped."
+
+[[exams.questions]]
+q = "A script says `Connection refused` straight away. What's the most likely reason?"
+right = ["The machine was reached, and nothing is listening on that port"]
+wrong = ["The name couldn't be found, so nothing was sent to the machine", "The machine was reached, and its certificate has run out", "The packets were lost on the way, and nothing answered"]
+why = "Something answered, and said no. Check that the service is running. A firewall can also be set to answer like this. A dropped packet gives silence, then a timeout."
+
+[[exams.questions]]
+q = "Match each message to where you'd look first."
+targets = [
+    { name = "Could not resolve host", items = ["DNS"] },
+    { name = "Connection refused", items = ["The service on the server"] },
+    { name = "Connection timed out", items = ["A firewall or a route"] },
+    { name = "502 Bad Gateway", items = ["The server behind the proxy"] },
+]
+why = "Each message says how far the request got before it failed."
+
+[[exams.questions]]
+q = "A web page opens in your browser, but your Python script can't reach the same site from the same computer. The network uses a proxy. What should you check?"
+right = ["The `https_proxy` variable in the script's environment"]
+wrong = ["The computer's MAC address on its switch port", "The time to live of the site's DNS record", "The `Content-Type` header that the script sends"]
+why = "The browser may have found the proxy by itself. `requests` reads the proxy settings from environment variables."
+
+[[exams.questions]]
+q = "Over the VPN you can reach servers by IP address, but not by name. What's wrong?"
+right = ["Your computer isn't using the company's DNS server"]
+wrong = ["The VPN tunnel is down, or your login has run out", "The servers only accept connections from the office", "NAT has run out of ports for new connections"]
+why = "If addresses work, the tunnel is up. Names inside the company are only known to its own DNS servers."
+
+[[exams.questions]]
+q = "Over a VPN, small requests work and large downloads hang. What's the likely cause?"
+right = ["Packets are too big for the tunnel, so it's an MTU problem"]
+wrong = ["The password has run out", "The server is listening on the wrong port", "DNS answers are too slow"]
+why = "The VPN adds its own headers, so full-size packets no longer fit. If the message that says so is blocked, large transfers stall."
+
+[[exams.questions]]
+q = "Computers on a new subnet can reach each other and the servers, but nothing on the internet. Other subnets are fine. What's the most likely cause?"
+right = ["NAT isn't set up for the new subnet"]
+wrong = ["The internet provider is down", "The switch has no MAC address table", "The servers' certificates have run out"]
+why = "Inside traffic works, so routing and cables are fine. Private addresses need to be translated before they go outside."
+
+[[exams.questions]]
+q = "A script makes 100 API calls one after another over a link with 200 ms of delay. What would speed it up most?"
+right = ["Getting the same data with fewer calls"]
+wrong = ["Doubling the bandwidth of the link", "Setting a longer timeout on each call", "Sending the calls to another port"]
+why = "Each call waits at least 200 ms for its answer, which is 20 seconds in all. Bandwidth doesn't change that."
+
+[[exams.questions]]
+q = "Match each network limit to what users notice."
+targets = [
+    { name = "Low bandwidth", items = ["Large files take a long time"] },
+    { name = "High latency", items = ["Every click takes a moment"] },
+    { name = "High jitter", items = ["Calls sound broken up"] },
+]
+extra = ["The wrong page opens"]
+why = "Jitter is a delay that keeps changing, which is hard on voice and video."
+
+[[exams.questions]]
+q = "On the server, `ss -tln` shows this. Why can't other computers reach the app on port 5000?"
+exhibit = '''
+State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+LISTEN  0       128         127.0.0.1:5000       0.0.0.0:*
+LISTEN  0       128           0.0.0.0:22         0.0.0.0:*
+'''
+right = ["The app only listens on the server's own loopback address"]
+wrong = ["The app isn't running, so nothing listens on that port", "Port 5000 is already being used by the SSH service", "The app is listening with UDP, and the browser uses TCP"]
+why = "`127.0.0.1` can only be reached from the same machine. The app has to listen on `0.0.0.0` or on the server's own address."

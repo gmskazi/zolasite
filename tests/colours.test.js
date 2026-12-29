@@ -62,6 +62,27 @@ for (const name of ["slate", "carbon", "moss"]) {
   });
 }
 
+// The colours in code come from Zola's theme, and sass/main.scss changes the ones that are too dark for --panel.
+test("every colour in a guide's code can be read, in every keycap set", () => {
+  const changed = {};
+  for (const [, picked, colour] of scss.matchAll(/\.content pre span([^{]*)\{\s*color: ([^;! ]+) !important;/g)) {
+    for (const [hex] of picked.matchAll(/#[0-9A-F]{6}/g)) changed[hex] = colour;
+  }
+  assert.ok(Object.keys(changed).length > 1, "no colours are changed in sass/main.scss");
+  for (const { url, html } of pages) {
+    for (const [code] of html.matchAll(/<pre[\s\S]*?<\/pre>/g)) {
+      for (const hex of new Set([...code.matchAll(/style="color: (#[0-9A-F]{6})/g)].map((match) => match[1]))) {
+        for (const name of ["slate", "carbon", "moss"]) {
+          const set = tokensOf(name);
+          const token = /var\(--(.+)\)/.exec(changed[hex] || "");
+          const ratio = contrast(token ? set[token[1]] : changed[hex] || hex, set.panel);
+          assert.ok(ratio >= 4.5, url + " has code in " + hex + ", which is " + ratio.toFixed(2) + ":1 in " + name);
+        }
+      }
+    }
+  }
+});
+
 test("every guide, topic and tag has a subject colour", () => {
   for (const { url, html } of pages) {
     for (const [tag, tone] of html.matchAll(/<[^>]*data-tone="([^"]*)"[^>]*>/g)) {

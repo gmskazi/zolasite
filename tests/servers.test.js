@@ -1,11 +1,15 @@
-// Works through the Red Hat labs and practice exams on simulated servers, and checks their questions.
+// Works through every lab and practice exam that runs on simulated servers, and checks the questions in those
+// series: RHCSA, RHCE, CCNA Automation and CCNA Cybersecurity.
 "use strict";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { linuxLabs, quizzes, papers, pages, page, read, seeded, RHEL, Exam, Paper } = require("./site.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { ROOT, linuxLabs, quizzes, papers, fullExams, pages, page, read, seeded, loadPython, trackOf, SERIES, RHEL, Exam, Paper } = require("./site.js");
 
-const TRACKS = ["rhcsa", "rhce"];
+const TRACKS = Object.keys(SERIES);
 const idsIn = (track, kind) => [...read("data", track + ".toml").matchAll(new RegExp("^\\[\\[" + kind + "\\]\\]\\s*\\nid = \"(.+?)\"", "gm"))].map((match) => match[1]);
 const one = (task, index) => "task " + (index + 1) + ": " + task.text.split("\n")[0];
 
@@ -19,7 +23,8 @@ function type(session, task) {
 }
 
 for (const { url, lab, setups } of linuxLabs) {
-  test("lab " + lab.id + ": each answer finishes its own task", () => {
+  test("lab " + lab.id + ": each answer finishes its own task", async () => {
+    if (lab.needs?.includes("python")) await loadPython();
     const session = new RHEL.Session({ lab, setups });
     lab.tasks.forEach((task, index) => {
       assert.ok(!session.done[index], one(task, index) + " was already done, on " + url);
@@ -28,6 +33,26 @@ for (const { url, lab, setups } of linuxLabs) {
     assert.equal(session.next, -1);
   });
 }
+
+// The tests load every script, and a page loads only the ones that its lab's `needs` asks for.
+test("each lab works with only the scripts on its own page", () => {
+  const code = new Map();
+  for (const { url, lab, setups } of linuxLabs) {
+    const names = [...page(url).html.matchAll(/<script src="\/js\/((?:rhel|dev|soc)-[\w-]+\.js)/g)].map((match) => match[1]);
+    if (lab.needs?.includes("python")) {
+      assert.ok(names.includes("dev-python.js"), url + " doesn't load Python");
+      continue;
+    }
+    const alone = vm.createContext({ TextEncoder, TextDecoder, atob, btoa, URL, URLSearchParams });
+    for (const name of names) {
+      if (!code.has(name)) code.set(name, new vm.Script(fs.readFileSync(path.join(ROOT, "static/js", name), "utf8")));
+      code.get(name).runInContext(alone);
+    }
+    const session = new alone.RHEL.Session({ lab, setups });
+    for (const task of lab.tasks) for (const line of task.answer.trim().split("\n")) session.run(task.on, line);
+    assert.deepEqual([...session.done], lab.tasks.map(() => true), lab.id + " on " + url);
+  }
+});
 
 for (const { data } of papers) {
   const { lab } = data;
@@ -138,12 +163,12 @@ test("a sudo rule with a mistake never gets past validate", () => {
   assert.match(copy("%ops ALL=(ALL) ALL"), /CHANGED/);
 });
 
-test("every Red Hat lab, test and practice exam in the data files is on a page", () => {
+test("every lab, test and practice exam in the data files is on a page", () => {
   const kinds = { labs: linuxLabs.map(({ lab }) => lab.id), exams: quizzes.map(({ data }) => data.id), papers: papers.map(({ data }) => data.lab.id) };
   for (const [kind, shown] of Object.entries(kinds)) assert.deepEqual(TRACKS.flatMap((track) => idsIn(track, kind)).sort(), shown.sort(), kind);
 });
 
-test("the Labs page links to every Red Hat lab", () => {
+test("the Labs page links to every lab", () => {
   const { html } = page("/labs/");
   for (const { url, lab } of linuxLabs) assert.ok(html.includes('href="' + url + "#lab-" + lab.id + '"'), lab.id + " is missing");
 });
@@ -173,19 +198,34 @@ for (const { url, data } of quizzes) {
   });
 }
 
+test("the CCNA Automation and Cybersecurity practice exams can always be drawn", () => {
+  assert.deepEqual(fullExams.map(({ data }) => data.id).sort(), ["ccnaauto", "ccnacbr"]);
+  for (const { data } of fullExams) {
+    const [version] = data.versions;
+    assert.equal(version.sections.reduce((sum, section) => sum + section.share, 0), 100, data.id);
+    const exam = new Exam(data);
+    for (let seed = 0; seed < 100; seed += 1) {
+      const { order } = exam.start({ version: version.id, random: seeded(seed) });
+      assert.equal(new Set(order.map(String)).size, data.count, "a question was drawn twice");
+      version.sections.forEach((section, i) => assert.equal(order.filter((place) => exam.sectionOf(place, version.id) === i + 1).length, section.share, section.name));
+    }
+    for (const { guide, id } of data.exams) assert.ok(page(guide).html.includes('id="exam-' + id + '"'), id + " isn't on " + guide);
+  }
+});
+
 // If the right answer is nearly always the longest, nobody has to know anything.
 test("the right answer doesn't stand out by its length", () => {
   for (const track of TRACKS) {
-    const single = quizzes.filter(({ url }) => url.includes("/" + track + "-")).flatMap(({ data }) => data.exams[0].questions).filter(({ right }) => right && right.length === 1);
+    const single = quizzes.filter(({ url }) => trackOf(url) === track).flatMap(({ data }) => data.exams[0].questions).filter(({ right }) => right && right.length === 1);
     const longest = single.filter(({ right, wrong }) => right[0].length > 1.1 * Math.max(...wrong.map((text) => text.length)));
     assert.ok(longest.length / single.length < 0.3, track + ": the right answer is the longest in " + longest.length + " of " + single.length);
   }
 });
 
-test("every Red Hat guide has a lab, a test and its sources, and links to the next one", () => {
-  const guides = pages.filter(({ url }) => /^\/blog\/\d+\/rhc(?:sa|e)-(?!practice-exam)/.test(url));
-  assert.equal(guides.length, linuxLabs.length);
+test("every guide has a test and its sources, and a lab if its series always does", () => {
+  const guides = pages.filter(({ url }) => trackOf(url) && !url.endsWith("-practice-exam/"));
+  assert.equal(guides.length, quizzes.length);
   for (const { url, html } of guides) {
-    for (const id of ["practice-lab", "test-yourself", "sources"]) assert.ok(html.includes('id="' + id + '"'), url + " has no section called " + id);
+    for (const id of [...(trackOf(url).startsWith("rhc") ? ["practice-lab"] : []), "test-yourself", "sources"]) assert.ok(html.includes('id="' + id + '"'), url + " has no section called " + id);
   }
 });

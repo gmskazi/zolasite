@@ -64,7 +64,7 @@ The access point and the controller talk through a tunnel called **CAPWAP**. It 
 
 | | UDP port | Carries |
 | --- | --- | --- |
-| Control | 5246 | Settings and status. Always encrypted |
+| Control | 5246 | Settings and status. Encrypted, apart from the first discovery messages |
 | Data | 5247 | Clients' traffic. Encryption is optional |
 
 The tunnel crosses routers, so the access point and the controller can be in different networks. The access point finds the controller with a broadcast, DHCP option 43, a DNS name, or an address it remembers from last time.
@@ -93,7 +93,7 @@ interface f0/2
 
 `power inline auto` is the default. It gives power to a device that asks for it.
 
-For FlexConnect or an autonomous access point, the management VLAN is usually the native one:
+FlexConnect and autonomous access points can use a trunk. Here, the management VLAN is the native one:
 
 ```text
 interface f0/3
@@ -104,7 +104,7 @@ interface f0/3
 
 ### Connect the controller
 
-A controller usually has several links in one bundle, called a **LAG**.
+A controller can have several links in one bundle, called a **LAG**.
 
 ```text
 interface range f0/21 - 22
@@ -115,7 +115,7 @@ interface range f0/21 - 22
  channel-group 1 mode on
 ```
 
-Older controllers, which run **AireOS**, don't use LACP, so the switch has to use `mode on`. Newer ones, the **Catalyst 9800** series, can use LACP too, and then `mode active` is the better choice.
+Older controllers, which run **AireOS**, don't use LACP, so the switch has to use `mode on`. Newer ones, the **Catalyst 9800** series, can use LACP too, so the switch can use `mode active`.
 
 ### Ports and interfaces on the controller
 
@@ -146,7 +146,7 @@ This part is only in v1.1. The mode decides what the access point's radio does.
 
 ## Create a WLAN in the GUI
 
-v1.1 expects you to recognise these screens. The names below are from AireOS, which is what most study material shows.
+v1.1 expects you to recognise these screens. The names below are from AireOS. A Catalyst 9800 uses different ones.
 
 **First, make the interface.** Go to **Controller > Interfaces > New**. Give it a name, such as `staff`, and VLAN ID 10. Then add its IP address, mask and gateway, and a DHCP server.
 
@@ -154,7 +154,7 @@ v1.1 expects you to recognise these screens. The names below are from AireOS, wh
 
 | Tab | Set this | Watch out for |
 | --- | --- | --- |
-| General | Status: Enabled. Interface: `staff` | A new WLAN is disabled, and it's on the management interface |
+| General | Status: Enabled. Interface: `staff` | A new WLAN is disabled. Check the interface too, because it decides the VLAN |
 | Security | Layer 2 Security: WPA+WPA2. WPA2 Policy with AES. PSK: Enable, and the password | 802.1X is on by default. Turn it off if you use a PSK |
 | QoS | Silver for normal use | Platinum is only for voice |
 | Advanced | Leave most of it | See the table below |
@@ -216,3 +216,8 @@ This lab is the wired side: the access point's port, and the bundle to the contr
 ## Next
 
 [Guide 14, virtual machines](@/blog/2026/ccna_virtual_machines.md), connects another device that carries several VLANs on one cable: a server full of virtual ones.
+
+## Sources
+
+- Cisco: [AP modes](https://www.cisco.com/c/en/us/td/docs/wireless/controller/8-5/config-guide/b_cg85/managing_aps.html), [ports and interfaces](https://www.cisco.com/c/en/us/td/docs/wireless/controller/8-10/config-guide/b_cg810/ports_and_interfaces.html), [WLANs](https://www.cisco.com/c/en/us/td/docs/wireless/controller/8-10/config-guide/b_cg810/wlans.html), [WLAN security](https://www.cisco.com/c/en/us/td/docs/wireless/controller/8-10/config-guide/b_cg810/wlan_security.html), [wireless QoS](https://www.cisco.com/c/en/us/td/docs/wireless/controller/8-10/config-guide/b_cg810/wireless_quality_of_service.html), [VLANs on a controller](https://www.cisco.com/c/en/us/support/docs/wireless-mobility/wireless-vlan/68100-wlan-controllers-vlans.html) and [Catalyst 9800 best practices](https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/c9800-best-practices.html)
+- Internet standards: [RFC 5415, CAPWAP](https://www.rfc-editor.org/rfc/rfc5415.html)

@@ -912,8 +912,9 @@
           continue;
         }
         const back = this.walk(there.dev, { src: packet.dst, dst: packet.src, proto: "icmp", sport: packet.dport, dport: packet.sport }, fam);
-        last = { ...back, hops: there.hops, back: true };
-        marks.push(back.ok && !(there.fresh && i === 0) ? "!" : ".");
+        last = { ...back, hops: there.hops, back: true, target: there.dev };
+        // The first IPv4 packet is lost while ARP finds the address. IPv6 holds the packet until it has an answer.
+        marks.push(back.ok && !(fam === 4 && there.fresh && i === 0) ? "!" : ".");
       }
       return { marks, last, from };
     }

@@ -119,7 +119,7 @@ vgremove vgdata
 pvremove /dev/vdb /dev/vdc
 ```
 
-Delete its line in `/etc/fstab` as well, or the next boot will wait for a volume that's gone.
+Delete its line in `/etc/fstab` as well, or the next boot will wait for a volume that's gone, then stop in emergency mode.
 
 To take one disk out and keep the rest, move its data off first:
 

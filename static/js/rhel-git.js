@@ -310,7 +310,7 @@
   function counts(repo, one, text = null) {
     const before = one.was ? rowsOf(repo.load(one.was[0])) : [];
     const after = one.now ? rowsOf(text === null ? repo.load(one.now[0]) : text) : [];
-    const body = RHEL.ansible.unified(before, after);
+    const body = RHEL.unified(before, after);
     return { body, plus: lines(body).filter((line) => line[0] === "+").length, minus: lines(body).filter((line) => line[0] === "-").length };
   }
   function patch(repo, list, readNow = null) {
@@ -349,6 +349,70 @@
   const describe = (sh, one) => "commit " + one.id + "\n" + (one.parents.length > 1 ? "Merge: " + one.parents.map(short).join(" ") + "\n" : "") + "Author: " + one.author + "\nDate:   " + when(one.time, sh.m) + "\n\n" + one.message.replace(/\n$/, "").split("\n").map((line) => ("    " + line).trimEnd()).join("\n") + "\n";
 
   // What's different between the last commit, the index and the files on disk.
+  // A file with a conflict, against both sides at once. The first column is for this branch, and the second for
+  // the one being merged.
+  function combined(repo, name, data) {
+    const sides = [repo.commit, repo.text("MERGE_HEAD").trim()].map((id) => repo.tree(id)[name]);
+    const rows = data.replace(/\n$/, "").split("\n");
+    const texts = sides.map((side) => (side ? repo.load(side[0]).replace(/\n$/, "").split("\n") : []));
+    // Which rows of the file are also in each side, in order.
+    const kept = texts.map((text) => {
+      const best = Array.from({ length: text.length + 1 }, () => new Array(rows.length + 1).fill(0));
+      for (let i = text.length - 1; i >= 0; i -= 1) for (let j = rows.length - 1; j >= 0; j -= 1) best[i][j] = text[i] === rows[j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
+      const pairs = new Map();
+      for (let i = 0, j = 0; i < text.length && j < rows.length;) {
+        if (text[i] === rows[j]) { pairs.set(j, i); i += 1; j += 1; } else if (best[i + 1][j] >= best[i][j + 1]) i += 1;
+        else j += 1;
+      }
+      return pairs;
+    });
+    const changed = rows.map((row, j) => (kept.every((pairs) => pairs.has(j)) ? -1 : j)).filter((j) => j >= 0);
+    const start = Math.max(0, changed[0] - 3);
+    const end = Math.min(rows.length, changed[changed.length - 1] + 4);
+    const spans = kept.map((pairs) => { const mine = [...pairs].filter(([j]) => j >= start && j < end).map(([, i]) => i); return mine.length ? "-" + (mine[0] + 1) + "," + mine.length : "-0,0"; });
+    return "diff --cc " + name + "\nindex " + sides.map((side) => short(side ? side[0] : zero)).join(",") + ".." + short(zero) + "\n--- a/" + name + "\n+++ b/" + name + "\n@@@ " + spans.join(" ") + " +" + (start + 1) + "," + (end - start) + " @@@\n" + rows.slice(start, end).map((row, at) => kept.map((pairs) => (pairs.has(start + at) ? " " : "+")).join("") + row + "\n").join("");
+  }
+
+  // The order --graph uses: each branch in one piece, with the branch that was merged first.
+  function byBranch(list) {
+    const left = new Map(list.map((one) => [one.id, 0]));
+    for (const one of list) for (const id of one.parents) if (left.has(id)) left.set(id, left.get(id) + 1);
+    const ready = list.filter((one) => !left.get(one.id)).reverse();
+    const out = [];
+    while (ready.length) {
+      const one = ready.pop();
+      out.push(one);
+      for (const id of one.parents) if (left.has(id)) {
+        left.set(id, left.get(id) - 1);
+        if (!left.get(id)) ready.push(list.find((each) => each.id === id));
+      }
+    }
+    return out;
+  }
+
+  // The lines git log --graph draws beside each commit: [before, after], where `after` are lines on their own.
+  function graphOf(list) {
+    let open = [];
+    return list.map((one) => {
+      let at = open.indexOf(one.id);
+      if (at < 0) at = open.push(one.id) - 1;
+      const merge = one.parents.length > 1;
+      const row = open.map((id, i) => (i === at ? "*" : "|")).join(" ") + (merge ? "   " : " ");
+      const after = [];
+      if (merge) {
+        after.push(open.map((id, i) => (i === at ? "|\\" : i > at ? " \\" : "| ")).join("") + "  ");
+        open.splice(at, 1, ...one.parents);
+      } else if (one.parents.length) open[at] = one.parents[0];
+      else open.splice(at, 1);
+      const twice = open.findIndex((id, i) => open.indexOf(id) !== i);
+      if (twice > 0) {
+        after.push(open.map((id, i) => (i < twice ? "|" : i === twice ? "/" : " /")).join("") + "  ");
+        open.splice(twice, 1);
+      }
+      return [row, after];
+    });
+  }
+
   function look(repo) {
     const { index } = repo;
     const now = repo.files();
@@ -401,7 +465,7 @@
     if (loose.length) blocks.push("Changes not staged for commit:\n  (use \"git add" + (loose.some((one) => one.kind === "deleted") ? "/rm" : "") + " <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n" + loose.map((one) => "\t" + (one.kind + ":").padEnd(12) + one.name + "\n").join(""));
     if (fresh.length) blocks.push("Untracked files:\n  (use \"git add <file>...\" to include in what will be committed)\n" + fresh.map((name) => "\t" + name + "\n").join(""));
     void all;
-    if (blocks.length) out += (track || !repo.commit || merging ? "\n" : "") + blocks.join("\n");
+    if (blocks.length) out += (track || !repo.commit ? "\n" : "") + blocks.join("\n");
     if (staged.length || (merging && !clash.length)) return out + "\n";
     const end = loose.length || clash.length ? "no changes added to commit (use \"git add\" and/or \"git commit -a\")" : fresh.length ? "nothing added to commit but untracked files present (use \"git add\" to track)" : repo.commit ? "nothing to commit, working tree clean" : "nothing to commit (create/copy files and use \"git add\" to track)";
     return out + (blocks.length || track || !repo.commit ? "\n" : "") + end + "\n";
@@ -803,6 +867,12 @@
         repo.drop("MERGE_MSG");
         return 0;
       }
+      if (opts.has("--continue")) {
+        if (!repo.has("MERGE_HEAD")) throw fatal("There is no merge in progress (MERGE_HEAD missing).");
+        return COMMANDS.commit(sh, ["--no-edit"], io);
+      }
+      if (look(repo).clash.length) throw new Quit("error: Merging is not possible because you have unmerged files.\n" + hints("Fix them up in the work tree, and then use 'git add/rm <file>'\nas appropriate to mark resolution and make a commit.") + "\nfatal: Exiting because of an unresolved conflict.");
+      if (repo.has("MERGE_HEAD")) throw fatal("You have not concluded your merge (MERGE_HEAD exists).\nPlease, commit your changes before you merge.");
       const [name] = opts.rest;
       const id = name && find(repo, name);
       if (!id) throw new Quit("merge: " + (name || "") + " - not something we can merge", 1);
@@ -821,7 +891,11 @@
       if (style && style[1] !== "oneline") {
         const parts = (one) => ({ H: one.id, h: short(one.id), s: one.message.split("\n")[0], n: "\n", "%": "%", an: one.author.replace(/ <.*/, ""), ae: one.author.replace(/^.*<|>$/g, "") });
         io.out(all.map((one) => style[1].replace(/%(an|ae|[Hhsn%])/g, (whole, key) => parts(one)[key]) + "\n").join(""));
-      } else if (opts.has("--oneline") || style) io.out(all.map((one) => (opts.has("--graph") ? "* " : "") + (style ? one.id : short(one.id)) + " " + one.message.split("\n")[0] + "\n").join(""));
+      } else if (opts.has("--oneline") || style) {
+        if (opts.has("--graph")) all.splice(0, all.length, ...byBranch(all));
+        const drawn = opts.has("--graph") ? graphOf(all) : all.map(() => ["", []]);
+        io.out(all.map((one, i) => drawn[i][0] + (style ? one.id : short(one.id)) + " " + one.message.split("\n")[0] + "\n" + drawn[i][1].map((row) => row + "\n").join("")).join(""));
+      }
       else io.out(all.map((one) => describe(sh, one) + (opts.has("--stat") ? "\n" + summary(repo, changes(repo.tree(one.parents[0]), one.tree), { graph: true }).replace(/^ (?:create|delete|rename) .*\n/gm, "") : opts.has("-p", "--patch") ? "\n" + patch(repo, changes(repo.tree(one.parents[0]), one.tree)) : "")).join("\n"));
       return 0;
     },
@@ -863,13 +937,18 @@
       const wanted = (one) => !ats.length || ats.some((at) => under(one.name, at));
       const from = opts.rest.map((one) => find(repo, one)).filter(Boolean);
       if (from.length) {
+        if (opts.has("--stat", "--name-only") && from[1]) {
+          const list = changes(repo.tree(from[0]), repo.tree(from[1])).filter(wanted);
+          io.out(opts.has("--stat") ? summary(repo, list, { graph: true }).replace(/^ (?:create|delete|rename) .*\n/gm, "") : list.map((one) => one.name + "\n").join(""));
+          return 0;
+        }
         const next = from[1] ? repo.tree(from[1]) : Object.fromEntries(Object.entries(seen.now).filter(([name]) => seen.index[name]).map(([name, one]) => [name, [blobId(one.data), one.x]]));
         io.out(patch(repo, changes(repo.tree(from[0]), next).filter(wanted), from[1] ? null : (name) => (seen.now[name] || { data: "" }).data));
         return 0;
       }
       if (opts.has("--staged", "--cached")) io.out(patch(repo, seen.staged.filter(wanted)));
       else if (opts.has("--name-only")) io.out(seen.loose.filter(wanted).map((one) => one.name + "\n").join(""));
-      else io.out(patch(repo, [...seen.loose, ...seen.clash.map((name) => ({ name, was: repo.tree(repo.commit)[name], now: [blobId(seen.now[name].data), seen.now[name].x], kind: "modified" }))].filter(wanted), (name) => (seen.now[name] || { data: "" }).data));
+      else io.out(seen.clash.filter((name) => wanted({ name })).map((name) => combined(repo, name, seen.now[name].data)).join("") + patch(repo, seen.loose.filter(wanted), (name) => (seen.now[name] || { data: "" }).data));
       return 0;
     },
 

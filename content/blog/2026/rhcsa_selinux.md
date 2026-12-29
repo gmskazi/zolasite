@@ -19,7 +19,7 @@ area = 'Users and security'
 
 File permissions decide what a user can do. SELinux decides what a program can do, whoever is running it. So a web server that's been broken into still can't read people's home directories.
 
-The usual advice online is to turn it off. In the exam, and at work, you fix the label.
+Turning it off removes that protection. This guide shows how to find what's wrong and fix it.
 
 **Exam objectives:** Set enforcing and permissive modes, list and identify file and process contexts, restore default file contexts, manage port labels, and use Booleans.
 
@@ -65,7 +65,7 @@ There are four parts: user, role, type and level. **The type is the one that mat
 
 ## Fix a file's label
 
-A new file gets its type from the directory it's made in. A file that's moved with `mv` keeps its old one, which is how most problems start:
+A new file gets its type from the directory it's made in. A file that's moved with `mv` keeps its old one, so it can end up with the wrong one:
 
 ```bash
 mv /root/index.html /var/www/html/
@@ -133,7 +133,7 @@ type=AVC msg=audit(...): avc:  denied  { getattr } for  pid=4120 comm="httpd"
 
 Read it as a sentence. `httpd`, running as `httpd_t`, was denied `getattr` on a file that's `var_t`. So the file has the wrong type.
 
-If `setroubleshoot-server` is installed, `journalctl -t setroubleshoot` suggests a command. Read it first: often it's a label, and `restorecon` or `semanage` is a better answer than a new policy from `audit2allow`.
+If `setroubleshoot-server` is installed, `journalctl -t setroubleshoot` suggests a command. Read it first. If the file has the wrong label, `restorecon` or `semanage` is a better answer than a new policy from `audit2allow`.
 
 | What you find | What to do |
 | --- | --- |
