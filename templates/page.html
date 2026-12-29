@@ -90,6 +90,12 @@
     </section>
   {% endif %}
   </div>
+
+  {% if page.content is containing(pat='class="board"') %}
+    {% set shortcuts = load_data(path="data/shortcuts.toml") %}
+    <script type="application/json" data-boards>[{% for app in shortcuts.apps %}{% if not loop.first %}, {% endif %}{{ <shortcuts_json app={app} keys={app.keyboard} /> }}{% endfor %}]</script>
+    <template data-key-rows>{{ <key_rows /> }}</template>
+  {% endif %}
 {% endblock content %}
 
 {# On a phone this takes the place of the tabs while you read, and opens the list of headings above it. #}
@@ -131,6 +137,10 @@
   {% endif %}
   {% if page.content is containing(pat='class="exam paper"') %}
     {% set_global scripts = [...scripts, "js/paper-sitting.js", "js/paper.js"] %}
+  {% endif %}
+
+  {% if page.content is containing(pat='class="board"') %}
+    {% set_global scripts = [...scripts, "js/practice.js", "js/board.js"] %}
   {% endif %}
   {% for script in scripts %}
     <script src="{{ get_url(path=script, cachebust=true) | replace(from=config.base_url, to='') | safe }}"></script>

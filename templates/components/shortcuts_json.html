@@ -3,7 +3,7 @@
 
     { "id", "name", "anchor", "colour", "shortcuts": [{ "key", "also", "press", "does" }], "groups": [{ "name", "rows" }] }
 
-  `key` is the key that lights up, an id from data/keyboard.toml. `also` is any others. `groups` has every
+  `key` is the key that lights up, an id from data/keyboard.toml. `also` is any others, for "1–9". `groups` has every
   shortcut in the cheatsheet, as { "press", "does" }, for phones, which don't show the keyboard.
 
   app:   one of `apps` in data/shortcuts.toml
@@ -28,8 +28,11 @@
       {%- set cap = caps | last -%}
       {%- set id = cap | lower -%}
       {%- set_global key = "" -%}
-      {%- if cap == "1–9" -%}
+      {%- set_global also = [] -%}
+      {%- if cap is starting_with(pat="1–") -%}
         {%- set_global key = "1" -%}
+        {%- set most = cap | split(pat="–") | last | int -%}
+        {%- for number in range(start=2, end=most + 1) -%}{%- set_global also = [...also, number | str] -%}{%- endfor -%}
       {%- else -%}
         {%- for row in layout.rows -%}
           {%- for one in row.keys -%}
@@ -38,7 +41,7 @@
         {%- endfor -%}
       {%- endif -%}
       {%- if not key -%}{{ throw(message=press ~ " in data/shortcuts.toml ends with " ~ cap ~ ", which isn't in data/keyboard.toml") }}{%- endif -%}
-      {%- if not loop.first -%}, {%- endif -%}{ "key": {{ key | json_encode | safe }},{%- if cap == "1–9" -%} "also": ["2", "3", "4", "5", "6", "7", "8", "9"],{%- endif -%} "press": {{ caps | json_encode | safe }}, "does": {{ found.does | json_encode | safe }} }
+      {%- if not loop.first -%}, {%- endif -%}{ "key": {{ key | json_encode | safe }},{%- if also -%} "also": {{ also | json_encode | safe }},{%- endif -%} "press": {{ caps | json_encode | safe }}, "does": {{ found.does | json_encode | safe }} }
     {%- endfor -%}
   ]
   {%- if groups -%}, "groups": [

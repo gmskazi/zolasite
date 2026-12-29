@@ -30,9 +30,9 @@ sets at once.
 | `--lit-text` | Text on `--lit` | `#fff` | `#241303` | `#2b1d00` |
 | `--tone-1` | Network, infrastructure, OmniWM | `#1f62c8` | `#7ab2ff` | `#2f56bd` |
 | `--tone-2` | Programming, switching, LazyVim | `#1f7a45` | `#86d67c` | `#00698c` |
-| `--tone-3` | Mac, routing, macshot | `#7043c0` | `#b9a0ff` | `#6d46ab` |
-| `--tone-4` | Web, services and security | `#ad4a12` | `#ff8fb3` | `#a83a62` |
-| `--tone-5` | Linux, operations, Homerow | `#0b7480` | `#58d3cb` | `#a5430f` |
+| `--tone-3` | Mac, routing, macshot, Ghostty, Raycast, ChatGPT | `#7043c0` | `#b9a0ff` | `#6d46ab` |
+| `--tone-4` | Web, services and security, Zen, Raindrop.io | `#ad4a12` | `#ff8fb3` | `#a83a62` |
+| `--tone-5` | Linux, operations, Homerow, Yazi, tmux | `#0b7480` | `#58d3cb` | `#a5430f` |
 | `--tone-text` | Text on a tone | `#fff` | `#12141c` | `#fff` |
 | `--panel` | Shortcut panels, small keyboard display, code blocks, held key | `#212938` | `#0f1119` | `#17301f` |
 | `--panel-text` | Text on `--panel` | `#edf0f6` | `#f3f2ee` | `#edf4ea` |
@@ -69,7 +69,7 @@ tags, its title and its headings. Never pick one because it looks good in a spot
 | Lists with no room for a keycap | A small blank key, `.swatch-key`. It's hidden from screen readers, because the name is beside it |
 | Page and post titles | A band behind the title, from edge to edge |
 | Guides | Section headings, list markers, link underlines and the line under a table's headings |
-| Home page and small keyboards | The lit keys and the chosen app |
+| Every keyboard | The lit keys, and on the home page the chosen app |
 
 A page about every subject, such as Guides, has no tone. Its band is `--case` with a strip of all five along the bottom.
 
@@ -107,6 +107,7 @@ or 3px on the big keyboard. Small keycaps on `--panel` have no edge.
 | Door (`.is-door`) | `--mod` with a `--lit` edge. It opens another layer and says how many shortcuts are there |
 | Down (`.is-down`) | `--panel`, moved down, edge almost gone |
 | Chosen (`.is-chosen`) | Lit, with a 3px `--ink` outline |
+| Known (`.is-known`) | Lit, with a tick after its letter. Only in the cheatsheet |
 
 Guides, tags, topics and labs use the same shape, in the tone of their subject. A keycap is always a link, a button, or something to press on a real
 keyboard. Never use one as decoration.
@@ -128,6 +129,29 @@ app in `data/shortcuts.toml`.
 - With the keyboard focused, arrow keys move between lit keys and typing a character presses its key. Tab leaves the
   keyboard, and combinations with Cmd, Ctrl or Alt are left to the browser.
 - Unlit keys are disabled and hidden from screen readers. The line under the app name announces its changes.
+
+### Cheatsheet keyboards
+
+Every app in the cheatsheet has the big keyboard under its heading, on `--case` with a `--panel` display above the keys.
+`static/js/board.js` draws it, and `static/js/practice.js` has the rules of a round.
+
+- Looking up works as on the home page: layers above, actions printed on lit keys, and doors. The display lists what the
+  chosen key does. With no key chosen, it offers to practice.
+- Practicing takes every action and colour off the keys, and the display names an action. A round is 10 shortcuts, or all
+  of them if the app has fewer, with the ones you don't know first.
+- Keys are pressed one after another, never held, because a browser closes the tab on Cmd+W before the page can stop it.
+  A pressed modifier stays down until the next key. Shift can be held. Holding another one says so and costs nothing.
+- The first miss says what those keys do instead, and gives another try. The second lights the right keys, one step at a
+  time, and you press them to go on.
+- 10 points for right first time, 2 more for each one in a row before it, and 5 more within 4 seconds. A second try is 5.
+- Right first time makes a shortcut known, and a miss undoes that. Known keys get a tick, and "On this page" shows the
+  count beside the app's name.
+- The row above the display has a box for each question: `--lit` with a tick for right first time, a plain tick for a
+  second try, and a cross if the answer was shown.
+- The right keys stay lit for 0.7 seconds, or until the next key. Nothing else moves, and there's no sound.
+- Esc stops. Tab leaves the keyboard, unless it's the answer or follows Ctrl, Opt or Cmd.
+- Phones have no keyboard here either, so a round is a choice of four sets of keys. The card grows down from its top as
+  a round starts, so the question stays on the screen, and it scrolls into view if it was off the top.
 
 ### Bottom bar
 
@@ -302,7 +326,7 @@ The search field sits in the header on every page, in the same place, except on 
 | 1400px and below | The side column narrows to 208px, so actions still fit on the keys. |
 | 1260px and below | Keys lose their printed actions. Apps move above the keyboard, and guides move below the panels. Guides become one column of text and code. |
 | 960px and below | No side column. "On this page" sits above the post and starts closed, and topics and tags follow the list. Search gets its own row. |
-| 820px and below, or a phone on its side | The phone layout: the bottom bar replaces the menu, the home page opens on the guides, the keyboard becomes a list of every shortcut, guides are one line each, tables become lists, and labs fill the screen. |
+| 820px and below, or a phone on its side | The phone layout: the bottom bar replaces the menu, the home page opens on the guides, the keyboard becomes a list of every shortcut, practicing in the cheatsheet becomes a choice of four, guides are one line each, tables become lists, and labs fill the screen. |
 | 620px and below | The small keyboard is hidden. |
 
 A phone on its side is up to 960px wide and no more than 480px high. `static/js/phone.js` holds the same query for

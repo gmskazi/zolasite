@@ -16,7 +16,8 @@
   const more = bench.querySelector("[data-more]");
   const layerRow = bench.querySelector("[data-layers]");
   const keyArea = bench.querySelector("[data-keys]");
-  const keys = Array.from(keyArea.querySelectorAll("[data-key]"));
+  const board = window.bigKeyboard(keyArea);
+  const { keys } = board;
   const pocket = bench.querySelector(".pocket");
   const groupRow = bench.querySelector("[data-groups]");
   const pocketList = bench.querySelector("[data-pocket]");
@@ -35,17 +36,6 @@
       return group.shortcuts;
     });
   })));
-
-  // Finds the physical key for a label, so "|" is the \ key.
-  const keyIds = {};
-  keys.forEach(function (key) {
-    keyIds[key.dataset.key] = key.dataset.key;
-    if (key.dataset.shift) keyIds[key.dataset.shift] = key.dataset.key;
-  });
-
-  function idFor(label) {
-    return keyIds[label.toLowerCase()];
-  }
 
   // `layer` is null when every shortcut shows at once, and `key` is empty until one is chosen. `group` is for
   // phones: the name of a group, PINNED, or empty for all of them.
@@ -112,16 +102,8 @@
     return state.layer === null || shortcut.layer === state.layer;
   }
 
-  // Keys that lead to another layer from here, such as Space on the Ctrl layer.
   function findDoors() {
-    const doors = {};
-    if (state.words.length || state.layer === null) return doors;
-    const start = state.layer ? state.layer + " " : "";
-    state.app.layers.forEach(function (layer) {
-      const rest = layer.name.startsWith(start) ? layer.name.slice(start.length) : "";
-      if (rest && !rest.includes(" ")) doors[idFor(rest)] = layer;
-    });
-    return doors;
+    return state.words.length ? {} : board.doorsFrom(state.app, state.layer);
   }
 
   // State changes
@@ -295,39 +277,8 @@
   }
 
   function drawKeys(shown, doors) {
-    const held = state.words.length || !state.layer ? [] : state.layer.split(" ").map(idFor);
-    let canTab = null;
-
-    keys.forEach(function (key) {
-      const id = key.dataset.key;
-      const here = shown.filter(function (shortcut) {
-        return shortcut.keys.includes(id);
-      });
-      const door = doors[id];
-      const isLit = here.length > 0;
-      const isOn = isLit || Boolean(door);
-      const does = isLit ? here[0].does : door ? door.count + " more" : "";
-
-      key.classList.toggle("is-lit", isLit);
-      key.classList.toggle("is-door", !isLit && Boolean(door));
-      key.classList.toggle("is-down", !isOn && held.includes(id));
-      key.classList.toggle("is-chosen", isLit && id === state.key);
-      key.querySelector(".key-more").textContent = here.length > 1 ? "+" + (here.length - 1) : isLit && door ? "›" : "";
-      key.querySelector(".key-does").textContent = does;
-
-      key.disabled = !isOn;
-      key.tabIndex = -1;
-      if (isOn) {
-        key.setAttribute("aria-label", id + ", " + does);
-        key.removeAttribute("aria-hidden");
-        if (!canTab || id === state.key) canTab = key;
-      } else {
-        key.removeAttribute("aria-label");
-        key.setAttribute("aria-hidden", "true");
-      }
-    });
-
-    if (canTab) canTab.tabIndex = 0;
+    const held = state.words.length || !state.layer ? [] : state.layer.split(" ").map(board.idFor);
+    board.draw({ shown: shown, doors: doors, held: held, chosen: state.key });
   }
 
   function drawResults(query) {
@@ -586,13 +537,6 @@
     if (key.classList.contains("is-lit")) state.key = key.dataset.key;
   }
 
-  function focusKey(key) {
-    keys.forEach(function (other) {
-      other.tabIndex = other === key ? 0 : -1;
-    });
-    key.focus({ preventScroll: true });
-  }
-
   window.listenForKeys(
     keyArea,
     function press(key) {
@@ -600,14 +544,12 @@
       choose(key);
       if (door) openLayer(door.name);
       render();
-      focusKey(keys.find(function (item) {
-        return item.dataset.key === (door ? state.key : key.dataset.key);
-      }));
+      board.focus(door ? state.key : key.dataset.key);
     },
     function move(key) {
       choose(key);
       render();
-      focusKey(key);
+      board.focus(key.dataset.key);
     }
   );
 

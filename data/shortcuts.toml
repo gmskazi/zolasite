@@ -1,12 +1,13 @@
 # Every shortcut for the apps below. The home page keyboard, the cheatsheet and the small keyboards in the
-# Rex and OmniWM guides are all drawn from this file, so change a shortcut here and nowhere else. The other
-# apps in the cheatsheet are written in content/blog/2025/cheatsheet.md.
+# Rex and OmniWM guides are all drawn from this file, so change a shortcut here and nowhere else.
 #
 # anchor    heading id of the app in the cheatsheet
 # colour    which of the five subject colours in DESIGN.md its keys get, from 1 to 5. Leave it out to use the
 #           colour set's own, as Rex does.
-# keyboard  the shortcuts on the home page, by what you press. When several share a key, "Everything" prints
-#           the first one, so put the most useful first. Leave one out and it's only in the cheatsheet.
+# home      false keeps the app off the home page, so it's only in the cheatsheet
+# keyboard  the shortcuts on its keyboard, on the home page and in the cheatsheet, by what you press. When several
+#           share a key, "Everything" prints the first one, so put the most useful first. Leave one out and it's
+#           only in the cheatsheet's tables.
 # groups    the tables in the cheatsheet, in order. `level` is the heading level, which is 4 if it's left
 #           out, and `note` is Markdown to show under the table.
 #
@@ -15,11 +16,14 @@
 # keys      what to press. "=>" goes between steps, and " or " or " / " between alternatives.
 # does      what happens
 # on        the same shortcut for a keyboard. Leave it out if `keys` and `does` already read like this:
-#             press  one keycap per "+", such as "Opt+Shift+f", or "Space+f+f" for keys pressed in turn
+#             press  one keycap per "+", such as "Opt+Shift+f", or "Space+f+f" for keys pressed in turn. "1–9" is
+#                    any of those number keys.
 #             does   what happens, if the row's own text won't do. It's printed on the key, so keep it under
-#                    about 30 characters.
+#                    about 30 characters. It's also what practice asks for, so two shortcuts in an app with the same
+#                    text are both right answers.
 #
-# Pins on "My sheet" are saved as the app, `press` and `does`, so changing any of them unpins it.
+# Pins on "My sheet" are saved as the app, `press` and `does`, so changing any of them unpins it. What a visitor
+# knows is saved as the app and `does`.
 #
 # The first app is the one shown when the page opens. Every app opens on "Everything".
 
@@ -260,14 +264,14 @@ keyboard = [
 ]
 
 [[apps.groups]]
-name = '"Lazyvim"'
+name = '"LazyVim"'
 
 [[apps.groups]]
 name = '"Diagnostics"'
 level = 5
 note = "[keymaps](https://www.lazyvim.org/keymap)"
 rows = [
-    { keys = ":checkhealth", does = "Check the health of lazyvim" },
+    { keys = ":checkhealth", does = "Check the health of LazyVim" },
     { keys = ":Mason", does = "Check or update LSPs" },
 ]
 
@@ -487,7 +491,7 @@ name = '"Command Mode"'
 level = 5
 rows = [
     { keys = ":w or ctrl+s", does = "Write (Save) file" },
-    { keys = ":wa", does = "Write (Save) all file" },
+    { keys = ":wa", does = "Write (Save) all files" },
     { keys = ":q!", does = "Quit and discard changes" },
     { keys = ":wq or :x or ZZ", does = "Quit and save changes" },
     { keys = ":wqa", does = "Write and Quit on all open files" },
@@ -514,7 +518,7 @@ rows = [
     { keys = "fx", does = "Find next occurrence of character ‘x’" },
     { keys = "Fx", does = "Find previous occurrence of character ‘x’" },
     { keys = "tx", does = "Go towards next occurrence of character ‘x’ (stops right before it)" },
-    { keys = "Tx", does = "Go towards previous occurence of character ‘x’ (stops right before it)" },
+    { keys = "Tx", does = "Go towards previous occurrence of character ‘x’ (stops right before it)" },
     { keys = ";", does = "Repeat previous f, F, t, or T movement forwards" },
     { keys = ",", does = "Repeat previous f, F, t, or T movement backwards" },
 ]
@@ -585,18 +589,18 @@ rows = [
     { keys = "d{motion}", does = "Delete the text that the {motion} command moves over and copy into register." },
     { keys = "dd", does = "Delete whole current line and copy into register." },
     { keys = "D", does = "Delete from under the cursor to the end of the line and copy into register." },
-    { keys = "dw", does = "Delete from cursors current position to start of next word" },
-    { keys = "de", does = "Delete from cursors current position to end of word" },
-    { keys = "dG", does = "Delete from cursors current position to end of file" },
-    { keys = "d]}", does = "Delete from cursors current position to next unmatched }" },
+    { keys = "dw", does = "Delete from cursor's current position to start of next word" },
+    { keys = "de", does = "Delete from cursor's current position to end of word" },
+    { keys = "dG", does = "Delete from cursor's current position to end of file" },
+    { keys = "d]}", does = "Delete from cursor's current position to next unmatched }" },
     { keys = "2dd", does = "Delete whole line under cursor and line below it." },
     { keys = "c{motion}", does = "Delete the text that the {motion} command moves over, copy into register and enter insert mode." },
     { keys = "cc", does = "Delete whole current line, copy into register and enter insert mode." },
     { keys = "C", does = "Delete from under the cursor to the end of the line, copy into register and enter insert mode." },
     { keys = "diw", does = "Delete word that cursor is in, keeping surrounding whitespace (Think: delete inside word)" },
     { keys = "daw", does = "Delete word that cursor is in as well as surrounding whitespace (Think: delete around word)" },
-    { keys = "di(", does = "Delete everything within parenthesis surrounding cursor, keeping the surrounding parenthesis (Think: delete inside parenthesis)" },
-    { keys = "da(", does = "Delete everything within parenthesis surrounding cursor as well as the surrounding parenthesis (Think: delete around parenthesis)" },
+    { keys = "di(", does = "Delete everything within parentheses surrounding cursor, keeping the surrounding parentheses (Think: delete inside parentheses)" },
+    { keys = "da(", does = "Delete everything within parentheses surrounding cursor as well as the surrounding parentheses (Think: delete around parentheses)" },
     { keys = 'di"', does = "Delete everything within double quotes surrounding cursor, keeping the surrounding double quotes (Think: delete inside double quotes)" },
     { keys = 'da"', does = "Delete everything within double quotes surrounding cursor as well as the surrounding double quotes (Think: delete around double quotes)" },
     { keys = 'dit"', does = "Delete everything within tags surrounding cursor, keeping the surrounding tags (Think: delete inside tags)" },
@@ -616,7 +620,7 @@ name = '"Repeating a change"'
 level = 5
 rows = [
     { keys = ".", does = "Repeat the last change you made to the file" },
-    { keys = "{number}.", does = "Repeat the last change you made to the file {number} amount of times" },
+    { keys = "{number}.", does = "Repeat the last change you made to the file {number} times" },
 ]
 
 [[apps.groups]]
@@ -719,4 +723,270 @@ rows = [
         { press = "Shift+Tab", does = "Previous scroll area" },
         { press = "Ctrl+p", does = "Previous scroll area" },
     ] },
+]
+
+[[apps]]
+id = "ghostty"
+colour = 3
+name = "Ghostty"
+anchor = "ghostty-terminal"
+home = false
+keyboard = [
+    "Cmd+t", "Cmd+w", "Cmd+n", "Cmd+`", "Cmd+1–8", "Cmd+9", "Cmd+Shift+[", "Cmd+Shift+]", "Cmd+=", "Cmd+-", "Cmd+0",
+    "Cmd+,", "Cmd+Shift+,", "Cmd+q",
+]
+
+[[apps.groups]]
+name = '"Window Management"'
+rows = [
+    { keys = "cmd+`", does = "Quick Terminal", on = [{ press = "Cmd+`", does = "Quick terminal" }] },
+    { keys = "cmd+n", does = "New Terminal", on = [{ press = "Cmd+n", does = "New terminal" }] },
+    { keys = "cmd+q", does = "Quit Application", on = [{ press = "Cmd+q", does = "Quit Ghostty" }] },
+]
+
+[[apps.groups]]
+name = '"Tab Management"'
+rows = [
+    { keys = "cmd+t", does = "New tab", on = [{ press = "Cmd+t" }] },
+    { keys = "cmd+w", does = "Close split or tab", on = [{ press = "Cmd+w" }] },
+    { keys = "cmd+[1~8]", does = "Jump to another tab", on = [{ press = "Cmd+1–8" }] },
+    { keys = "cmd+9", does = "Jump to the last tab", on = [{ press = "Cmd+9" }] },
+    { keys = "cmd+shift+[", does = "Previous tab", on = [{ press = "Cmd+Shift+[" }] },
+    { keys = "cmd+shift+]", does = "Next tab", on = [{ press = "Cmd+Shift+]" }] },
+]
+
+[[apps.groups]]
+name = '"Font Size"'
+rows = [
+    { keys = "cmd++", does = "Increase font size", on = [{ press = "Cmd+=" }] },
+    { keys = "cmd+-", does = "Decrease font size", on = [{ press = "Cmd+-" }] },
+    { keys = "cmd+0", does = "Reset text size", on = [{ press = "Cmd+0" }] },
+]
+
+[[apps.groups]]
+name = '"Configurations"'
+rows = [
+    { keys = "cmd+,", does = "Open Config", on = [{ press = "Cmd+,", does = "Open the config" }] },
+    { keys = "cmd+shift+,", does = "Reload config", on = [{ press = "Cmd+Shift+,", does = "Reload the config" }] },
+]
+
+[[apps]]
+id = "yazi"
+colour = 5
+name = "Yazi"
+anchor = "yazi"
+home = false
+keyboard = [
+    "h", "j", "k", "l", "K", "J", "g+g", "G", "z", "Z", "Space", "Ctrl+a", "Ctrl+r", "o", "Return", "O", "Tab", "y",
+    "x", "p", "P", "d", "D", "a", "r", ".", "c+c", "c+d", "c+f", "s", "S", "Ctrl+s", ",+a", ",+A", ",+m", ",+M",
+]
+
+[[apps.groups]]
+name = '"Navigation"'
+rows = [
+    { keys = "h", does = "Leave the current directory and go into its parent", on = [{ press = "h", does = "Go to the parent directory" }] },
+    { keys = "j", does = "Move the cursor down", on = [{ press = "j", does = "Move down" }] },
+    { keys = "k", does = "Move the cursor up", on = [{ press = "k", does = "Move up" }] },
+    { keys = "l", does = "Enter hovered directory", on = [{ press = "l", does = "Enter the directory" }] },
+    { keys = "K", does = "Seek up 5 units in the preview", on = [{ press = "K", does = "Scroll the preview up" }] },
+    { keys = "J", does = "Seek down 5 units in the preview", on = [{ press = "J", does = "Scroll the preview down" }] },
+    { keys = "g=>g", does = "Move cursor to the top", on = [{ press = "g+g", does = "Go to the top" }] },
+    { keys = "G", does = "Move cursor to the bottom", on = [{ press = "G", does = "Go to the bottom" }] },
+    { keys = "z", does = "Jump to a file or directory using fzf", on = [{ press = "z", does = "Jump with fzf" }] },
+    { keys = "Z", does = "Jump to a directory using zoxide", on = [{ press = "Z", does = "Jump with zoxide" }] },
+]
+
+[[apps.groups]]
+name = '"Selection"'
+rows = [
+    { keys = "Space", does = "Select single files/dir", on = [{ press = "Space", does = "Select one file" }] },
+    { keys = "ctrl-a", does = "Select all files/dir", on = [{ press = "Ctrl+a", does = "Select everything" }] },
+    { keys = "ctrl-r", does = "Invert selection of all files/dir", on = [{ press = "Ctrl+r", does = "Invert the selection" }] },
+    { keys = "esc", does = "Cancel" },
+]
+
+[[apps.groups]]
+name = '"File Operations"'
+rows = [
+    { keys = "o or enter", does = "Open selected files", on = [
+        { press = "o", does = "Open selected files" },
+        { press = "Return", does = "Open selected files" },
+    ] },
+    { keys = "O", does = "Open selected files interactively", on = [{ press = "O", does = "Choose what to open files with" }] },
+    { keys = "tab", does = "Show file information", on = [{ press = "Tab" }] },
+    { keys = "y", does = "Yank selected files (copy)", on = [{ press = "y", does = "Yank files (copy)" }] },
+    { keys = "x", does = "Yank selected files (cut)", on = [{ press = "x", does = "Yank files (cut)" }] },
+    { keys = "p", does = "Paste yanked files" },
+    { keys = "P", does = "Paste yanked files (Overwrite files if they exist)", on = [{ press = "P", does = "Paste and overwrite files" }] },
+    { keys = "d", does = "Trash selected files" },
+    { keys = "D", does = "Permanently Delete selected files", on = [{ press = "D", does = "Permanently delete files" }] },
+    { keys = "a", does = "Create a file (ends with / for directories)", on = [{ press = "a", does = "Create a file or directory" }] },
+    { keys = "r", does = "Rename selected files" },
+    { keys = ".", does = "Toggle the visibility of hidden files", on = [{ press = ".", does = "Toggle hidden files" }] },
+]
+
+[[apps.groups]]
+name = '"Copy paths"'
+rows = [
+    { keys = "c=>c", does = "Copy the file path", on = [{ press = "c+c" }] },
+    { keys = "c=>d", does = "Copy the directory path", on = [{ press = "c+d" }] },
+    { keys = "c=>f", does = "Copy the filename", on = [{ press = "c+f" }] },
+]
+
+[[apps.groups]]
+name = '"Search"'
+rows = [
+    { keys = "s", does = "Search files by name using fd", on = [{ press = "s", does = "Search by name (fd)" }] },
+    { keys = "S", does = "Search files by content using ripgrep", on = [{ press = "S", does = "Search by content (ripgrep)" }] },
+    { keys = "ctrl+s", does = "Cancel the search", on = [{ press = "Ctrl+s" }] },
+]
+
+[[apps.groups]]
+name = '"Sorting"'
+rows = [
+    { keys = ",=>a", does = "Sort Alphabetically", on = [{ press = ",+a", does = "Sort alphabetically" }] },
+    { keys = ",=>A", does = "Sort Alphabetically reversed", on = [{ press = ",+A", does = "Sort alphabetically, reversed" }] },
+    { keys = ",=>m", does = "Sort by modified time", on = [{ press = ",+m" }] },
+    { keys = ",=>M", does = "Sort by modified time reversed", on = [{ press = ",+M", does = "Sort by modified time, reversed" }] },
+]
+
+[[apps]]
+id = "tmux"
+colour = 5
+name = "tmux"
+anchor = "tmux"
+home = false
+keyboard = [
+    "Ctrl+Space+d", "Ctrl+Space+f", "Ctrl+Space+s", "Ctrl+Space+L", "Ctrl+Space+9", "Ctrl+Space+R", "Ctrl+Space+g",
+    "Ctrl+Space+p", "Ctrl+Space+P", "Ctrl+Space+w", "Ctrl+Space+(", "Ctrl+Space+)", "Ctrl+Space+c", "Ctrl+Space+n",
+    "Ctrl+Space+1–8", "Ctrl+Space+[", "Ctrl+Space+|", "Ctrl+Space+-", "Ctrl+h", "Ctrl+j", "Ctrl+k", "Ctrl+l",
+    "Ctrl+Space+h", "Ctrl+Space+j", "Ctrl+Space+k", "Ctrl+Space+l", "Ctrl+Space+m", "Ctrl+Space+x", "Ctrl+Space+r",
+    "Ctrl+Space+:", "Ctrl+Space+?", "Ctrl+Space+I",
+]
+
+[[apps.groups]]
+name = "General"
+rows = [
+    { keys = "Ctrl+space=>d", does = "Detach from session", on = [{ press = "Ctrl+Space+d" }] },
+    { keys = "Ctrl+space=>f", does = "Sesh Session Manager", on = [{ press = "Ctrl+Space+f", does = "Sesh session manager" }] },
+    { keys = "Ctrl+space=>s", does = "Sessionx Session Manager", on = [{ press = "Ctrl+Space+s", does = "Sessionx session manager" }] },
+    { keys = "Ctrl+space=>L", does = "Last session", on = [{ press = "Ctrl+Space+L" }] },
+    { keys = "Ctrl+space=>9", does = "Root session of the current project", on = [{ press = "Ctrl+Space+9", does = "Root session of the project" }] },
+    { keys = "Ctrl+space=>R", does = "Pick a session within the current root", on = [{ press = "Ctrl+Space+R", does = "Pick a session in this root" }] },
+    { keys = "Ctrl+space=>g", does = "Open lazygit in a new window", on = [{ press = "Ctrl+Space+g" }] },
+    { keys = "Ctrl+space=>p", does = "Toggle floating pane (Floax)", on = [{ press = "Ctrl+Space+p", does = "Toggle floating pane" }] },
+    { keys = "Ctrl+space=>P", does = "Floax menu", on = [{ press = "Ctrl+Space+P" }] },
+    { keys = "Ctrl+space=>w", does = "Session and Window Preview", on = [{ press = "Ctrl+Space+w", does = "Preview sessions and windows" }] },
+    { keys = "Ctrl+space=>(", does = "Move to previous session", on = [{ press = "Ctrl+Space+(", does = "Previous session" }] },
+    { keys = "Ctrl+space=>)", does = "Move to Next session", on = [{ press = "Ctrl+Space+)", does = "Next session" }] },
+    { keys = "Ctrl+space=>c", does = "Create Window", on = [{ press = "Ctrl+Space+c", does = "Create window" }] },
+    { keys = "Ctrl+space=>w", does = "List Windows" },
+    { keys = "Ctrl+space=>n", does = "Next Window", on = [{ press = "Ctrl+Space+n", does = "Next window" }] },
+    { keys = "Ctrl+space=>1~8", does = "Switch/select window by number", on = [{ press = "Ctrl+Space+1–8", does = "Go to a window" }] },
+    { keys = "Ctrl+space=>[", does = "Enter vi mode", on = [{ press = "Ctrl+Space+[" }] },
+]
+
+[[apps.groups]]
+name = "Panes and Navigation"
+rows = [
+    { keys = "Ctrl+space=>|", does = "Split windows horizontally", on = [{ press = "Ctrl+Space+|", does = "Split horizontally" }] },
+    { keys = "Ctrl+space=>-", does = "Split windows vertically", on = [{ press = "Ctrl+Space+-", does = "Split vertically" }] },
+    { keys = "Ctrl+h", does = "Navigate to the left pane", on = [{ press = "Ctrl+h", does = "Go to the left pane" }] },
+    { keys = "Ctrl+j", does = "Navigate to the bottom pane", on = [{ press = "Ctrl+j", does = "Go to the bottom pane" }] },
+    { keys = "Ctrl+k", does = "Navigate to the top pane", on = [{ press = "Ctrl+k", does = "Go to the top pane" }] },
+    { keys = "Ctrl+l", does = "Navigate to the right pane", on = [{ press = "Ctrl+l", does = "Go to the right pane" }] },
+    { keys = "Ctrl+space=>h", does = "Resize pane left", on = [{ press = "Ctrl+Space+h" }] },
+    { keys = "Ctrl+space=>j", does = "Resize pane Down", on = [{ press = "Ctrl+Space+j", does = "Resize pane down" }] },
+    { keys = "Ctrl+space=>k", does = "Resize pane Up", on = [{ press = "Ctrl+Space+k", does = "Resize pane up" }] },
+    { keys = "Ctrl+space=>l", does = "Resize pane Right", on = [{ press = "Ctrl+Space+l", does = "Resize pane right" }] },
+    { keys = "Ctrl+space=>m", does = "Focus on one pane", on = [{ press = "Ctrl+Space+m" }] },
+    { keys = "Ctrl+space=>x", does = "Close pane", on = [{ press = "Ctrl+Space+x" }] },
+]
+
+[[apps.groups]]
+name = "Config"
+rows = [
+    { keys = "Ctrl+space=>r", does = "Reload configurations", on = [{ press = "Ctrl+Space+r", does = "Reload the config" }] },
+    { keys = "Ctrl+space=>:", does = "Enter command mode", on = [{ press = "Ctrl+Space+:" }] },
+    { keys = "Ctrl+space=>?", does = "List Keybindings", on = [{ press = "Ctrl+Space+?", does = "List keybindings" }] },
+    { keys = "Ctrl+space=>I", does = "Reload or install plugins", on = [{ press = "Ctrl+Space+I" }] },
+]
+
+[[apps]]
+id = "zen"
+colour = 4
+name = "Zen"
+anchor = "zen-browser"
+home = false
+keyboard = [
+    "Cmd+t", "Cmd+n", "Cmd+w", "Cmd+r", "Cmd+k", "Cmd+f", "Cmd+d", "Cmd+j", "Opt+Cmd+c", "Shift+Cmd+c", "Shift+Cmd+h",
+    "Ctrl+x",
+]
+
+[[apps.groups]]
+name = "General"
+rows = [
+    { keys = "Option+Cmd+c", does = "Toggle Compact Mode", on = [{ press = "Opt+Cmd+c", does = "Toggle compact mode" }] },
+    { keys = "Cmd+t", does = "New tab" },
+    { keys = "Cmd+n", does = "New Window", on = [{ press = "Cmd+n", does = "New window" }] },
+    { keys = "Cmd+w", does = "Close Tab", on = [{ press = "Cmd+w", does = "Close tab" }] },
+    { keys = "Cmd+r", does = "Reload page" },
+    { keys = "Shift+Cmd+h", does = "Go to history" },
+    { keys = "Cmd+k", does = "Focus Search", on = [{ press = "Cmd+k", does = "Focus search" }] },
+    { keys = "Cmd+f", does = "Find on Page", on = [{ press = "Cmd+f", does = "Find on page" }] },
+    { keys = "Cmd+d", does = "Bookmark this page" },
+    { keys = "Shift+Cmd+c", does = "Copy current URL" },
+    { keys = "Ctrl+x", does = "Toggle AI Chatbot Sidebar", on = [{ press = "Ctrl+x", does = "Toggle AI chatbot sidebar" }] },
+    { keys = "Cmd+j", does = "Open Downloads", on = [{ press = "Cmd+j", does = "Open downloads" }] },
+]
+
+[[apps]]
+id = "raycast"
+colour = 3
+name = "Raycast"
+anchor = "raycast"
+home = false
+keyboard = ["Cmd+Space", "Cmd+Space+s+f", "Cmd+[", "Cmd+]", "Cmd+Space+Cmd+k"]
+
+[[apps.groups]]
+name = "General"
+rows = [
+    { keys = "Cmd+space", does = "Open Raycast", on = [{ press = "Cmd+Space" }] },
+    { keys = "Cmd+space=>sf", does = "Search files", on = [{ press = "Cmd+Space+s+f" }] },
+    { keys = "Cmd+[", does = "Go Back one", on = [{ press = "Cmd+[", does = "Go back one" }] },
+    { keys = "Cmd+]", does = "Go Forward one", on = [{ press = "Cmd+]", does = "Go forward one" }] },
+    { keys = "Cmd+space=>Cmd+k", does = "Action Panel", on = [{ press = "Cmd+Space+Cmd+k", does = "Action panel" }] },
+    { keys = "Cmd+space=>My Schedule", does = "Check your schedule through calendar app" },
+    { keys = "Cmd+space=>Store", does = "Raycast Store" },
+    { keys = "Cmd+space=>Snippet", does = "Search and create snippets" },
+]
+
+[[apps]]
+id = "chatgpt"
+colour = 3
+name = "ChatGPT"
+anchor = "chatgpt"
+home = false
+keyboard = ["Opt+Space"]
+
+[[apps.groups]]
+name = "General"
+rows = [
+    { keys = "Alt+Space", does = "Quick Access to ChatGPT", on = [{ press = "Opt+Space", does = "Quick access to ChatGPT" }] },
+]
+
+[[apps]]
+id = "raindrop"
+colour = 4
+name = "Raindrop.io"
+anchor = "raindrop-io"
+home = false
+keyboard = ["Ctrl+Opt+s", "Ctrl+Opt+a", "Ctrl+Opt+l"]
+
+[[apps.groups]]
+name = "General"
+rows = [
+    { keys = "Ctrl+Alt+s", does = "Search for bookmark through Raycast", on = [{ press = "Ctrl+Opt+s", does = "Search for a bookmark" }] },
+    { keys = "Ctrl+Alt+a", does = "Save a bookmark through Raycast", on = [{ press = "Ctrl+Opt+a", does = "Save a bookmark" }] },
+    { keys = "Ctrl+Alt+l", does = "Browse latest saved bookmarks through Raycast", on = [{ press = "Ctrl+Opt+l", does = "Browse the latest bookmarks" }] },
 ]

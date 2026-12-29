@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
 
 const RHEL = ["files", "shell", "text", "selinux", "machine", "users", "software", "storage", "network", "services", "yaml", "modules", "ansible", "roles", "git", "session"].map((name) => "rhel-" + name);
-for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, "exam-sitting", "paper-sitting", "shortcuts"]) require(path.join(ROOT, "static/js", name + ".js"));
+for (const name of ["ios", "ios-shell", "ios-ansible", "lab-session", ...RHEL, "exam-sitting", "paper-sitting", "shortcuts", "practice"]) require(path.join(ROOT, "static/js", name + ".js"));
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
@@ -54,5 +54,5 @@ function seeded(seed) {
 
 module.exports = {
   read, pages, page, dataIn, text, labs, exams, linuxLabs, quizzes, papers, seeded,
-  IOS: globalThis.IOS, RHEL: globalThis.RHEL, Exam: globalThis.Exam, Paper: globalThis.Paper, Shortcuts: globalThis.Shortcuts,
+  IOS: globalThis.IOS, RHEL: globalThis.RHEL, Exam: globalThis.Exam, Paper: globalThis.Paper, Shortcuts: globalThis.Shortcuts, Practice: globalThis.Practice,
 };

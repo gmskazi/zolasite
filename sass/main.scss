@@ -675,7 +675,9 @@ button {
 
 // The lit keys and the chosen app take the app's colour.
 .bench[data-tone],
-.keyboard[data-tone] {
+.keyboard[data-tone],
+.board[data-tone],
+.board-display[data-tone] {
   --lit: var(--tone);
   --lit-skirt: var(--tone-skirt);
   --lit-text: var(--on-tone);
@@ -985,6 +987,293 @@ button.bench-name:hover,
 
 .bench-sheet-head .bench-btn {
   margin: -7px 0 3px;
+}
+
+// The keyboards in the cheatsheet: a row of layers, or how a practice round is going, then a display, then the
+// keys, which are the home page's. static/js/board.js fills them.
+
+.board {
+  --key-height: 70px;
+
+  margin: 0 0 32px;
+  padding: 10px 16px 18px;
+  border-radius: 14px;
+  background: var(--case);
+}
+
+// The script comes after everything else on the page, so this holds the space until it runs.
+.board:empty {
+  min-height: calc(5 * var(--key-height) + 276px);
+}
+
+@media (scripting: none) {
+  .board {
+    display: none;
+  }
+}
+
+.content .board p {
+  max-width: none;
+  margin: 0;
+}
+
+.board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 28px;
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+
+.board .bench-layers {
+  margin: 0;
+}
+
+.board .bench-count {
+  color: inherit;
+}
+
+.board .bench-chip:hover {
+  background: var(--ground);
+}
+
+.board .bench-chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.board-marks {
+  display: flex;
+  gap: 5px;
+}
+
+.board-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--ground);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.board-mark.is-first {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.board-mark.is-now {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.board-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.board-display {
+  @include bright-tones;
+
+  display: flex;
+  gap: 20px 40px;
+  min-height: 142px;
+  margin-bottom: 16px;
+  padding: 18px 22px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--panel-text);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.board-display :focus-visible {
+  outline-color: var(--panel-text);
+}
+
+.board-say {
+  flex: 1;
+  min-width: 0;
+}
+
+.board-ask {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+// It only takes the focus so that a screen reader starts from it.
+.board-ask:focus {
+  outline: 0;
+}
+
+.board-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 38px;
+  margin-top: 14px;
+}
+
+.board-note {
+  color: var(--panel-muted);
+}
+
+.board-say > .board-note {
+  margin-top: 8px !important;
+}
+
+.board-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 0 40px;
+}
+
+.board-ask ~ .board-lines {
+  margin-top: 12px;
+}
+
+.board-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+  font-weight: 500;
+}
+
+// The keys stay on one line and the words beside them wrap, unless there are too many keys for that.
+.board-display .caps {
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 100%;
+  padding: 0;
+}
+
+.board-display span + .caps {
+  justify-content: flex-end;
+  max-width: 75%;
+}
+
+.board-display .cap {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  background: var(--panel-key);
+  box-shadow: none;
+  color: var(--panel-text);
+}
+
+.board-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  width: 240px;
+}
+
+.board-side .btn {
+  justify-content: center;
+  background: var(--panel-key);
+  color: var(--panel-text);
+}
+
+.board-side .btn--main {
+  background: var(--lit);
+  color: var(--lit-text);
+}
+
+.board-side .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.board-meter {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--panel-key);
+}
+
+.board-meter span {
+  display: block;
+  height: 100%;
+  background: var(--lit);
+}
+
+.board-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.board-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel-key);
+  color: var(--panel-text);
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.board-choice .cap {
+  background: var(--panel);
+}
+
+.board-choice[aria-disabled="true"] {
+  background: transparent;
+  color: var(--panel-muted);
+  cursor: default;
+}
+
+.board-choice.is-right {
+  background: var(--lit);
+}
+
+.board-keys {
+  gap: 9px;
+  padding: 0;
+}
+
+.board-keys:focus-visible {
+  outline-offset: 6px;
+}
+
+.board-keys .key {
+  height: var(--key-height);
+  padding: 7px clamp(5px, 0.45vw, 9px);
+}
+
+.board-keys .key-does {
+  font-size: clamp(12px, 0.75vw, 15px);
+}
+
+.board-keys .is-known .key-top > :first-child::after {
+  content: " ✓";
+}
+
+// While practicing, any key can be pressed.
+.is-practicing .key:not(:disabled) {
+  cursor: pointer;
 }
 
 // Rows, chips and bars. Phones use most of these; the media query further down shows them.
@@ -1603,6 +1892,18 @@ button.bench-name:hover,
 .post-toc ul ul a {
   padding: 6px 14px 6px 28px;
   font-weight: 400;
+}
+
+// How many of an app's shortcuts are known, from static/js/board.js.
+.post-toc a[data-known] {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.post-toc a[data-known]::after {
+  font-variant-numeric: tabular-nums;
+  content: attr(data-known);
 }
 
 // The weight stays the same, so a link never wraps differently as the mark moves past it.
@@ -3024,6 +3325,7 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
 .part--text > h2,
 .part--sheet > h2,
+.part--sheet > .board,
 .part--sheet > h4:has(+ :is(h5, h6)) {
   column-span: all;
 }
@@ -3091,6 +3393,14 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
   // Too narrow to print the action on each key, so the panel below says it.
   .bench-keys .key {
     height: 56px;
+  }
+
+  .board {
+    --key-height: 48px;
+  }
+
+  .board-keys .key {
+    height: var(--key-height);
   }
 
   .key-does {
@@ -3715,6 +4025,62 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
     }
   }
 
+  // No keyboard, so practicing is a choice of four and the tables are for looking up. A round is taller than the
+  // card it starts from, and Safari would keep the text below in place and push the question off the top.
+  html:has(.board) {
+    overflow-anchor: none;
+  }
+
+  .board {
+    padding: 12px;
+  }
+
+  .board:empty {
+    min-height: 286px;
+  }
+
+  .board-keys,
+  .board:not(.is-practicing) .board-bar {
+    display: none;
+  }
+
+  .board-marks {
+    flex: 1 0 100%;
+    gap: 4px;
+  }
+
+  .board-mark {
+    flex: 1;
+    width: auto;
+  }
+
+  .board-display {
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 16px;
+  }
+
+  .board-ask {
+    font-size: 24px;
+  }
+
+  .board-row {
+    margin-top: 4px;
+  }
+
+  .board-side {
+    width: auto;
+  }
+
+  .is-practicing .board-side {
+    flex-direction: row;
+
+    .btn {
+      flex: 1;
+    }
+  }
+
   // Shortcuts read the same way as on the home page: what it does, then what to press.
   .content .shortcut-table {
     display: block;
@@ -4213,6 +4579,19 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 // to itself, because there's no room for one above the other.
 
 @media (max-width: 960px) and (max-height: 480px) {
+  // Practicing fits on the screen with the answers in two columns.
+  .board-marks {
+    flex: 1;
+  }
+
+  .board:empty {
+    min-height: 234px;
+  }
+
+  .board-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .lab-task {
     padding-bottom: 6px;
   }
@@ -4355,6 +4734,11 @@ html:has(:is(.exam-dialog, .lab-dialog)[open]) {
 
   .bench-keys .key {
     font-size: 21px;
+  }
+
+  // These already grow with the rest of the page.
+  .board-keys .key {
+    font-size: 16px;
   }
 }
 

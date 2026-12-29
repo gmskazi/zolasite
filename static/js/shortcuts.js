@@ -3,7 +3,7 @@
 //
 //   const apps = Shortcuts.read(json);
 //   apps[0].shortcuts   the ones on the big keyboard
-//   apps[0].groups      every one in the cheatsheet, as { name, shortcuts }
+//   apps[0].groups      every one in the cheatsheet, as { name, shortcuts }, or none if the page leaves them out
 //   Shortcuts.find(apps, "split pane")
 (function (root) {
   "use strict";
@@ -52,7 +52,7 @@
       }).sort(function (a, b) {
         return b.count - a.count;
       });
-      app.groups = app.groups.map(function (group) {
+      app.groups = (app.groups || []).map(function (group) {
         return {
           name: group.name,
           shortcuts: group.rows.map(function (row) {

@@ -1,0 +1,9 @@
+{# An app's keyboard in the cheatsheet: {{ <board app="rex" /> }}, straight after the app's h2. static/js/board.js
+   draws everything in it, from the data at the end of templates/page.html. That's kept out of here so key labels don't
+   end up in the search index or count towards the reading time. #}
+{%- component board(app) %}
+{%- set data = load_data(path="data/shortcuts.toml") %}
+{%- set found = [one for one in data.apps if one.id == app] | first %}
+{%- if not found %}{{ throw(message="No app called " ~ app ~ " in data/shortcuts.toml") }}{% endif %}
+<div class="board" data-board="{{ found.id }}" data-tone="{{ found.colour | default(value=0) }}"></div>
+{%- endcomponent board %}

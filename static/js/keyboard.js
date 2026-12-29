@@ -27,15 +27,17 @@
   }
 
   // Calls press(key) when a lit key is clicked or typed, and move(key) when an arrow key
-  // reaches one. Also used by the home page keyboard in workbench.js.
-  window.listenForKeys = function (keyArea, press, move) {
+  // reaches one. Also used by the big keyboards in workbench.js and board.js. isPaused says when to leave the
+  // keys to something else.
+  window.listenForKeys = function (keyArea, press, move, isPaused = () => false) {
     keyArea.addEventListener("click", function (event) {
+      if (isPaused()) return;
       const key = event.target.closest("[data-key]");
       if (key && !key.disabled) press(key);
     });
 
     keyArea.addEventListener("keydown", function (event) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isPaused() || event.metaKey || event.ctrlKey || event.altKey) return;
 
       const isArrow = event.key.startsWith("Arrow");
       let target;
@@ -54,6 +56,85 @@
         (isArrow ? move : press)(target);
       }
     });
+  };
+
+  // The big keyboard, on the home page and in the cheatsheet, once templates/components/key_rows.html has drawn it.
+  window.bigKeyboard = function (keyArea) {
+    const keys = Array.from(keyArea.querySelectorAll("[data-key]"));
+
+    // The key that makes each shifted character, so "|" is the \ key.
+    const shifted = {};
+    keys.forEach(function (key) {
+      if (key.dataset.shift) shifted[key.dataset.shift] = key.dataset.key;
+    });
+
+    function idFor(label) {
+      return shifted[label] || label.toLowerCase();
+    }
+
+    // Keys that lead to another layer of an app from this one, such as Space on the Ctrl layer.
+    function doorsFrom(app, layer) {
+      const doors = {};
+      if (layer === null) return doors;
+      const start = layer ? layer + " " : "";
+      app.layers.forEach(function (one) {
+        const rest = one.name.startsWith(start) ? one.name.slice(start.length) : "";
+        if (rest && !rest.includes(" ")) doors[idFor(rest)] = one;
+      });
+      return doors;
+    }
+
+    // shown:   the shortcuts to print on their keys
+    // doors:   from doorsFrom
+    // held:    the keys pressed before the lit ones
+    // chosen:  the key that's been looked up
+    // isKnown: says whether a shortcut gets a tick
+    function draw({ shown, doors = {}, held = [], chosen = "", isKnown = () => false }) {
+      let canTab = null;
+
+      keys.forEach(function (key) {
+        const id = key.dataset.key;
+        const here = shown.filter(function (shortcut) {
+          return shortcut.keys.includes(id);
+        });
+        const door = doors[id];
+        const isLit = here.length > 0;
+        const isOn = isLit || Boolean(door);
+        const does = isLit ? here[0].does : door ? door.count + " more" : "";
+        const hasTick = isLit && here.every(isKnown);
+
+        key.classList.toggle("is-lit", isLit);
+        key.classList.toggle("is-door", !isLit && Boolean(door));
+        key.classList.toggle("is-down", !isOn && held.includes(id));
+        key.classList.toggle("is-chosen", isLit && id === chosen);
+        key.classList.toggle("is-known", hasTick);
+        key.querySelector(".key-more").textContent = here.length > 1 ? "+" + (here.length - 1) : isLit && door ? "›" : "";
+        key.querySelector(".key-does").textContent = does;
+
+        key.disabled = !isOn;
+        key.tabIndex = -1;
+        if (isOn) {
+          key.setAttribute("aria-label", id + ", " + does + (hasTick ? ", known" : ""));
+          key.removeAttribute("aria-hidden");
+          if (!canTab || id === chosen) canTab = key;
+        } else {
+          key.removeAttribute("aria-label");
+          key.setAttribute("aria-hidden", "true");
+        }
+      });
+
+      if (canTab) canTab.tabIndex = 0;
+    }
+
+    function focus(id) {
+      const target = keys.find((key) => key.dataset.key === id);
+      keys.forEach(function (key) {
+        key.tabIndex = key === target ? 0 : -1;
+      });
+      target.focus({ preventScroll: true });
+    }
+
+    return { keys: keys, shifted: shifted, idFor: idFor, doorsFrom: doorsFrom, draw: draw, focus: focus };
   };
 
   function buildRow(shortcut) {

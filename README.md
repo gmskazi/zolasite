@@ -20,7 +20,7 @@ I need without as much overhead.
 ## Project Layout
 
 - `content/` - site pages and blog posts
-- `data/` - shortcuts and key layout for the home page keyboard, and the labs and tests in the CCNA, RHCSA
+- `data/` - shortcuts and key layout for the keyboards, and the labs and tests in the CCNA, RHCSA
   and RHCE guides
 - `templates/` - Zola templates, partials and components
 - `sass/` - compiled stylesheet source (`sass/main.scss`)
@@ -37,13 +37,16 @@ zola serve --drafts --open
 
 ### Keyboard shortcuts
 
-`data/shortcuts.toml` holds every shortcut for Rex, OmniWM, LazyVim, macshot and Homerow. The home page keyboard, those
-apps' tables in the cheatsheet, and the small keyboards in the Rex and OmniWM guides are all drawn from it, so change a
-shortcut there and nowhere else. The comment at the top explains each field.
+`data/shortcuts.toml` holds every app's shortcuts. The home page keyboard, the keyboards and tables in the cheatsheet,
+and the small keyboards in the Rex and OmniWM guides are all drawn from it, so change a shortcut there and nowhere else.
+The comment at the top explains each field.
 
-- To add a shortcut, add a row to one of the app's `groups`. It's then in the cheatsheet. To put it on the home page
-  too, add what you press to the app's `keyboard` list.
-- The cheatsheet shows an app with `{{ <shortcuts app="rex" /> }}`. The other apps are written in
+- To add a shortcut, add a row to one of the app's `groups`. It's then in the cheatsheet's tables. To put it on the
+  app's keyboard too, add what you press to its `keyboard` list.
+- An app with `home = false` is only in the cheatsheet. Take that line out to put it on the home page as well.
+- In the cheatsheet, `{{ <board app="rex" /> }}` shows an app's keyboard and goes straight after its h2.
+  `{{ <shortcuts app="rex" /> }}` shows its tables. A new app needs both, and its `anchor` is the id of that h2.
+- The commands from `zshrc` are typed words, not shortcuts, so they have no keyboard. They're written in
   `content/blog/2025/cheatsheet.md`.
 - The tmux guide keeps its own list, because it teaches a simpler config than the one in the cheatsheet.
 - `data/keyboard.toml` is the physical layout of the keys. It rarely needs to change.
@@ -56,6 +59,11 @@ app's `groups`. The guides on the home page and the Guides page share `templates
 opens one app and group on a phone.
 
 Shortcuts a visitor pins to "My sheet" are saved in their own browser, not on the site.
+
+Each keyboard in the cheatsheet has a practice round. It names an action, and the visitor presses the keys for it.
+`static/js/practice.js` has the rules: what's asked, the points, and when a shortcut counts as known. `static/js/board.js`
+draws it. Each app's best score and known shortcuts are saved in the visitor's browser, by the text on the key, so
+changing `does` makes that shortcut unknown again.
 
 `zola serve` does not notice changes in `data/`, so restart it to see them.
 

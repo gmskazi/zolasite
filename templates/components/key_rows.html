@@ -1,0 +1,22 @@
+{# Every key of the big keyboard, unlit. bigKeyboard in static/js/keyboard.js lights them. #}
+{% component key_rows() %}
+  {% set layout = load_data(path="data/keyboard.toml") %}
+  {% for row in layout.rows %}
+    <div class="key-row">
+      {% for key in row.keys %}
+        <button
+          type="button"
+          class="key{% if key.mod %} key--mod{% endif %}"
+          style="--units: {{ key.units | default(value=1) }}"
+          data-key="{{ key.id }}"
+          {% if key.shift %}data-shift="{{ key.shift }}"{% endif %}
+          aria-hidden="true"
+          disabled
+          tabindex="-1">
+          <span class="key-top"><span>{{ key.label }}</span><span class="key-more"></span></span>
+          <span class="key-does"></span>
+        </button>
+      {% endfor %}
+    </div>
+  {% endfor %}
+{% endcomponent key_rows %}

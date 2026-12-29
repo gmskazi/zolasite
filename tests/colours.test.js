@@ -66,8 +66,8 @@ test("every guide, topic and tag has a subject colour", () => {
   for (const { url, html } of pages) {
     for (const [tag, tone] of html.matchAll(/<[^>]*data-tone="([^"]*)"[^>]*>/g)) {
       assert.match(tone, /^[0-5]$/, url + ": " + tag);
-      // Only an app and its small keyboard can have the set's own colour.
-      if (tone === "0") assert.match(tag, /swatch-key|class="keyboard"/, url + ": " + tag);
+      // Only an app and its keyboards can have the set's own colour.
+      if (tone === "0") assert.match(tag, /swatch-key|class="(?:keyboard|board)"/, url + ": " + tag);
     }
   }
 });

@@ -5,12 +5,12 @@
 {% block content %}
   {% set blog_section = get_section(path="blog/_index.md") %}
   {% set shortcuts = load_data(path="data/shortcuts.toml") %}
-  {% set layout = load_data(path="data/keyboard.toml") %}
   {% set cheatsheet = get_url(path="@/blog/2025/cheatsheet.md") | replace(from=config.base_url, to="") %}
-  {% set first_app = shortcuts.apps | first %}
+  {% set apps = [app for app in shortcuts.apps if app.home | default(value=true)] %}
+  {% set first_app = apps | first %}
 
   {# static/js/workbench.js lights the keys and fills everything marked data-*. #}
-  <script type="application/json" data-shortcuts>[{% for app in shortcuts.apps %}{% if not loop.first %}, {% endif %}{{ <shortcuts_json app={app} keys={app.keyboard} groups={true} /> }}{% endfor %}]</script>
+  <script type="application/json" data-shortcuts>[{% for app in apps %}{% if not loop.first %}, {% endif %}{{ <shortcuts_json app={app} keys={app.keyboard} groups={true} /> }}{% endfor %}]</script>
   <h1 class="visually-hidden">{{ section.extra.heading }}</h1>
   <script>
     // Phones open on the guides. "/#shortcuts" and links to an app open on the shortcuts. This runs before
@@ -41,7 +41,7 @@
   <div class="bench-apps">
     <h2 id="bench-apps">Apps</h2>
     <div class="strip" role="group" aria-labelledby="bench-apps">
-      {% for app in shortcuts.apps %}
+      {% for app in apps %}
         <button type="button" class="side-row" data-app="{{ loop.index0 }}" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}">
           <span class="swatch-key" data-tone="{{ app.colour | default(value=0) }}" aria-hidden="true"></span><span>{{ app.name }}</span><span data-count>{{ app.keyboard | length }}</span>
         </button>
@@ -61,24 +61,7 @@
     </div>
 
     <div class="bench-keys" role="group" aria-label="Keyboard. Type a lit key or use the arrow keys to look it up." data-keys>
-      {% for row in layout.rows %}
-        <div class="key-row">
-          {% for key in row.keys %}
-            <button
-              type="button"
-              class="key{% if key.mod %} key--mod{% endif %}"
-              style="--units: {{ key.units | default(value=1) }}"
-              data-key="{{ key.id }}"
-              {% if key.shift %}data-shift="{{ key.shift }}"{% endif %}
-              aria-hidden="true"
-              disabled
-              tabindex="-1">
-              <span class="key-top"><span>{{ key.label }}</span><span class="key-more"></span></span>
-              <span class="key-does"></span>
-            </button>
-          {% endfor %}
-        </div>
-      {% endfor %}
+      {{ <key_rows /> }}
     </div>
 
     <div class="bench-panels">
