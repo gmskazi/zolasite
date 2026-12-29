@@ -1,9 +1,9 @@
 +++
 title = "Practice labs"
-description = "Set up simulated Cisco switches and routers in your browser. Each lab checks your work and ticks off its tasks."
+description = "Practise on simulated switches and routers in your browser. Nothing here is real Cisco equipment or software."
 template = "labs.html"
 in_search_index = false
 
 [extra]
-search_title = "Free CCNA labs that run in your browser"
+search_title = "Free simulated CCNA labs in your browser"
 +++

@@ -123,7 +123,7 @@ The CCNA guides have a simulated Cisco terminal with tasks that tick themselves 
 
 ### Practice tests
 
-Each CCNA guide ends with a timed test that runs like the real exam. Show one in a post with `{{ <exam id="vlans" /> }}`,
+Each CCNA guide ends with a timed test. Show one in a post with `{{ <exam id="vlans" /> }}`,
 under its own h2. `{{ <exam id="all" /> }}` is the full practice exam. The visitor chooses v1.1 or v2.0, and it draws 100
 questions in proportion to that version's sections.
 

@@ -194,7 +194,7 @@ A wrong mask is easy to miss, because half the network still works. A PC with a 
 
 ## Practice lab
 
-Put real addresses on real interfaces, in a simulator.
+Put addresses on a simulated router's interfaces.
 
 {{ <lab id="subnetting" /> }}
 

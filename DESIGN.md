@@ -184,7 +184,7 @@ the chosen app on the home page.
 
 ### Practice test
 
-A timed test that runs like the real exam, at the end of each study guide. `templates/components/exam.html` draws the
+A timed test at the end of each study guide. `templates/components/exam.html` draws the
 start panel, `static/js/exam.js` draws the test, and `static/js/exam-sitting.js` has its rules.
 
 - The start panel sits on `--case` and says how many questions there are, how long you get, and the rules. If a test is

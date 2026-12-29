@@ -34,7 +34,7 @@ links = [
 ]
 +++
 
-On a cable, each device has a link to itself. On Wi-Fi, everyone on the same channel shares the air, including the people next door. Most Wi-Fi problems come back to that.
+On a cable, each device has a link to itself. On Wi-Fi, everyone on the same channel shares the air, including the people next door.
 
 This guide covers how the air is divided, what weakens a signal, and how to keep strangers out.
 

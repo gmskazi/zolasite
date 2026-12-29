@@ -75,7 +75,7 @@ IPsec isn't one protocol. It's a set that work together.
 | ESP | Encrypts the data, and checks it hasn't changed | IP protocol 50 |
 | AH | Checks it hasn't changed, but doesn't encrypt | IP protocol 51 |
 
-ESP does everything AH does for the data, and hides it as well, so nearly everyone uses ESP. AH is worth knowing for one reason: if a question says the traffic must be **encrypted**, AH is wrong.
+ESP does everything AH does for the data, and hides it as well. AH never encrypts, so if the traffic must be **encrypted**, AH is the wrong answer.
 
 50 and 51 are IP protocol numbers, like 6 for TCP. They aren't ports. A firewall rule for TCP port 50 doesn't let ESP through.
 

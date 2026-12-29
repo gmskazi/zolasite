@@ -1,6 +1,6 @@
 base_url = "https://nakatechlabs.com"
 title = "NakaTechLabs"
-description = "Guides and shortcuts for the terminal, Mac apps, Git, Python and Cisco networking, with free CCNA labs and a practice exam."
+description = "Guides and shortcuts for the terminal, Mac apps, Git, Python and Cisco networking, with simulated CCNA labs and a practice exam."
 generate_feeds = true
 feed_limit = 40
 compile_sass = true

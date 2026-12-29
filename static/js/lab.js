@@ -358,7 +358,7 @@
       now.textContent = next < 0 ? "All done." : "Task " + (next + 1) + ", on " + tasks[next].on + ": " + tasks[next].text;
       start.textContent = count && next >= 0 ? "Carry on with the lab" : "Open the lab";
       again.hidden = session.untouched;
-      note.textContent = count ? (next < 0 ? "All " + count : count + " of " + done.length) + " done" : done.length + " tasks on simulated Cisco gear";
+      note.textContent = count ? (next < 0 ? "All " + count : count + " of " + done.length) + " done" : done.length + " tasks on simulated devices";
       full.show();
     }
 

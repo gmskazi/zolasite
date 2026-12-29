@@ -16,7 +16,7 @@ author = 'Aito Nakajima'
 series = 'CCNA'
 +++
 
-Knowing the answers isn't the same as finding them with a clock running. This runs like the real exam, so the format isn't a surprise on the day.
+Knowing the answers isn't the same as finding them with a clock running. This practice exam has the same time limit and the same kinds of question as the real one, and you can't go back. It isn't made or approved by Cisco, and its labs run on a simulator.
 
 Choose your version first. It then draws 100 questions from the 21 study guides, with the same share for each section that Cisco gives it. You get a different set each time.
 
@@ -28,7 +28,7 @@ If you haven't read the guides yet, start with [guide 1](@/blog/2026/ccna_packet
 
 ## How close is it to the real one?
 
-These are my own questions, based on Cisco's list of topics. They aren't from the exam, which is confidential.
+These are original questions, based on Cisco's list of topics. They aren't from the exam, which is confidential.
 
 | | Real exam | This one |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ These are my own questions, based on Cisco's list of topics. They aren't from th
 | Questions | Cisco doesn't say. People who train for it estimate 100 to 120 | 100 |
 | Kinds of question | Multiple choice, drag and drop, and labs | The same |
 | Going back | You can't | You can't |
-| Labs | Cisco devices | Up to 6, on a simulator that only knows the commands in these guides |
+| Labs | Yes | Up to 6, on a simulator that only knows the commands in these guides |
 | Result | Pass or fail, within 48 hours. The pass mark isn't published | A percentage, straight away |
 | Afterwards | A score for each section | A score for each section and each guide, and every answer explained |
 
@@ -60,7 +60,7 @@ You only get questions for the version you choose. The test at the end of each g
 
 Every topic on Cisco's lists has a guide here, but that isn't the same as every question Cisco could ask. The wording will be different, and a real lab gives you more room to go wrong.
 
-Look at the sections more than the total. A low section is worth a day of study, even if the total looks good. When you score well on two or three different sets, with no weak section, you're in good shape to book.
+Look at the sections more than the total. A low one tells you what to study next, even if the total looks good. This score can't tell you whether you'd pass the real exam.
 
 ## Where this comes from
 

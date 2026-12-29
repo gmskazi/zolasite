@@ -1,4 +1,4 @@
-// Draws the CCNA practice tests, run like the real exam: against the clock, one question at a time, no
+// Draws the CCNA practice tests, run against the clock, one question at a time, no
 // going back, and no score until the end. exam-sitting.js has the rules. The questions come from
 // data/exams.toml. The test in progress and the last score are kept in this browser, and nothing is sent
 // anywhere.

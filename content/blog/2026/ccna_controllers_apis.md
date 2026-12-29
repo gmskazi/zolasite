@@ -217,7 +217,7 @@ JSON is how most APIs write data. This describes one router:
 | `true` or `false` | A boolean | No quotes, and lower case |
 | `null` | Nothing | No quotes |
 
-Commas go **between** items, never after the last one. `"10"` is text and `10` is a number, and that's a favourite trick in questions.
+Commas go **between** items, never after the last one. `"10"` is text and `10` is a number, so look for the quotes.
 
 To find a value, follow the path. The second interface's name is `interfaces`, then item 1, then `name`. Lists count from 0, so item 1 is the second.
 

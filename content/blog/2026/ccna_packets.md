@@ -118,7 +118,7 @@ PC1 (`192.168.10.10/24`) opens a page on SRV1 (`192.168.30.10`).
 5. **R1 routes the packet.** It removes the frame, looks up `192.168.30.10` in its routing table, takes 1 off the TTL, and builds a new frame addressed to R2.
 6. **R2 does the same.** SRV1 is on a network it's connected to, so it uses ARP to find SRV1's MAC address and delivers the packet.
 
-The reply makes the same trip backwards, and nothing guarantees that it works just because the first half did. A missing return route is one of the most common reasons a ping fails.
+The reply makes the same trip backwards, and nothing guarantees that it works just because the first half did. If the far side has no route back, the ping fails even though it arrived.
 
 ## How a switch learns
 

@@ -12,6 +12,7 @@
   <div class="lab-head">
     <h3>{{ lab.title | escape_html }}</h3>
     <p>{{ lab.intro | escape_html }}</p>
+    <p class="lab-cables">These devices are simulated in your browser. They don't run Cisco software.</p>
     <p class="lab-cables">Cables: {% for cable in lab.cables %}{% if not loop.first %}, {% endif %}{{ cable | replace(from=" - ", to=" to ") | escape_html }}{% endfor %}.</p>
   </div>
   <div class="lab-terminal" data-lab-terminal>

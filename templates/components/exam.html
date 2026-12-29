@@ -24,7 +24,7 @@
 {#- The real exam is 120 minutes. This keeps the same pace for a shorter test. #}
 {%- set minutes = (count * data.seconds / 60) | round | int %}
 <div class="exam" id="exam-{{ id }}">
-  <p><strong>{{ count }} questions in {{ minutes }} minutes, run like the real exam.</strong> There are multiple-choice and drag-and-drop questions{% if id == "all" %}, and up to {{ data.full_labs }} labs to configure{% elif needed | length == 1 %}, and a lab to configure{% endif %}. You can't go back to a question, and you don't see your score or the answers until the end.</p>
+  <p><strong>{{ count }} questions in {{ minutes }} minutes.</strong> They're original, not Cisco's. There are multiple-choice and drag-and-drop questions{% if id == "all" %}, and up to {{ data.full_labs }} simulated labs to configure{% elif needed | length == 1 %}, and a simulated lab to configure{% endif %}. You can't go back to a question, and you don't see your score or the answers until the end.</p>
   <div data-exam-start><p>Turn on JavaScript to take the test.</p></div>
   {%- if id != "all" %}<p class="exam-more">For every topic at once, take the <a href="{{ get_url(path="@/blog/2026/ccna_practice_exam.md") | replace(from=config.base_url, to="") }}">CCNA practice exam</a>.</p>{% endif %}
   <script type="application/json">
