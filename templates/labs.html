@@ -23,6 +23,11 @@
         <h2 id="{{ series | slugify }}">{{ track.title }}</h2>
         <a class="big-key" href="{{ exam.permalink | replace(from=config.base_url, to='') }}"><span>{{ track.exam_title }}</span><span>{{ track.exam_note }}</span></a>
 
+        {% if track.game is defined %}
+          {% set game = get_section(path=track.game) %}
+          <a class="big-key" data-tone="{{ <tone name="Network" /> }}" href="{{ game.permalink | replace(from=config.base_url, to='') }}"><span>{{ game.title }}</span><span>{{ track.game_note }}</span></a>
+        {% endif %}
+
         {% include "partials/areas.html" %}
 
         {# Each lab is wherever a guide shows it, so nothing here needs changing when one is added. #}

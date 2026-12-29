@@ -8,6 +8,7 @@ in_search_index = false
 search_title = "Free simulated labs: CCNA, Python, RHCSA and RHCE"
 
 # One group of labs on the page for each series of study guides. `labs` has the labs, and `exam` is its practice exam.
+# `game` is a section with something to play, if there is one.
 [[extra.tracks]]
 series = "CCNA"
 title = "CCNA, on simulated switches and routers"
@@ -15,6 +16,8 @@ labs = "data/labs.toml"
 exam = "blog/2026/ccna_practice_exam.md"
 exam_title = "Full CCNA practice exam"
 exam_note = "Questions and labs, against the clock"
+game = "labs/ccna-fault-tickets/_index.md"
+game_note = "Fix a broken network, for points"
 
 [[extra.tracks]]
 series = "CCNA Automation"

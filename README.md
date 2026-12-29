@@ -20,7 +20,7 @@ I need without as much overhead.
 ## Project Layout
 
 - `content/` - site pages and blog posts
-- `data/` - shortcuts and key layout for the keyboards, and the labs and tests in the study guides
+- `data/` - shortcuts and key layout for the keyboards, the labs and tests in the study guides, and the fault tickets
 - `templates/` - Zola templates, partials and components
 - `sass/` - compiled stylesheet source (`sass/main.scss`)
 - `static/` - static assets served as-is (images, favicon, etc.)
@@ -161,6 +161,22 @@ questions in proportion to that version's sections.
 - After changing a question, run `mise run test`, which checks every question and draws hundreds of tests. Restart
   `zola serve` to see the change. Anyone partway through that test starts again.
 
+### Fault tickets
+
+`/labs/ccna-fault-tickets/` breaks one thing in a simulated network, and the visitor finds and fixes it for points. The
+page is `content/labs/ccna-fault-tickets/_index.md`, drawn by `templates/tickets.html`.
+
+- `data/tickets.toml` holds the network, what has to work in it, and the faults. The comment at the top explains each
+  field. To add a fault, copy one and change it.
+- `breaks` lists exactly which services a fault stops. A ticket is fixed when all of them work again, whichever way it
+  was done.
+- `static/js/ticket-desk.js` has the rules: which fault comes up, the points and the check. `static/js/tickets.js` draws
+  it, using the terminal from `static/js/lab.js`. The open ticket and the best tries are kept in the visitor's browser.
+- After changing a fault, run `mise run test`. It breaks the network with each one, checks that it stops what `breaks`
+  says and nothing else, then fixes it. It also fails if a hint names a command the simulator doesn't know. Restart
+  `zola serve` to see the change. Anyone partway through a ticket loses it, but keeps their points.
+- The Labs page links to it from `game` in `content/labs/_index.md`.
+
 ### Red Hat labs and exams
 
 The RHCSA and RHCE guides have simulated Linux servers instead of Cisco ones, and so do the CCNA Automation and CCNA
@@ -245,7 +261,7 @@ mise run test
 ```
 
 `mise run test` builds the site, then runs the files in `tests/` against it. They do every lab, check and draw the
-practice tests, and check the shortcuts, section layouts, page titles and descriptions. They don't open a browser, so
+practice tests, fix every fault ticket, and check the shortcuts, section layouts, page titles and descriptions. They don't open a browser, so
 look at a page yourself after changing how it's drawn, on a wide screen and at phone size.
 
 ## Graphify (OpenCode) via mise

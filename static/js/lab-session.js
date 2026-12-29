@@ -148,7 +148,8 @@
       }
       offer.ends = endsAt(last ? line + " " : head);
 
-      const used = this.lab.tasks.map((task) => task.answer).join(" ").split(/\s+/);
+      // A fault ticket has no tasks, so it says which `words` to put first.
+      const used = [...this.lab.tasks.map((task) => task.answer), ...(this.lab.words || [])].join(" ").split(/\s+/);
       offer.words = rows.filter(last ? begins : ({ name }) => WORD.test(name)).map(({ name }) => name).sort((a, b) => used.includes(b) - used.includes(a));
       if (last && offer.words.length) return offer;
 
@@ -170,7 +171,7 @@
 
     // Names that belong after `head`, from the text of the tasks, and the files and options on a Linux machine.
     named(device, head, wholeLine) {
-      const { files, linux, acls } = this.net.devices[device];
+      const { files, linux, acls, kind, sections } = this.net.devices[device];
       if (linux && /^(cat|ansible|ansible-playbook) /.test(head)) {
         const options = { ansible: ["-i", "-m", "-a"], "ansible-playbook": ["-i", "--check", "-v"] }[head.split(" ")[0]] || [];
         return [...options, ...Object.keys(files || {})].filter((word) => !head.includes(" " + word + " "));
@@ -185,6 +186,8 @@
       });
       // An access list that's already on the device.
       if (/^ip access-|\baccess-(?:group|class) |\bsource list /.test(head)) found.push(...acls.keys());
+      if (/^ip dhcp pool $/.test(head)) found.push(...[...sections.keys()].filter((key) => key.startsWith(head)).map((key) => key.slice(head.length)));
+      if (kind === "host" && /^(?:ping|tracert|nslookup) $/.test(head)) found.push(...(this.lab.names || []));
       return [...new Set(found)];
     }
 

@@ -1702,7 +1702,7 @@
 
   function peek(net, name, command) {
     const shell = new Shell(net, name);
-    shell.mode = "priv";
+    if (shell.dev.kind !== "host") shell.mode = "priv";
     return shell.parse(command).out;
   }
   // The middle part can be empty, and a pattern can hold a "|" of its own.

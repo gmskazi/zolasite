@@ -43,6 +43,7 @@
   //   typed    called after everything that's typed
   //   ticks    true to say in the terminal when a task is done, on phones
   //   kept     true when what's typed is saved, which leaves out "Start again"
+  //   about    what happens to what's typed, if it isn't one of the usual two
   function terminal(area, session, options) {
     const { lab } = session;
     const { ways } = session.constructor;
@@ -91,7 +92,7 @@
     const tapRun = tapKey("Run", "", function () { form.requestSubmit(); });
     taps.append(tapUndo, tapLast, tapSpace, tapRun);
 
-    const about = make("p", "lab-about", ways.about + (options.kept ? " What you type is kept until the exam ends." : " It resets when you reload the page."));
+    const about = make("p", "lab-about", ways.about + " " + (options.about || (options.kept ? "What you type is kept until the exam ends." : "It resets when you reload the page.")));
 
     // Where a file is edited, in place of the command line.
     const editor = make("form", "lab-editor");
