@@ -1,7 +1,7 @@
-# Graph Report - zolasite  (2026-12-29)
+# Graph Report - zolasite  (2026-12-30)
 
 ## Corpus Check
-- 186 files · ~1,162,245 words
+- 186 files · ~1,162,502 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6da17443`
+- Built from commit: `000944ce`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

@@ -199,6 +199,7 @@ front matter by `templates/components/diagram.html`, so it follows the colour se
   the internet. Colour repeats it: routers are `--tone-3`, switches `--tone-2` and the outlines `--tone-1`. They're flat,
   because keycaps are for things you can press.
 - A dashed line is a link that isn't carrying traffic.
+- A label sits on its line. Between two boxes side by side there's no room for one, so it goes just above them.
 - Use three columns at most. Every diagram needs `alt` text that says how things connect.
 
 ### On this page

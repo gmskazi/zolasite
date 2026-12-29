@@ -26,6 +26,9 @@
           <text class="network-link" text-anchor="end" x="{{ x - 10 }}" y="{{ y + 5 }}">{{ link.label }}</text>
         {% elif from.x == to.x %}
           <text class="network-link" x="{{ x + 10 }}" y="{{ y + 5 }}">{{ link.label }}</text>
+        {% elif from.y == to.y and (from.x + 1 == to.x or to.x + 1 == from.x) %}
+          {# Boxes side by side leave no room on the line, so the label goes above them. #}
+          <text class="network-link" text-anchor="middle" x="{{ x }}" y="{{ y - 35 }}">{{ link.label }}</text>
         {% elif from.y == to.y %}
           <text class="network-link" text-anchor="middle" x="{{ x }}" y="{{ y - 9 }}">{{ link.label }}</text>
         {% else %}
