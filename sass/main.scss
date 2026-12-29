@@ -1720,11 +1720,11 @@ button.bench-name:hover,
   column-gap: 56px;
 }
 
-// Each series of study guides, as one key.
+// Each series of study guides, as one key. There are never more than three to a row, so the CCNA ones fill theirs.
 .series-list {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(210px, (100% - 40px) / 3), 1fr));
   gap: 20px;
   padding: 6px 0 22px;
 }
@@ -1747,6 +1747,10 @@ button.bench-name:hover,
 .post-series:active {
   box-shadow: 0 1px 0 var(--tone-skirt);
   transform: translateY(calc(var(--depth) - 1px));
+}
+
+.post-series--first {
+  grid-column-start: 1;
 }
 
 .post-series .list-note {

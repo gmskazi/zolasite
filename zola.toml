@@ -32,6 +32,11 @@ main_nav = [
 # `area`, by the area's place in the list for its series. Any other guide takes the colour of the last topic in
 # its `categories`. A tag takes the colour of the newest guide that uses it, unless it's named here.
 colours = { Network = 1, CCNA = 1, Cisco = 1, Programming = 2, RHCE = 2, "CCNA Automation" = 2, Mac = 3, Web = 4, Security = 4, "CCNA Cybersecurity" = 4, Cybersecurity = 4, Linux = 5, RHCSA = 5, RHEL = 5 }
+# The order of the study guide series in every list. Those on the same line stay together, on a row of their own.
+series = [
+    ["CCNA", "CCNA Automation", "CCNA Cybersecurity"],
+    ["RHCSA", "RHCE"],
+]
 # Linked in the footer and named as the author's business in the structured data.
 business = { name = "Made Easy IT", url = "https://madeeasyit.com.au/" }
 social_links = [

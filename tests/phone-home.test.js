@@ -3,20 +3,36 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const vm = require("node:vm");
-const { page, read, text } = require("./site.js");
+const { page, read, text, ROOT } = require("./site.js");
 
 const home = page("/").html;
 const phoneGuides = home.split('<div class="phone-guides">')[1].split('<div class="bench-apps">')[0];
 
 // Where every row of a list of guides leads, in order.
-const rows = (html) => [...html.matchAll(/<a class="list-row post-series" href="([^"]+)"|<h[23] class="post-row-title"><a href="([^"]+)"/g)].map((match) => match[1] || match[2]);
+const rows = (html) => [...html.matchAll(/<a class="list-row post-series[^"]*" href="([^"]+)"|<h[23] class="post-row-title"><a href="([^"]+)"/g)].map((match) => match[1] || match[2]);
 
 test("the phone home page lists what the Guides page lists on a phone", () => {
   // Phones hide the guides of a series there, because the series has its own row.
   const guides = page("/blog/").html.replace(/<article class="post-row post-row--series">[\s\S]*?<\/article>/g, "");
   assert.deepEqual(rows(phoneGuides), rows(guides));
   assert.ok(rows(phoneGuides).length > 8);
+});
+
+test("the CCNA study guides stay together, then the Red Hat ones, in every list", () => {
+  const order = ["/tags/ccna/", "/tags/ccna-automation/", "/tags/ccna-cybersecurity/", "/tags/rhcsa/", "/tags/rhce/"];
+  const lists = {
+    "the Guides page": rows(page("/blog/").html),
+    "the phone home page": rows(phoneGuides),
+    "the topics on phones": [...home.split('<nav class="topic-chips')[1].split("</nav>")[0].matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
+    "the home page's side column": [...home.split('<nav class="bench-guides"')[1].split("</nav>")[0].matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
+  };
+  for (const [name, urls] of Object.entries(lists)) assert.deepEqual(urls.filter((url) => url.startsWith("/tags/")), order, name);
+  // A series that isn't in zola.toml would vanish from all of them.
+  const used = fs.readdirSync(path.join(ROOT, "content/blog/2026")).flatMap((file) => (/^ *series[:=] *["'](.+?)["']/m.exec(read("content/blog/2026", file)) || []).slice(1));
+  for (const name of new Set(used)) assert.ok(order.includes("/tags/" + name.toLowerCase().replaceAll(" ", "-") + "/"), name + " isn't in `series` in zola.toml");
 });
 
 test("every guide can be reached from the phone home page", () => {

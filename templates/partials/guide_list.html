@@ -4,15 +4,16 @@
 <a class="big-key" href="/blog/" data-resume hidden><span>Carry on reading</span><span data-resume-title></span></a>
 
 <section class="post-list post-list--grouped" aria-label="{{ list_title }}">
-  {# A series takes one key, or one row on phones, that leads to its own list. Its guides would fill the page. #}
-  {% set series = [] %}
+  {# A series takes one key, or one row on phones, that leads to its own list. Its guides would fill the page.
+     `series` in zola.toml sets the order, and which ones share a row. #}
   <div class="series-list">
-  {% for page in pages %}
-    {% if page.extra.series and page.extra.series not in series %}
-      {% set_global series = [...series, page.extra.series] %}
-      {% set posts = [one for one in pages if one.extra.series is defined and one.extra.series == page.extra.series] %}
-      <a class="list-row post-series" href="{{ get_taxonomy_url(kind='tags', term=page.extra.series) | replace(from=config.base_url, to='') }}" data-tone="{{ <tone name={page.extra.series} page={page} /> }}"><span class="swatch-key" aria-hidden="true"></span><span>{{ page.extra.series }} study guides</span><span class="list-note">{{ posts | length }} guides</span></a>
-    {% endif %}
+  {% for together in config.extra.series %}
+    {% for name in together %}
+      {% set posts = [one for one in pages if one.extra.series is defined and one.extra.series == name] %}
+      {% if posts %}
+        <a class="list-row post-series{% if loop.first %} post-series--first{% endif %}" href="{{ get_taxonomy_url(kind='tags', term=name) | replace(from=config.base_url, to='') }}" data-tone="{{ <tone name={name} page={posts | first} /> }}"><span class="swatch-key" aria-hidden="true"></span><span>{{ name }} study guides</span><span class="list-note">{{ posts | length }} guides</span></a>
+      {% endif %}
+    {% endfor %}
   {% endfor %}
   </div>
   {% for page in pages %}

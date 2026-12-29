@@ -178,7 +178,8 @@ What phones use in place of the keyboard, the side column and the post keycaps.
 - `.big-key` is a wide key for the one thing to do next, such as "Carry on reading" or the full practice exam.
   One beside it, such as the fault tickets on the Labs page, takes its subject's tone.
 - `.post-series` stands for a whole series of study guides on the Guides page. It's a wide key in the series' tone on big
-  screens, and a row on phones. Its guides aren't listed there as well.
+  screens, and a row on phones. Its guides aren't listed there as well. Related series stay together: the CCNA ones have
+  the first row and the Red Hat ones the next, in the order `series` in `zola.toml` gives. Every list uses that order.
 - On the Shortcuts tab, tapping a shortcut pins it. Pinned ones have `--lit` keycaps and get their own chip.
 
 ### Small keyboard

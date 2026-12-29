@@ -87,7 +87,7 @@ These optional fields go under `[extra]`:
 | `keyboard` | Adds a small keyboard beside the title. See `content/blog/2026/rex.md` for an example that uses `data/shortcuts.toml`, and `content/blog/2024/tmux.md` for one with its own list. |
 | `diagram` | Adds a network diagram beside the title. See `content/blog/2026/ccna_packets.md` for an example, and `templates/components/diagram.html` for the options. |
 | `area` | The part of the exam a study guide covers, from `areas` in `zola.toml`. It sets the guide's colour. |
-| `series` | Groups posts in the lists of guides, so a series takes one key or row. Set it to a tag that all of the posts share, such as `CCNA`. CCNA guides load the Cisco simulator, and every other series loads the Linux one. |
+| `series` | Groups posts in the lists of guides, so a series takes one key or row. Set it to a tag that all of the posts share, such as `CCNA`, and add a new one to `series` in `zola.toml`, which sets the order. CCNA guides load the Cisco simulator, and every other series loads the Linux one. |
 
 To hide something until it's clicked, use `<details>` and `<summary>`, with a blank line around what's inside. For the
 study guides' questions, see "Practice tests" and the sections after it.

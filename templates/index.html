@@ -83,18 +83,20 @@
 
   <nav class="bench-guides" aria-labelledby="bench-guides">
     <h2 id="bench-guides">Guides</h2>
-    {# A series takes one row, so its study guides don't push everything else off the list. #}
+    {# A series takes one row, so its study guides don't push everything else off the list. The newest of the other
+       guides fill it up. #}
     {% set rows = 0 %}
-    {% set listed = [] %}
+    {% for together in config.extra.series %}
+      {% for name in together %}
+        <a class="side-row" href="{{ get_taxonomy_url(kind='tags', term=name) | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone name={name} /> }}" aria-hidden="true"></span><span>{{ name }} study guides</span></a>
+        {% set_global rows = rows + 1 %}
+      {% endfor %}
+    {% endfor %}
     {% for page in blog_section.pages %}
       {% if rows == 8 %}{% break %}{% endif %}
       {% if not page.extra.series %}
         <a class="side-row" href="{{ page.permalink | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone page={page} /> }}" aria-hidden="true"></span><span>{{ page.title }}</span></a>
         {% set_global rows = rows + 1 %}
-      {% elif page.extra.series not in listed %}
-        <a class="side-row" href="{{ get_taxonomy_url(kind='tags', term=page.extra.series) | replace(from=config.base_url, to='') }}"><span class="swatch-key" data-tone="{{ <tone name={page.extra.series} page={page} /> }}" aria-hidden="true"></span><span>{{ page.extra.series }} study guides</span></a>
-        {% set_global rows = rows + 1 %}
-        {% set_global listed = [...listed, page.extra.series] %}
       {% endif %}
     {% endfor %}
     <a class="side-row bench-all" href="/blog/">See all {{ blog_section.pages | length }} guides</a>
