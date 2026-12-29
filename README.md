@@ -20,8 +20,8 @@ I need without as much overhead.
 ## Project Layout
 
 - `content/` - site pages and blog posts
-- `data/` - shortcuts and key layout for the home page keyboard, and the labs and tests in the CCNA
-  and RHCSA guides
+- `data/` - shortcuts and key layout for the home page keyboard, and the labs and tests in the CCNA, RHCSA
+  and RHCE guides
 - `templates/` - Zola templates, partials and components
 - `sass/` - compiled stylesheet source (`sass/main.scss`)
 - `static/` - static assets served as-is (images, favicon, etc.)
@@ -96,8 +96,10 @@ page. It builds them from the front matter, so a new post needs:
 - `updated = 'YYYY-MM-DD'` when you make a real change to an old post. The page shows it next to the date.
 - a link to or from a related guide, written as `[text](@/blog/2026/rex.md)`.
 
-Tags with fewer than three guides are kept out of search results and `sitemap.xml`. They join on their own once a third
-guide uses the tag. The feeds, such as `/atom.xml`, carry summaries rather than whole guides.
+The lists for each year have `noindex = true`, which keeps them out of search results and `sitemap.xml`, because they
+only repeat the guides list. Tags with fewer than three guides are kept out of search results and `sitemap.xml`. They
+join on their own once a third guide uses the tag. The feeds, such as `/atom.xml`, carry summaries rather than whole
+guides.
 
 The Made Easy IT link in the footer comes from `business` in `zola.toml`. The one in "About this place" is in
 `content/_index.md`.
@@ -147,26 +149,29 @@ questions in proportion to that version's sections.
 
 ### Red Hat labs and exams
 
-The RHCSA guides have simulated Linux servers instead of Cisco ones. In a post:
+The RHCSA and RHCE guides have simulated Linux servers instead of Cisco ones. In a post:
 
 - `{{ <rhel_lab id="rhcsa-users" /> }}` shows a lab, with tasks that tick themselves off.
 - `{{ <quiz id="rhcsa-users" /> }}` shows a guide's short test.
 - `{{ <paper id="rhcsa-paper-1" /> }}` shows a hands-on practice exam, with tasks against the clock.
 
-They're all in `data/rhcsa.toml`. The comments at the top explain every field.
+The start of the ID says which file it's in: `data/rhcsa.toml` or `data/rhce.toml`. The comments at the top of the first one
+explain every field.
 
-- A task has an `answer`, which is what you'd type, and a `check`, which is commands that all have to succeed. `@serverb` at
-  the start of a line runs it on another server. In an answer, `:wq` saves the file that an editor has open.
+- A task has an `answer`, which is what you'd type, and a `check`, which is commands that all have to succeed. `@node1` at the
+  start of a line runs it on another server. In an answer, `:wq` saves the file that an editor has open.
 - In a task's `text`, the first line says what to do. Each line after it is one thing that's needed, and is drawn as a
   point. Put anything the visitor has to type exactly in backquotes.
-- When a practice exam ends, every server restarts before the tasks are checked.
+- When a practice exam ends, every server restarts before the tasks are checked. With `grade`, as in the RHCE exams, the
+  managed servers are built again and the visitor's playbooks are run on them.
 - `static/js/rhel-*.js` simulates the servers. `rhel-shell.js` is Bash, `rhel-session.js` runs a lab from start to
-  finish, and the others are named after what they do. `templates/page.html` loads them, and the order matters.
+  finish, and the others are named after what they do. Only the RHCE guides load the ones for Ansible and Git, from
+  `templates/page.html`, where the order matters.
 - `static/js/paper-sitting.js` has a practice exam's rules, and `static/js/paper.js` draws it. What was typed is kept in the
   visitor's browser and typed again after a reload, so nobody loses their place.
 - To teach the servers a command, add it with `add(...)` in the file it belongs to. Compare it with a real CentOS Stream 10
   or RHEL 10 system first, because the messages are meant to be the same.
-- The objectives are Red Hat's, for EX200 on RHEL 10. Write your own tasks and questions. The real ones are
+- The objectives are Red Hat's, for EX200 and EX294 on RHEL 10. Write your own tasks and questions. The real ones are
   confidential.
 
 ### Colours

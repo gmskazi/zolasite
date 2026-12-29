@@ -257,7 +257,7 @@ start panel, `static/js/paper.js` draws the exam, and `static/js/paper-sitting.j
 - You can do the tasks in any order. "Mark as finished" is only for keeping track, and the page never says whether a
   task is right before the end.
 - The results give the score, a table of subjects, then every task with one way to do it. Those that weren't done
-  start open.
+  start open. An RHCE exam also shows what each playbook printed on the new servers, with the ones that stopped open.
 
 ### Code block
 

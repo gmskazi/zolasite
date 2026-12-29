@@ -7,7 +7,7 @@
 //   sitting.finish();                       // { score, items, failed, runs, took }
 //
 // As in the real exam, nothing says whether a task is right until the end. Then every server restarts, and each
-// task is checked, so a change that doesn't last scores nothing. An exam can also have `grade`: the
+// task is checked, so a change that doesn't last scores nothing. An RHCE exam also has `grade` in data/rhce.toml: the
 // managed nodes are built again, the playbooks are run on them, and `runs` has what each one printed.
 (function (root) {
   "use strict";

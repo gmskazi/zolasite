@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { linuxLabs, quizzes, papers, pages, page, read, seeded, RHEL, Exam, Paper } = require("./site.js");
 
-const TRACKS = ["rhcsa"];
+const TRACKS = ["rhcsa", "rhce"];
 const idsIn = (track, kind) => [...read("data", track + ".toml").matchAll(new RegExp("^\\[\\[" + kind + "\\]\\]\\s*\\nid = \"(.+?)\"", "gm"))].map((match) => match[1]);
 const one = (task, index) => "task " + (index + 1) + ": " + task.text.split("\n")[0];
 
@@ -82,6 +82,30 @@ test("a server's times are the same wherever the reader is", () => {
   }
 });
 
+test("changing a vault password works as it does in real Ansible", () => {
+  const { lab, setups } = linuxLabs.find((one) => one.lab.id === "rhce-vault");
+  const session = new RHEL.Session({ lab, setups });
+  const say = (...lines) => lines.map((line) => session.run("control", line).out.trim()).pop();
+  say("cd ansible", "printf '[defaults]\\nvault_password_file = ./vault.pass\\n' > ansible.cfg", "echo Lantern-58 > vault.pass", "echo 'a: 1' > secret.yml", "ansible-vault encrypt secret.yml");
+  assert.match(say("ansible-vault rekey secret.yml"), /Rekey successful/);
+  assert.equal(say("ansible-vault view secret.yml"), "a: 1", "with a password file set, plain rekey keeps the old password");
+  say("echo Meadow-73 > new.pass", "ansible-vault rekey --new-vault-password-file new.pass secret.yml");
+  assert.match(say("ansible-vault view secret.yml"), /Decryption failed/);
+  assert.equal(say("mv new.pass vault.pass", "ansible-vault view secret.yml"), "a: 1");
+});
+
+test("a task with until runs once, then as many times again as it has retries", () => {
+  const { lab, setups } = linuxLabs.find((one) => one.lab.id === "rhce-vault");
+  const session = new RHEL.Session({ lab, setups });
+  const play = "- hosts: node1\\n  gather_facts: false\\n  tasks:\\n    - ansible.builtin.shell: echo x >> /tmp/tries; exit 1\\n      register: r\\n      until: r.rc == 0\\n      retries: 3\\n";
+  session.run("control", "cd ansible");
+  session.run("control", "printf -- '" + play + "' > r.yml");
+  const { out } = session.run("control", "ansible-playbook r.yml");
+  assert.equal(out.match(/FAILED - RETRYING/g).length, 3);
+  assert.match(out, /"attempts": 3/);
+  assert.equal(session.run("control", "ssh node1 'wc -l < /tmp/tries'").out.trim(), "4");
+});
+
 test("visudo reads the file it's given and points at the mistake, as the real one does", () => {
   const { lab, setups } = linuxLabs.find((one) => one.lab.id === "rhcsa-users");
   const session = new RHEL.Session({ lab, setups });
@@ -101,6 +125,17 @@ test("visudo reads the file it's given and points at the mistake, as the real on
     const { out } = session.run("servera", "visudo -cf /tmp/rule");
     assert.ok(out.startsWith(wrong ? "/tmp/rule:" + wrong : "/tmp/rule: parsed OK"), rule + " said " + out);
   }
+});
+
+test("a sudo rule with a mistake never gets past validate", () => {
+  const { lab, setups } = linuxLabs.find((one) => one.lab.id === "rhce-vault");
+  const session = new RHEL.Session({ lab, setups });
+  const say = (line) => session.run("control", line).out;
+  say("cd ansible");
+  const copy = (rule) => say("ansible node1 -b -m copy -a \"content='" + rule + "\\n' dest=/etc/sudoers.d/ops mode=0440 validate='/usr/sbin/visudo -cf %s'\"");
+  assert.match(copy("%ops ALL=(ALL NOPASSWD: ALL"), /FAILED[\s\S]*"msg": "failed to validate"/);
+  assert.match(say("ansible node1 -b -m command -a 'ls /etc/sudoers.d/ops'"), /No such file/);
+  assert.match(copy("%ops ALL=(ALL) ALL"), /CHANGED/);
 });
 
 test("every Red Hat lab, test and practice exam in the data files is on a page", () => {

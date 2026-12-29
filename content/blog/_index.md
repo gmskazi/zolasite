@@ -1,6 +1,6 @@
 ---
 title: "Guides"
-description: "Step-by-step guides to terminal tools, Mac apps, Git, Python, Cisco networking and Red Hat Linux, with simulated CCNA and RHCSA labs."
+description: "Step-by-step guides to terminal tools, Mac apps, Git, Python, Cisco networking and Red Hat Linux, with simulated CCNA, RHCSA and RHCE labs."
 extra:
   search_title: "Guides to the terminal, Mac, networking and Linux"
 sort_by: "date"

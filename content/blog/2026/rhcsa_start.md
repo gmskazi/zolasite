@@ -45,7 +45,7 @@ There are two RHCE certifications now, and both need RHCSA first. Check which on
 | RHCE in Ansible | EX200 and EX294 | Writing playbooks that manage many servers |
 | RHCE in Enterprise Linux | EX200 and EX342 | Finding and fixing faults on servers |
 
-Passing EX294 also gives you a certification of its own, with a longer name: Red Hat Certified Advanced System Administrator in Ansible. Together with RHCSA, that makes you an RHCE in Ansible.
+The RHCE guides here cover the Ansible one, EX294. Passing it also gives you a certification of its own, with a longer name: Red Hat Certified Advanced System Administrator in Ansible. Together with RHCSA, that makes you an RHCE in Ansible.
 
 ## Build a practice system for free
 

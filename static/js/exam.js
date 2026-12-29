@@ -1,6 +1,6 @@
 // Draws the practice tests with questions: against the clock, one question at a time, no going back, and no
 // score until the end. exam-sitting.js has the rules. The CCNA questions come from data/exams.toml, and Red
-// Hat's from data/rhcsa.toml. The test in progress and the last score are kept in this
+// Hat's from data/rhcsa.toml and data/rhce.toml. The test in progress and the last score are kept in this
 // browser, and nothing is sent anywhere.
 (function () {
   "use strict";

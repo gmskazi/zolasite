@@ -1,4 +1,4 @@
-{# A short test at the end of a Red Hat lesson, from data/rhcsa.toml:
+{# A short test at the end of a Red Hat lesson, from data/rhcsa.toml or data/rhce.toml:
    {{ <quiz id="rhcsa-users" /> }}. static/js/exam.js runs it. As in lab.html, there can't be a blank line here. #}
 {%- component quiz(id, @config) %}
 {%- set track = id | split(pat="-") | first %}

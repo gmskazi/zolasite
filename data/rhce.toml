@@ -1,0 +1,3622 @@
+# The practice labs, short tests and practice exam of the RHCE guides. It works the same way as data/rhcsa.toml, which
+# explains every setting, and a guide shows a lab with {{ <rhel_lab id="rhce-vault" /> }} and a test with
+# {{ <quiz id="rhce-vault" /> }}. Restart zola serve after changing this file, then run mise run test.
+#
+# The exam objectives are Red Hat's, for EX294. The tasks and questions are original. Never add real exam tasks: Red
+# Hat's are confidential.
+#
+# There's a control node called control, and node1 and node2 to manage. `user` is who the visitor is logged in as.
+# `trusts` names the servers that already have that user's SSH key.
+
+seconds = 75
+exam_page = "@/blog/2026/rhce_practice_exam.md"
+note = "Red Hat marks the real exam by running your playbooks on freshly installed systems. This does the same with simulated ones. Every task counts the same here, which may not be true of the real one."
+
+[setups]
+# admin can use sudo, but has to give a password.
+admin = '''
+useradd -G wheel admin
+echo 'admin:redhat' | chpasswd
+'''
+# admin can use sudo without one, which is what Ansible needs.
+ready = '''
+useradd -G wheel admin
+echo 'admin:redhat' | chpasswd
+echo 'admin ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/admin
+chmod 440 /etc/sudoers.d/admin
+'''
+project = '''
+mkdir -p /home/admin/ansible
+cat > /home/admin/ansible/ansible.cfg <<'END'
+[defaults]
+inventory = ./inventory
+remote_user = admin
+roles_path = ./roles:/usr/share/ansible/roles:/etc/ansible/roles
+collections_path = ./collections:/usr/share/ansible/collections
+
+[privilege_escalation]
+become = true
+END
+cat > /home/admin/ansible/inventory <<'END'
+[web]
+node1
+
+[db]
+node2
+
+[prod:children]
+web
+db
+END
+chown -R admin:admin /home/admin/ansible
+'''
+
+# ---------------------------------------------------------------- 1. Set up Ansible
+
+[[labs]]
+id = "rhce-setup"
+title = "Take control of two servers"
+intro = "You're admin on control, which has Ansible installed. node1 and node2 have an admin user too, who can use sudo with a password. The password is redhat everywhere."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+setup = ["admin"]
+
+[labs.servers.node1]
+setup = ["admin"]
+
+[labs.servers.node2]
+setup = ["admin"]
+
+[[labs.tasks]]
+on = "control"
+text = "Make an SSH key with no passphrase, and copy it to node1 and node2."
+answer = '''
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
+ssh-copy-id node1
+yes
+redhat
+ssh-copy-id node2
+yes
+redhat
+'''
+check = '''
+su - admin -c 'ssh -o BatchMode=yes node1 true'
+su - admin -c 'ssh -o BatchMode=yes node2 true'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Make the directory `/home/admin/ansible`. Write an inventory there, called inventory, with node1 in the group web, node2 in the group db, and a group called prod that has both groups in it."
+answer = '''
+mkdir ~/ansible
+cd ~/ansible
+vim inventory
+[web]
+node1
+
+[db]
+node2
+
+[prod:children]
+web
+db
+:wq
+'''
+check = '''
+ansible-inventory -i /home/admin/ansible/inventory --graph web | grep -q -- '--node1'
+ansible-inventory -i /home/admin/ansible/inventory --graph db | grep -q -- '--node2'
+ansible-inventory -i /home/admin/ansible/inventory --graph prod | grep -q '@web:'
+ansible-inventory -i /home/admin/ansible/inventory --graph prod | grep -q '@db:'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write `ansible.cfg` in the same directory. It uses that inventory, logs in as admin, and looks for roles in `./roles` and collections in `./collections` before anywhere else."
+answer = '''
+vim ansible.cfg
+[defaults]
+inventory = ./inventory
+remote_user = admin
+roles_path = ./roles:/usr/share/ansible/roles:/etc/ansible/roles
+collections_path = ./collections:/usr/share/ansible/collections
+:wq
+ansible-config dump --only-changed
+'''
+check = '''
+cd /home/admin/ansible && ansible-config dump --only-changed | grep -Eq '^DEFAULT_HOST_LIST.*/home/admin/ansible/inventory'
+cd /home/admin/ansible && ansible-config dump --only-changed | grep -Eq '^DEFAULT_REMOTE_USER.* = admin$'
+cd /home/admin/ansible && ansible-config dump --only-changed | grep -Eq "^DEFAULT_ROLES_PATH.*\['/home/admin/ansible/roles'"
+cd /home/admin/ansible && ansible-config dump --only-changed | grep -Eq "^COLLECTIONS_PATHS.*\['/home/admin/ansible/collections'"
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Check that Ansible can log in to every server, with its ping module."
+answer = "ansible all -m ping"
+ran = '^ansible\s.*-m\s*(ansible\.builtin\.)?ping\b'
+after = true
+
+[[labs.tasks]]
+on = "control"
+text = "These servers are only for practice, so let admin use sudo without a password on both nodes. Do it with one Ansible command, which has to ask for the sudo password this once."
+answer = '''
+ansible all -b -K -m copy -a "content='admin ALL=(ALL) NOPASSWD: ALL\n' dest=/etc/sudoers.d/admin mode=0440 validate='/usr/sbin/visudo -cf %s'"
+redhat
+'''
+check = '''
+@node1 su - admin -c 'sudo -n true'
+@node2 su - admin -c 'sudo -n true'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Make Ansible use sudo for everything it does from this directory, without asking for a password."
+answer = '''
+vim ansible.cfg
+
+[privilege_escalation]
+become = true
+become_method = sudo
+become_user = root
+become_ask_pass = false
+:wq
+ansible all -m command -a id
+'''
+check = '''
+test $(su - admin -c 'cd ansible && ansible all -m command -a id' | grep -c 'uid=0(root)') = 2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Save the groups and their servers, drawn as a tree, in `/home/admin/ansible/graph.txt`."
+answer = '''
+ansible-inventory --graph > graph.txt
+cat graph.txt
+'''
+check = '''
+grep -q '@prod:' /home/admin/ansible/graph.txt
+grep -q -- '--node2' /home/admin/ansible/graph.txt
+'''
+
+# ---------------------------------------------------------------- 2. Playbooks
+
+[[labs]]
+id = "rhce-playbooks"
+title = "Write your first playbooks"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. Put everything you write there."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = "Save the list of every module you can use, with what it's for, in `modules.txt`."
+answer = '''
+cd ansible
+ansible-doc -l > modules.txt
+grep user modules.txt
+'''
+check = '''
+grep -q '^ansible.builtin.dnf ' /home/admin/ansible/modules.txt
+grep -q '^ansible.builtin.user ' /home/admin/ansible/modules.txt
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write `web.yml`, a playbook for the group web. It installs httpd, then makes sure it's running and starts at boot. Check its syntax, but don't run it yet."
+answer = '''
+ansible-doc ansible.builtin.service
+q
+vim web.yml
+---
+- name: Set up the web servers
+  hosts: web
+  tasks:
+    - name: Install Apache
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Start Apache now and at boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+:wq
+ansible-playbook --syntax-check web.yml
+'''
+check = '''
+cd /home/admin/ansible && ansible-playbook --syntax-check web.yml
+cd /home/admin/ansible && ansible-playbook --list-hosts web.yml | grep -qw node1
+! grep -qw node2 /home/admin/ansible/web.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Run it."
+answer = "ansible-playbook web.yml"
+check = '''
+@node1 systemctl -q is-active httpd
+@node1 systemctl -q is-enabled httpd
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Add a task to `web.yml` that gives the site a home page, `/var/www/html/index.html`, with the words `Made by Ansible`. Run it again."
+answer = '''
+vim web.yml
+
+    - name: Write the home page
+      ansible.builtin.copy:
+        content: "Made by Ansible\n"
+        dest: /var/www/html/index.html
+        mode: '0644'
+:wq
+ansible-playbook web.yml
+'''
+check = '''
+@node1 curl -s http://localhost/ | grep -qx 'Made by Ansible'
+grep -q 'Made by Ansible' /home/admin/ansible/web.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `db.yml` for the group db. It makes the group dba, the user dana with dba as an extra group, and the directory `/srv/data` with the owner root, the group dba and the mode 2770."
+answer = '''
+vim db.yml
+---
+- name: Set up the database servers
+  hosts: db
+  tasks:
+    - name: Make the group
+      ansible.builtin.group:
+        name: dba
+        state: present
+
+    - name: Make the user
+      ansible.builtin.user:
+        name: dana
+        groups: dba
+        append: true
+
+    - name: Make the shared directory
+      ansible.builtin.file:
+        path: /srv/data
+        state: directory
+        owner: root
+        group: dba
+        mode: '2770'
+:wq
+ansible-playbook db.yml
+'''
+check = '''
+@node2 id -nG dana | grep -qw dba
+@node2 test "$(stat -c '%U %G %a' /srv/data)" = 'root dba 2770'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write `site.yml`, which runs both playbooks. Run it, and save what it prints in `site.log`. Nothing should change this time."
+answer = '''
+vim site.yml
+---
+- name: Set up the web servers
+  ansible.builtin.import_playbook: web.yml
+
+- name: Set up the database servers
+  ansible.builtin.import_playbook: db.yml
+:wq
+ansible-playbook site.yml > site.log
+cat site.log
+'''
+check = '''
+grep -q 'import_playbook:' /home/admin/ansible/site.yml
+grep -Eq '^node1 .*changed=0 .*failed=0' /home/admin/ansible/site.log
+grep -Eq '^node2 .*changed=0 .*failed=0' /home/admin/ansible/site.log
+'''
+
+# ---------------------------------------------------------------- 3. ansible-navigator
+
+[[labs]]
+id = "rhce-navigator"
+title = "Set up ansible-navigator and use it"
+intro = "The project in /home/admin/ansible has a playbook called motd.yml, and the ansible.posix collection is installed in it. This server can't run containers, so ansible-navigator has to work without an execution environment."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core", "ansible-navigator"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project", '''
+cat > /home/admin/ansible/motd.yml <<'END'
+---
+- name: Put a message on every server
+  hosts: all
+  tasks:
+    - name: Write the message of the day
+      ansible.builtin.copy:
+        content: "Managed by Ansible\n"
+        dest: /etc/motd
+        mode: '0644'
+END
+chown admin:admin /home/admin/ansible/motd.yml
+su - admin -c 'cd ansible && ansible-galaxy collection install http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz' > /dev/null
+''']
+
+[labs.servers.node1]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = "Write `ansible-navigator.yml` in the project. Turn the execution environment off, print results as ordinary text (the stdout mode), and don't save an artifact after each run."
+answer = '''
+cd ansible
+vim ansible-navigator.yml
+---
+ansible-navigator:
+  execution-environment:
+    enabled: false
+  mode: stdout
+  playbook-artifact:
+    enable: false
+:wq
+'''
+check = '''
+grep -Eq '^ansible-navigator:' /home/admin/ansible/ansible-navigator.yml
+grep -Eq '^  mode: stdout' /home/admin/ansible/ansible-navigator.yml
+grep -A1 'execution-environment:' /home/admin/ansible/ansible-navigator.yml | grep -Eq 'enabled: (false|False|no)'
+grep -A1 'playbook-artifact:' /home/admin/ansible/ansible-navigator.yml | grep -Eq 'enable: (false|False|no)'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Use ansible-navigator to save the groups and servers, drawn as a tree, in `graph.txt`."
+answer = '''
+ansible-navigator inventory --graph > graph.txt
+cat graph.txt
+'''
+check = '''
+grep -q '@prod:' /home/admin/ansible/graph.txt
+grep -q -- '--node1' /home/admin/ansible/graph.txt
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Find the module in ansible.posix that mounts file systems, and save its documentation in `mount.txt`."
+answer = '''
+ansible-navigator doc -l ansible.posix
+ansible-navigator doc ansible.posix.mount > mount.txt
+'''
+check = '''
+grep -qi 'ansible.posix.mount' /home/admin/ansible/mount.txt
+grep -q 'fstype' /home/admin/ansible/mount.txt
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Run `motd.yml` with ansible-navigator, on node1 only."
+answer = "ansible-navigator run motd.yml --limit node1"
+ran = '^ansible-navigator\s+run\s.*(--limit|-l)[ =]node1\b'
+check = '''
+@node1 grep -qx 'Managed by Ansible' /etc/motd
+@node2 ! grep -qx 'Managed by Ansible' /etc/motd
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write a second inventory in YAML, called `test.yml`, with node2 in a group called staging. Use it to run `motd.yml` with ansible-navigator."
+answer = '''
+vim test.yml
+---
+staging:
+  hosts:
+    node2:
+:wq
+ansible-navigator inventory -i test.yml --graph
+ansible-navigator run motd.yml -i test.yml
+'''
+check = '''
+ansible-inventory -i /home/admin/ansible/test.yml --graph staging | grep -q -- '--node2'
+! ansible-inventory -i /home/admin/ansible/test.yml --list | grep -q node1
+@node2 grep -qx 'Managed by Ansible' /etc/motd
+'''
+
+# ---------------------------------------------------------------- 4. Variables, facts and results
+
+[[labs]]
+id = "rhce-variables"
+title = "One playbook, different servers"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. Keep the differences between them in variables, so the playbooks stay the same."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = "Give the group web a variable called `app_package` with the value `httpd`, and the group db the same variable with the value `tmux`. Put them in files in group_vars."
+answer = '''
+cd ansible
+mkdir group_vars
+echo 'app_package: httpd' > group_vars/web.yml
+echo 'app_package: tmux' > group_vars/db.yml
+ansible-inventory --host node1
+'''
+check = '''
+cd /home/admin/ansible && ansible-inventory --host node1 | grep -q '"app_package": "httpd"'
+cd /home/admin/ansible && ansible-inventory --host node2 | grep -q '"app_package": "tmux"'
+! grep -q app_package /home/admin/ansible/inventory
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `packages.yml`, which installs `app_package` on every server."
+answer = '''
+vim packages.yml
+---
+- name: Install each server's own package
+  hosts: all
+  tasks:
+    - name: Install {{ app_package }}
+      ansible.builtin.dnf:
+        name: "{{ app_package }}"
+        state: present
+:wq
+ansible-playbook packages.yml
+'''
+check = '''
+@node1 rpm -q httpd
+@node2 rpm -q tmux
+@node1 ! rpm -q tmux
+grep -q 'app_package' /home/admin/ansible/packages.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Look at the facts that Ansible collects about node1's memory. The names all start with `ansible_mem`."
+answer = "ansible node1 -m setup -a 'filter=ansible_mem*'"
+ran = '^ansible\s.*-m\s*(ansible\.builtin\.)?setup\b.*ansible_mem'
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `motd.yml`, which puts one line in `/etc/motd` on every server: its host name, then its memory in MB, such as `node1 has 1024 MB`. Both come from facts."
+answer = '''
+vim motd.yml
+---
+- name: Describe each server
+  hosts: all
+  tasks:
+    - name: Write the message of the day
+      ansible.builtin.copy:
+        content: "{{ ansible_facts['hostname'] }} has {{ ansible_facts['memtotal_mb'] }} MB\n"
+        dest: /etc/motd
+        mode: '0644'
+:wq
+ansible-playbook motd.yml
+ansible all -m command -a 'cat /etc/motd'
+'''
+check = '''
+@node1 grep -Eq "^$(hostname -s) has $(($(awk '/^MemTotal/ {print $2}' /proc/meminfo) / 1024)) MB$" /etc/motd
+@node2 grep -Eq "^$(hostname -s) has $(($(awk '/^MemTotal/ {print $2}' /proc/meminfo) / 1024)) MB$" /etc/motd
+! grep -q 'node1 has' /home/admin/ansible/motd.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `kernel.yml`. On every server, run `uname -r` and keep the result, then write it to `/root/kernel.txt` there. Running the command mustn't count as a change."
+answer = '''
+vim kernel.yml
+---
+- name: Record the running kernel
+  hosts: all
+  tasks:
+    - name: Ask which kernel is running
+      ansible.builtin.command: uname -r
+      register: kernel
+      changed_when: false
+
+    - name: Show it
+      ansible.builtin.debug:
+        var: kernel.stdout
+
+    - name: Write it down
+      ansible.builtin.copy:
+        content: "{{ kernel.stdout }}\n"
+        dest: /root/kernel.txt
+        mode: '0600'
+:wq
+ansible-playbook kernel.yml
+'''
+check = '''
+@node1 test "$(cat /root/kernel.txt)" = "$(uname -r)"
+@node2 test "$(cat /root/kernel.txt)" = "$(uname -r)"
+su - admin -c 'cd ansible && ansible-playbook kernel.yml' | grep -c 'changed=0' | grep -qx 2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "node2 needs a different package from the rest of its group: tree. Say so in host_vars, and run `packages.yml` again."
+answer = '''
+mkdir host_vars
+echo 'app_package: tree' > host_vars/node2.yml
+ansible-playbook packages.yml
+'''
+check = '''
+cd /home/admin/ansible && ansible-inventory --host node2 | grep -q '"app_package": "tree"'
+@node2 rpm -q tree
+'''
+
+# ---------------------------------------------------------------- 5. Loops, conditions, handlers and failure
+
+[[labs]]
+id = "rhce-control"
+title = "Repeat, choose and recover"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `users.yml`. With one task and a loop, make three users on every server: kim with the user ID 2001, lee with 2002 and sam with 2003."
+answer = '''
+cd ansible
+vim users.yml
+---
+- name: Make the staff accounts
+  hosts: all
+  vars:
+    staff:
+      - name: kim
+        uid: 2001
+      - name: lee
+        uid: 2002
+      - name: sam
+        uid: 2003
+  tasks:
+    - name: Make each user
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        uid: "{{ item.uid }}"
+      loop: "{{ staff }}"
+:wq
+ansible-playbook users.yml
+'''
+check = '''
+@node1 test "$(id -u kim) $(id -u lee) $(id -u sam)" = '2001 2002 2003'
+@node2 test "$(id -u kim) $(id -u lee) $(id -u sam)" = '2001 2002 2003'
+grep -q 'loop:' /home/admin/ansible/users.yml
+test $(grep -Ec '(ansible.builtin.)?user:$' /home/admin/ansible/users.yml) = 1
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `apache.yml` for all servers. Only servers in the group web are changed:
+httpd is installed, and starts at boot
+`/etc/httpd/conf.d/tokens.conf` says `ServerTokens Prod`
+a handler restarts httpd when that file changes
+'''
+answer = '''
+vim apache.yml
+---
+- name: Set up Apache where it's needed
+  hosts: all
+  tasks:
+    - name: Install Apache
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+      when: "'web' in group_names"
+
+    - name: Hide the version number
+      ansible.builtin.copy:
+        content: "ServerTokens Prod\n"
+        dest: /etc/httpd/conf.d/tokens.conf
+        mode: '0644'
+      when: "'web' in group_names"
+      notify: Restart Apache
+
+    - name: Start Apache now and at boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+      when: "'web' in group_names"
+
+  handlers:
+    - name: Restart Apache
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+:wq
+ansible-playbook apache.yml
+'''
+check = '''
+@node1 grep -qx 'ServerTokens Prod' /etc/httpd/conf.d/tokens.conf
+@node1 systemctl -q is-active httpd
+@node1 systemctl -q is-enabled httpd
+@node2 ! rpm -q httpd
+grep -q 'handlers:' /home/admin/ansible/apache.yml
+grep -q 'notify:' /home/admin/ansible/apache.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `big.yml`. Every server with less than 100 MB of memory gets the file `/etc/small`, and every server with 100 MB or more gets `/etc/big`."
+answer = '''
+vim big.yml
+---
+- name: Label servers by their memory
+  hosts: all
+  tasks:
+    - name: Label the small ones
+      ansible.builtin.copy:
+        content: "Less than 100 MB\n"
+        dest: /etc/small
+        mode: '0644'
+      when: ansible_facts['memtotal_mb'] < 100
+
+    - name: Label the big ones
+      ansible.builtin.copy:
+        content: "100 MB or more\n"
+        dest: /etc/big
+        mode: '0644'
+      when: ansible_facts['memtotal_mb'] >= 100
+:wq
+ansible-playbook big.yml
+'''
+check = '''
+@node1 test -f /etc/big
+@node2 test -f /etc/big
+@node1 ! test -e /etc/small
+grep -q 'memtotal_mb' /home/admin/ansible/big.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `volume.yml` for all servers. The playbook has to end with no failures.
+It tries to make an LVM volume with the command `lvcreate -n scans -L 200M fast`. No server has a volume group called fast.
+When the command fails, `/root/volume.txt` says `No fast disk here`.
+Either way, `/root/finished.txt` says `Finished`.
+'''
+answer = '''
+vim volume.yml
+---
+- name: Make a volume, or say why not
+  hosts: all
+  tasks:
+    - name: Try to make it
+      block:
+        - name: Make the volume
+          ansible.builtin.command: lvcreate -n scans -L 200M fast
+      rescue:
+        - name: Say that there's no such disk
+          ansible.builtin.copy:
+            content: "No fast disk here\n"
+            dest: /root/volume.txt
+            mode: '0644'
+      always:
+        - name: Say that it's finished
+          ansible.builtin.copy:
+            content: "Finished\n"
+            dest: /root/finished.txt
+            mode: '0644'
+:wq
+ansible-playbook volume.yml
+'''
+check = '''
+@node1 grep -qx 'No fast disk here' /root/volume.txt
+@node2 grep -qx 'Finished' /root/finished.txt
+grep -Eq '^ +rescue:' /home/admin/ansible/volume.yml
+su - admin -c 'cd ansible && ansible-playbook volume.yml' | grep -c 'failed=0' | grep -qx 2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `guard.yml` for the group db.
+Unless the server's major version is 9, it stops with the message `Only for RHEL 9`.
+After that check comes a task that makes the file `/etc/nine`. So it fails here, and the file is never made.
+'''
+answer = '''
+vim guard.yml
+---
+- name: Only touch the right version
+  hosts: db
+  tasks:
+    - name: Check the version
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution_major_version'] == '9'
+        fail_msg: Only for RHEL 9
+
+    - name: Mark the server
+      ansible.builtin.copy:
+        content: "RHEL 9\n"
+        dest: /etc/nine
+        mode: '0644'
+:wq
+ansible-playbook guard.yml
+'''
+check = '''
+su - admin -c 'cd ansible && ansible-playbook guard.yml' | grep -q 'Only for RHEL 9'
+@node2 ! test -e /etc/nine
+grep -q '/etc/nine' /home/admin/ansible/guard.yml
+'''
+
+# ---------------------------------------------------------------- 6. Templates and files
+
+[[labs]]
+id = "rhce-templates"
+title = "Write files that fit each server"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. Keep your templates in a directory called templates."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+packages = ["httpd"]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready", '''
+printf 'PORT=5000\nDEBUG=yes\n' > /etc/reports.conf
+''']
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write `templates/issue.j2`, and use `issue.yml` to put it on every server as `/etc/issue`.
+It has one line: `This is`, the server's full name, `on`, and its IP address.
+On node1, that's `This is node1.lab.example.com on 192.168.50.21`.
+'''
+answer = '''
+cd ansible
+mkdir templates
+vim templates/issue.j2
+This is {{ ansible_facts['fqdn'] }} on {{ ansible_facts['default_ipv4']['address'] }}
+:wq
+vim issue.yml
+---
+- name: Say which server this is
+  hosts: all
+  tasks:
+    - name: Write /etc/issue
+      ansible.builtin.template:
+        src: issue.j2
+        dest: /etc/issue
+        owner: root
+        group: root
+        mode: '0644'
+:wq
+ansible-playbook issue.yml
+'''
+check = '''
+@node1 grep -qx "This is $(hostname -f) on $(ip -4 -o addr show dev enp1s0 | awk '{print $4}' | cut -d/ -f1)" /etc/issue
+@node2 grep -qx "This is $(hostname -f) on $(ip -4 -o addr show dev enp1s0 | awk '{print $4}' | cut -d/ -f1)" /etc/issue
+grep -q '{{' /home/admin/ansible/templates/issue.j2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write a template that makes a list of every server in the inventory, one on each line, as its IP address, its full name and its short name. Call it `templates/hosts.j2`, and use `hosts.yml` to put it on the group db, as `/etc/hosts.lab`."
+answer = '''
+vim templates/hosts.j2
+{% for host in groups['all'] %}
+{{ hostvars[host]['ansible_facts']['default_ipv4']['address'] }} {{ hostvars[host]['ansible_facts']['fqdn'] }} {{ hostvars[host]['ansible_facts']['hostname'] }}
+{% endfor %}
+:wq
+vim hosts.yml
+---
+- name: Collect facts from every server
+  hosts: all
+
+- name: Write the list
+  hosts: db
+  tasks:
+    - name: Write /etc/hosts.lab
+      ansible.builtin.template:
+        src: hosts.j2
+        dest: /etc/hosts.lab
+        mode: '0644'
+:wq
+ansible-playbook hosts.yml
+'''
+check = '''
+@node2 test $(wc -l < /etc/hosts.lab) = 2
+@node2 grep -Eq '^192\.168\.50\.[0-9]+ node1\.lab\.example\.com node1$' /etc/hosts.lab
+@node2 grep -Eq '^192\.168\.50\.[0-9]+ node2\.lab\.example\.com node2$' /etc/hosts.lab
+@node1 ! test -e /etc/hosts.lab
+grep -q '{% for' /home/admin/ansible/templates/hosts.j2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write `templates/site.conf.j2` for a website, and use `site.yml` to put it on the group web as `/etc/httpd/conf.d/site.conf`.
+It has a `ServerName` line with the server's full name.
+It listens on the port in a variable called `site_port`, which is 8080.
+A handler restarts httpd when the file changes.
+httpd is running, and starts at boot.
+'''
+answer = '''
+vim templates/site.conf.j2
+# {{ ansible_managed }}
+Listen {{ site_port }}
+<VirtualHost *:{{ site_port }}>
+    ServerName {{ ansible_facts['fqdn'] }}
+    DocumentRoot /var/www/html
+</VirtualHost>
+:wq
+vim site.yml
+---
+- name: Set up the site
+  hosts: web
+  vars:
+    site_port: 8080
+  tasks:
+    - name: Write its settings
+      ansible.builtin.template:
+        src: site.conf.j2
+        dest: /etc/httpd/conf.d/site.conf
+        mode: '0644'
+      notify: Restart Apache
+
+    - name: Start Apache now and at boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart Apache
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+:wq
+ansible-playbook site.yml
+'''
+check = '''
+@node1 grep -qx 'Listen 8080' /etc/httpd/conf.d/site.conf
+@node1 grep -q "ServerName $(hostname -f)" /etc/httpd/conf.d/site.conf
+@node1 ss -tln | grep -q ':8080 '
+@node1 systemctl -q is-enabled httpd
+grep -q 'site_port' /home/admin/ansible/templates/site.conf.j2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "node2 has a settings file, `/etc/reports.conf`. Write and run `reports.yml`, which changes the line that starts with `DEBUG=` to `DEBUG=no`, and leaves the rest of the file alone."
+answer = '''
+vim reports.yml
+---
+- name: Fix the reports settings
+  hosts: db
+  tasks:
+    - name: Turn debugging off
+      ansible.builtin.lineinfile:
+        path: /etc/reports.conf
+        regexp: '^DEBUG='
+        line: DEBUG=no
+:wq
+ansible-playbook reports.yml
+'''
+check = '''
+@node2 grep -qx 'DEBUG=no' /etc/reports.conf
+@node2 grep -qx 'PORT=5000' /etc/reports.conf
+@node2 test $(wc -l < /etc/reports.conf) = 2
+grep -q '/etc/reports.conf' /home/admin/ansible/reports.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Bring a copy of `/etc/redhat-release` from every server back to control, into the directory releases, with a separate file for each server."
+answer = '''
+vim collect.yml
+---
+- name: Collect a file from each server
+  hosts: all
+  tasks:
+    - name: Fetch the release file
+      ansible.builtin.fetch:
+        src: /etc/redhat-release
+        dest: releases/
+:wq
+ansible-playbook collect.yml
+ls -R releases
+'''
+check = '''
+grep -rlq 'release 10' /home/admin/ansible/releases
+test $(find /home/admin/ansible/releases -type f | wc -l) = 2
+'''
+
+# ---------------------------------------------------------------- 7. Vault
+
+[[labs]]
+id = "rhce-vault"
+title = "Keep passwords out of sight"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. The playbook you write needs passwords, and none of them can be readable in your files."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready", "useradd old"]
+
+[[labs.tasks]]
+on = "control"
+text = "Make an encrypted file called `secret.yml`, with the vault password `Lantern-58`. In it, set `user_password` to `Harbour-22`."
+answer = '''
+cd ansible
+ansible-vault create secret.yml
+Lantern-58
+Lantern-58
+---
+user_password: Harbour-22
+:wq
+cat secret.yml
+'''
+check = '''
+head -n 1 /home/admin/ansible/secret.yml | grep -q '^\$ANSIBLE_VAULT;1\.[12];AES256'
+echo Lantern-58 > /root/vp && ansible-vault view --vault-password-file /root/vp /home/admin/ansible/secret.yml | grep -Eq "^user_password: ['\"]?Harbour-22"
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Put the vault password in the file `vault.pass`, which only admin can read. Set `ansible.cfg` to use it, so that you aren't asked again."
+answer = '''
+echo 'Lantern-58' > vault.pass
+chmod 600 vault.pass
+vim ansible.cfg
+:%d
+[defaults]
+inventory = ./inventory
+remote_user = admin
+roles_path = ./roles:/usr/share/ansible/roles:/etc/ansible/roles
+collections_path = ./collections:/usr/share/ansible/collections
+vault_password_file = ./vault.pass
+
+[privilege_escalation]
+become = true
+:wq
+ansible-vault view secret.yml
+'''
+check = '''
+stat -c '%U %a' /home/admin/ansible/vault.pass | grep -Eqx 'admin [46]00'
+su - admin -c 'cd ansible && ansible-vault view secret.yml' | grep -q Harbour-22
+su - admin -c 'cd ansible && ansible all -m ping' | grep -c SUCCESS | grep -qx 2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `accounts.yml`, which makes the user kim on every server with the password from `secret.yml`.
+The playbook mustn't show the password, even with `-v`.
+Running it again mustn't change anything.
+'''
+answer = '''
+vim accounts.yml
+---
+- name: Make the accounts
+  hosts: all
+  vars_files:
+    - secret.yml
+  tasks:
+    - name: Make kim
+      ansible.builtin.user:
+        name: kim
+        password: "{{ user_password | password_hash('sha512') }}"
+        update_password: on_create
+      no_log: true
+:wq
+ansible-playbook accounts.yml
+'''
+check = '''
+@node1 getent shadow kim | grep -q '^kim:\$6\$'
+@node2 getent shadow kim | grep -q '^kim:\$6\$'
+! grep -rq Harbour-22 /home/admin/ansible --exclude=vault.pass
+grep -Eq 'no_log: (true|yes)' /home/admin/ansible/accounts.yml
+su - admin -c 'cd ansible && ansible-playbook accounts.yml' | grep -c 'changed=0' | grep -qx 2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Add the variable `db_password`, with the value `Quarry-91`, to `secret.yml`."
+answer = '''
+ansible-vault edit secret.yml
+db_password: Quarry-91
+:wq
+ansible-vault view secret.yml
+'''
+check = '''
+su - admin -c 'cd ansible && ansible-vault view secret.yml' | grep -Eq "^db_password: ['\"]?Quarry-91"
+su - admin -c 'cd ansible && ansible-vault view secret.yml' | grep -q '^user_password:'
+head -n 1 /home/admin/ansible/secret.yml | grep -q '^\$ANSIBLE_VAULT;'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Someone has seen the vault password. Change it to `Meadow-73`, for `secret.yml` and in `vault.pass`."
+answer = '''
+echo 'Meadow-73' > new.pass
+ansible-vault rekey --new-vault-password-file new.pass secret.yml
+mv new.pass vault.pass
+chmod 600 vault.pass
+ansible-vault view secret.yml
+'''
+check = '''
+echo Meadow-73 > /root/vp && ansible-vault view --vault-password-file /root/vp /home/admin/ansible/secret.yml | grep -q Harbour-22
+grep -qx Meadow-73 /home/admin/ansible/vault.pass
+'''
+
+# ---------------------------------------------------------------- 8. Roles
+
+[[labs]]
+id = "rhce-roles"
+title = "Turn a playbook into a role"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. Roles go in its roles directory. Someone else's role is at http://content.lab.example.com/roles/motd.tar.gz."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+setup = ["ready"]
+
+[labs.servers.node2]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = "Make the directories and files for a new role called apache, in roles."
+answer = '''
+cd ansible
+ansible-galaxy role init --init-path roles apache
+ls roles/apache
+'''
+check = '''
+test -f /home/admin/ansible/roles/apache/tasks/main.yml
+test -f /home/admin/ansible/roles/apache/handlers/main.yml
+test -f /home/admin/ansible/roles/apache/meta/main.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write the role:
+httpd is installed and running, and starts at boot
+the home page comes from a template called `index.html.j2`, and says `Served by`, then the server's short name
+a variable called `apache_port`, 80 by default, sets the port in `/etc/httpd/conf.d/port.conf`, unless it's 80
+a handler restarts httpd when that file changes
+'''
+answer = '''
+vim roles/apache/defaults/main.yml
+:%d
+---
+apache_port: 80
+:wq
+vim roles/apache/tasks/main.yml
+:%d
+---
+- name: Install Apache
+  ansible.builtin.dnf:
+    name: httpd
+    state: present
+
+- name: Listen on another port
+  ansible.builtin.copy:
+    content: "Listen {{ apache_port }}\n"
+    dest: /etc/httpd/conf.d/port.conf
+    mode: '0644'
+  when: apache_port != 80
+  notify: Restart Apache
+
+- name: Write the home page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    mode: '0644'
+
+- name: Start Apache now and at boot
+  ansible.builtin.service:
+    name: httpd
+    state: started
+    enabled: true
+:wq
+vim roles/apache/handlers/main.yml
+:%d
+---
+- name: Restart Apache
+  ansible.builtin.service:
+    name: httpd
+    state: restarted
+:wq
+vim roles/apache/templates/index.html.j2
+Served by {{ ansible_facts['hostname'] }}
+:wq
+'''
+check = '''
+grep -q '^apache_port: *80' /home/admin/ansible/roles/apache/defaults/main.yml
+grep -q 'apache_port' /home/admin/ansible/roles/apache/tasks/main.yml
+grep -q 'name: Restart Apache\|state: restarted' /home/admin/ansible/roles/apache/handlers/main.yml
+grep -q '{{' /home/admin/ansible/roles/apache/templates/index.html.j2
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `web.yml`, which gives the group web your role, with port 8080 as well as the usual one."
+answer = '''
+vim web.yml
+---
+- name: Set up the web servers
+  hosts: web
+  roles:
+    - role: apache
+      vars:
+        apache_port: 8080
+:wq
+ansible-playbook web.yml
+'''
+check = '''
+@node1 curl -s http://localhost/ | grep -qx "Served by $(hostname -s)"
+@node1 curl -s http://localhost:8080/ | grep -qx "Served by $(hostname -s)"
+@node1 systemctl -q is-enabled httpd
+@node1 grep -qx 'Listen 8080' /etc/httpd/conf.d/port.conf
+grep -q 'apache' /home/admin/ansible/web.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Install the role from the web address in the introduction, with a file called `roles/requirements.yml`. Give it the name `motd`."
+answer = '''
+vim roles/requirements.yml
+---
+- src: http://content.lab.example.com/roles/motd.tar.gz
+  name: motd
+:wq
+ansible-galaxy role install -r roles/requirements.yml -p roles
+ansible-galaxy role list
+cat roles/motd/defaults/main.yml roles/motd/templates/motd.j2
+'''
+check = '''
+test -f /home/admin/ansible/roles/motd/tasks/main.yml
+grep -q 'roles/motd.tar.gz' /home/admin/ansible/roles/requirements.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `motd.yml`, which uses that role on every server. Set its variable `motd_owner` to `Operations`. Before the role runs, make the group ops on every server, in the same play."
+answer = '''
+vim motd.yml
+---
+- name: Say who looks after each server
+  hosts: all
+  vars:
+    motd_owner: Operations
+  pre_tasks:
+    - name: Make the group
+      ansible.builtin.group:
+        name: ops
+        state: present
+  roles:
+    - motd
+:wq
+ansible-playbook motd.yml
+ansible all -m command -a 'cat /etc/motd'
+'''
+check = '''
+@node1 grep -q 'Operations' /etc/motd
+@node2 grep -q 'Operations' /etc/motd
+@node2 getent group ops
+grep -Eq '^ +(pre_tasks|roles):' /home/admin/ansible/motd.yml
+'''
+
+# ---------------------------------------------------------------- 9. Collections and RHEL system roles
+
+[[labs]]
+id = "rhce-collections"
+title = "Use collections and system roles"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. Collections are at http://content.lab.example.com/collections, as ansible-posix-1.6.2.tar.gz and community-general-8.6.8.tar.gz. Use playbooks for everything on node1 and node2."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project"]
+
+[labs.servers.node1]
+packages = ["chrony", "firewalld", "httpd"]
+setup = ["ready", "systemctl enable --now firewalld"]
+
+[labs.servers.node2]
+packages = ["chrony", "firewalld"]
+setup = ["ready", "systemctl enable --now firewalld"]
+
+[[labs.tasks]]
+on = "control"
+text = "Install the collection ansible.posix from the address in the introduction, into the project's collections directory."
+answer = '''
+cd ansible
+ansible-galaxy collection install http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz -p collections
+ansible-galaxy collection list
+'''
+check = "test -f /home/admin/ansible/collections/ansible_collections/ansible/posix/MANIFEST.json"
+
+[[labs.tasks]]
+on = "control"
+text = "Install community.general the same way, but with a file called `collections/requirements.yml`."
+answer = '''
+vim collections/requirements.yml
+---
+collections:
+  - name: http://content.lab.example.com/collections/community-general-8.6.8.tar.gz
+    type: url
+:wq
+ansible-galaxy collection install -r collections/requirements.yml -p collections
+'''
+check = '''
+test -f /home/admin/ansible/collections/ansible_collections/community/general/MANIFEST.json
+grep -q 'community-general' /home/admin/ansible/collections/requirements.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Look up the firewalld module from ansible.posix. Then write and run `web.yml`, which opens the http service in the firewall on the group web, both now and after a restart."
+answer = '''
+ansible-doc ansible.posix.firewalld
+vim web.yml
+---
+- name: Let people reach the web servers
+  hosts: web
+  tasks:
+    - name: Allow HTTP
+      ansible.posix.firewalld:
+        service: http
+        permanent: true
+        immediate: true
+        state: enabled
+:wq
+ansible-playbook web.yml
+'''
+check = '''
+@node1 firewall-cmd --query-service=http
+@node1 firewall-cmd --permanent --query-service=http
+@node2 ! firewall-cmd --query-service=http
+grep -q 'firewalld' /home/admin/ansible/web.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Install the RHEL system roles on control. Then write and run `time.yml`, which uses the timesync role to set every server's time from content.lab.example.com, with the iburst option."
+answer = '''
+sudo dnf install -y rhel-system-roles
+ls /usr/share/ansible/roles
+vim time.yml
+---
+- name: Set the time
+  hosts: all
+  vars:
+    timesync_ntp_servers:
+      - hostname: content.lab.example.com
+        iburst: true
+  roles:
+    - rhel-system-roles.timesync
+:wq
+ansible-playbook time.yml
+'''
+check = '''
+rpm -q rhel-system-roles
+@node1 grep -Eq '^server content\.lab\.example\.com iburst' /etc/chrony.conf
+@node2 grep -Eq '^server content\.lab\.example\.com iburst' /etc/chrony.conf
+@node2 systemctl -q is-enabled chronyd
+grep -q 'timesync' /home/admin/ansible/time.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `selinux.yml`. On the group web, use the selinux role to keep SELinux enforcing, and to turn on the Boolean `httpd_can_network_connect` for good."
+answer = '''
+less /usr/share/ansible/roles/rhel-system-roles.selinux/README.md
+vim selinux.yml
+---
+- name: Set up SELinux
+  hosts: web
+  vars:
+    selinux_state: enforcing
+    selinux_booleans:
+      - name: httpd_can_network_connect
+        state: true
+        persistent: true
+  roles:
+    - rhel-system-roles.selinux
+:wq
+ansible-playbook selinux.yml
+'''
+check = '''
+@node1 getsebool httpd_can_network_connect | grep -q 'on$'
+@node1 semanage boolean -l | grep -Eq '^httpd_can_network_connect +\(on *, *on\)'
+@node1 grep -q '^SELINUX=enforcing' /etc/selinux/config
+grep -q 'selinux_booleans' /home/admin/ansible/selinux.yml
+'''
+
+# ---------------------------------------------------------------- 10. Software, services, users and jobs
+
+[[labs]]
+id = "rhce-admin"
+title = "Do an RHCSA's work with playbooks"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. The collection ansible.posix is already in the project. Use playbooks for everything on node1 and node2."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project", '''
+su - admin -c 'cd ansible && ansible-galaxy collection install http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz -p collections' > /dev/null
+''']
+
+[labs.servers.node1]
+packages = ["firewalld", "at"]
+setup = ["ready", "systemctl enable --now firewalld"]
+
+[labs.servers.node2]
+packages = ["firewalld", "at"]
+setup = ["ready", "systemctl enable --now firewalld"]
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `repo.yml`. On every server, add a repository, then install the package lab-tools from it.
+Its ID is `lab`, and its name is `Lab packages`.
+Its address is `http://content.lab.example.com/lab`.
+It's enabled, and it doesn't check signatures.
+'''
+answer = '''
+cd ansible
+vim repo.yml
+---
+- name: Add our own packages
+  hosts: all
+  tasks:
+    - name: Add the repository
+      ansible.builtin.yum_repository:
+        name: lab
+        description: Lab packages
+        baseurl: http://content.lab.example.com/lab
+        enabled: true
+        gpgcheck: false
+
+    - name: Install the tools
+      ansible.builtin.dnf:
+        name: lab-tools
+        state: present
+:wq
+ansible-playbook repo.yml
+'''
+check = '''
+@node1 grep -q '^\[lab\]' /etc/yum.repos.d/lab.repo
+@node2 grep -Eq '^baseurl *= *http://content.lab.example.com/lab/?$' /etc/yum.repos.d/lab.repo
+@node1 rpm -q lab-tools
+@node2 rpm -q lab-tools
+grep -q 'yum_repository' /home/admin/ansible/repo.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `web.yml`. It has two plays.
+On the group web: httpd is installed and running, and starts at boot. The home page says `Shop`. The firewall lets the http service in, for good.
+On control itself: check that `http://node1` answers.
+'''
+answer = '''
+vim web.yml
+---
+- name: Set up the shop
+  hosts: web
+  tasks:
+    - name: Install Apache
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Write the home page
+      ansible.builtin.copy:
+        content: "Shop\n"
+        dest: /var/www/html/index.html
+        mode: '0644'
+
+    - name: Start Apache now and at boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+
+    - name: Allow HTTP
+      ansible.posix.firewalld:
+        service: http
+        permanent: true
+        immediate: true
+        state: enabled
+
+- name: Check the shop
+  hosts: localhost
+  become: false
+  tasks:
+    - name: Ask for the home page
+      ansible.builtin.uri:
+        url: http://node1
+:wq
+ansible-playbook web.yml
+'''
+check = '''
+@node1 systemctl -q is-active httpd
+@node1 systemctl -q is-enabled httpd
+@node1 firewall-cmd --permanent --query-service=http
+curl -s http://node1 | grep -qx Shop
+grep -Eq 'uri:' /home/admin/ansible/web.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `people.yml` for every server.
+There's a group ops, with the group ID 5000.
+There's a user kim, who is also in ops and wheel.
+Kim logs in with your own public key, from `/home/admin/.ssh/id_ed25519.pub` on control.
+'''
+answer = '''
+vim people.yml
+---
+- name: Make the operators
+  hosts: all
+  tasks:
+    - name: Make the group
+      ansible.builtin.group:
+        name: ops
+        gid: 5000
+
+    - name: Make kim
+      ansible.builtin.user:
+        name: kim
+        groups:
+          - ops
+          - wheel
+        append: true
+
+    - name: Let kim log in with a key
+      ansible.posix.authorized_key:
+        user: kim
+        key: "{{ lookup('file', '/home/admin/.ssh/id_ed25519.pub') }}"
+:wq
+ansible-playbook people.yml
+ssh kim@node2 id
+'''
+check = '''
+@node1 getent group ops | grep -q ':5000:'
+@node2 id -nG kim | tr ' ' '\n' | grep -qx ops
+@node2 id -nG kim | tr ' ' '\n' | grep -qx wheel
+su - admin -c 'ssh -o BatchMode=yes kim@node1 whoami' | grep -qx kim
+su - admin -c 'ssh -o BatchMode=yes kim@node2 whoami' | grep -qx kim
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `jobs.yml`. On the group db, give root a cron job called `Nightly report`, which runs `/usr/bin/labreport` at 02:30 from Monday to Friday."
+answer = '''
+vim jobs.yml
+---
+- name: Schedule the reports
+  hosts: db
+  tasks:
+    - name: Run the report at night
+      ansible.builtin.cron:
+        name: Nightly report
+        minute: '30'
+        hour: '2'
+        weekday: 1-5
+        job: /usr/bin/labreport
+:wq
+ansible-playbook jobs.yml
+'''
+check = '''
+@node2 crontab -l | grep -Eiq '^30 0?2 \* \* (1-5|mon-fri|1,2,3,4,5) /usr/bin/labreport$'
+@node2 crontab -l | grep -qx '#Ansible: Nightly report'
+grep -q 'cron:' /home/admin/ansible/jobs.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `target.yml`, which makes every server start in `multi-user.target`."
+answer = '''
+vim target.yml
+---
+- name: Start without a desktop
+  hosts: all
+  tasks:
+    - name: Set the default target
+      ansible.builtin.file:
+        src: /usr/lib/systemd/system/multi-user.target
+        dest: /etc/systemd/system/default.target
+        state: link
+:wq
+ansible-playbook target.yml
+'''
+check = '''
+@node1 systemctl get-default | grep -qx multi-user.target
+@node2 readlink /etc/systemd/system/default.target | grep -q 'multi-user.target$'
+grep -q 'multi-user.target' /home/admin/ansible/target.yml
+'''
+
+# ---------------------------------------------------------------- 11. Storage, SELinux and archives
+
+[[labs]]
+id = "rhce-storage"
+title = "Automate disks, SELinux and archives"
+intro = "Ansible is set up in /home/admin/ansible, with node1 in the group web and node2 in the group db. The collections ansible.posix and community.general are already in the project. Each server has an empty 10 GiB disk, /dev/vdb. Use playbooks for everything on node1 and node2."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", "project", '''
+su - admin -c 'cd ansible && ansible-galaxy collection install http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz http://content.lab.example.com/collections/community-general-8.6.8.tar.gz -p collections' > /dev/null
+''']
+
+[labs.servers.node1]
+packages = ["httpd", "lvm2", "policycoreutils-python-utils"]
+setup = ["ready", "systemctl -q enable --now httpd"]
+
+[labs.servers.node2]
+packages = ["lvm2", "policycoreutils-python-utils"]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run `disks.yml` for the group db.
+The whole of `/dev/vdb` is in a volume group called store.
+It has a logical volume called reports, of 600 MiB, with an XFS file system.
+It's mounted on `/reports`, now and at every boot.
+'''
+answer = '''
+cd ansible
+vim disks.yml
+---
+- name: Make room for the reports
+  hosts: db
+  tasks:
+    - name: Make the volume group
+      community.general.lvg:
+        vg: store
+        pvs: /dev/vdb
+
+    - name: Make the logical volume
+      community.general.lvol:
+        vg: store
+        lv: reports
+        size: 600m
+
+    - name: Put a file system on it
+      community.general.filesystem:
+        fstype: xfs
+        dev: /dev/store/reports
+
+    - name: Mount it
+      ansible.posix.mount:
+        path: /reports
+        src: /dev/store/reports
+        fstype: xfs
+        state: mounted
+:wq
+ansible-playbook disks.yml
+'''
+check = '''
+@node2 vgs --noheadings -o vg_name /dev/store | grep -q store || vgs store
+@node2 test "$(lsblk -dbno SIZE /dev/store/reports)" = 629145600
+@node2 findmnt -no FSTYPE /reports | grep -qx xfs
+@node2 grep -Eq '[[:space:]]/reports[[:space:]]+xfs' /etc/fstab
+grep -q 'reports' /home/admin/ansible/disks.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `swap.yml`. On the group web, make a GPT partition of 512 MiB on `/dev/vdb`, turn it into swap space, and use it now and at every boot."
+answer = '''
+vim swap.yml
+---
+- name: Add swap space
+  hosts: web
+  tasks:
+    - name: Make the partition
+      community.general.parted:
+        device: /dev/vdb
+        label: gpt
+        number: 1
+        part_start: 1MiB
+        part_end: 513MiB
+        flags: [swap]
+        state: present
+
+    - name: Turn it into swap
+      community.general.filesystem:
+        fstype: swap
+        dev: /dev/vdb1
+
+    - name: Use it at every boot
+      ansible.posix.mount:
+        path: none
+        src: /dev/vdb1
+        fstype: swap
+        opts: defaults
+        state: present
+
+    - name: See what swap is in use
+      ansible.builtin.command: swapon --noheadings --show=NAME
+      register: swaps
+      changed_when: false
+
+    - name: Use it now
+      ansible.builtin.command: swapon /dev/vdb1
+      when: "'/dev/vdb1' not in swaps.stdout_lines"
+:wq
+ansible-playbook swap.yml
+'''
+check = '''
+@node1 test "$(lsblk -bno SIZE /dev/vdb1)" = 536870912
+@node1 swapon --noheadings --show=NAME | grep -qx /dev/vdb1
+@node1 grep -Eq '[[:space:]]swap[[:space:]]' /etc/fstab
+grep -q 'vdb' /home/admin/ansible/swap.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `port.yml`. On the group web, make Apache listen on port 82 as well, with the file `/etc/httpd/conf.d/port.conf`. SELinux has to allow it, and it stays enforcing."
+answer = '''
+vim port.yml
+---
+- name: Use another port
+  hosts: web
+  tasks:
+    - name: Let Apache use it
+      community.general.seport:
+        ports: 82
+        proto: tcp
+        setype: http_port_t
+        state: present
+
+    - name: Listen on it
+      ansible.builtin.copy:
+        content: "Listen 82\n"
+        dest: /etc/httpd/conf.d/port.conf
+        mode: '0644'
+      notify: Restart Apache
+
+  handlers:
+    - name: Restart Apache
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+:wq
+ansible-playbook port.yml
+'''
+check = '''
+@node1 semanage port -l | grep '^http_port_t' | grep -Eq '[ ,]82,'
+@node1 ss -tln | grep -q ':82 '
+@node1 getenforce | grep -qx Enforcing
+grep -q '82' /home/admin/ansible/port.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `site.yml`. On the group web, make the directory `/srv/site`, with a rule that gives it and everything in it the SELinux type `httpd_sys_content_t`, and apply the rule."
+answer = '''
+vim site.yml
+---
+- name: Make a home for the site
+  hosts: web
+  tasks:
+    - name: Make the directory
+      ansible.builtin.file:
+        path: /srv/site
+        state: directory
+        mode: '0755'
+
+    - name: Say what type it should have
+      community.general.sefcontext:
+        target: '/srv/site(/.*)?'
+        setype: httpd_sys_content_t
+        state: present
+      notify: Apply the rule
+
+  handlers:
+    - name: Apply the rule
+      ansible.builtin.command: restorecon -R /srv/site
+:wq
+ansible-playbook site.yml
+'''
+check = '''
+@node1 matchpathcon -n /srv/site | grep -q ':httpd_sys_content_t:'
+@node1 matchpathcon -n /srv/site/index.html | grep -q ':httpd_sys_content_t:'
+@node1 stat -c %C /srv/site | grep -q ':httpd_sys_content_t:'
+grep -q '/srv/site' /home/admin/ansible/site.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Write and run `backup.yml`. On every server, put a gzip archive of `/etc/ssh` in `/root/ssh.tar.gz`, and then copy each server's archive into the directory backups on control."
+answer = '''
+vim backup.yml
+---
+- name: Back up the SSH settings
+  hosts: all
+  tasks:
+    - name: Make the archive
+      community.general.archive:
+        path: /etc/ssh
+        dest: /root/ssh.tar.gz
+        format: gz
+        mode: '0600'
+
+    - name: Bring it back
+      ansible.builtin.fetch:
+        src: /root/ssh.tar.gz
+        dest: backups/
+:wq
+ansible-playbook backup.yml
+ls -R backups
+'''
+check = '''
+@node1 tar -tzf /root/ssh.tar.gz | grep -q sshd_config
+@node2 tar -tzf /root/ssh.tar.gz | grep -q sshd_config
+test $(find /home/admin/ansible/backups -name '*.tar.gz' | wc -l) = 2
+grep -q 'archive' /home/admin/ansible/backup.yml
+'''
+
+# ---------------------------------------------------------------- 12. Git
+
+[[labs]]
+id = "rhce-git"
+title = "Keep your playbooks in Git"
+intro = "The team's playbooks are in a Git repository on node1. You reach it over SSH, at admin@node1:/srv/git/site.git, and your key is already there."
+user = "admin"
+consoles = ["control"]
+
+[labs.servers.control]
+packages = ["ansible-core", "git-core"]
+trusts = ["node1", "node2"]
+setup = ["ready"]
+
+[labs.servers.node1]
+packages = ["git-core"]
+setup = ["ready", '''
+install -d -o admin -g admin /srv/git
+cat > /root/seed.sh <<'END'
+git init -q --bare -b main /srv/git/site.git
+git clone -q /srv/git/site.git /tmp/seed 2> /dev/null
+cd /tmp/seed
+git config user.name Kim
+git config user.email kim@lab.example.com
+printf '[defaults]\ninventory = ./inventory\nremote_user = admin\n\n[privilege_escalation]\nbecome = true\n' > ansible.cfg
+printf '[web]\nnode1\n\n[db]\nnode2\n' > inventory
+printf -- '---\n- name: Install the tools everyone needs\n  hosts: all\n  tasks:\n    - name: Install them\n      ansible.builtin.dnf:\n        state: present\n        name:\n          - tmux\n' > tools.yml
+git add .
+git commit -q -m 'Install tmux everywhere'
+git push -q origin main
+END
+su - admin -c 'bash -s' < /root/seed.sh
+rm -rf /tmp/seed /root/seed.sh
+''']
+
+[labs.servers.node2]
+setup = ["ready"]
+
+[[labs.tasks]]
+on = "control"
+text = "Tell Git who you are, for every repository you use: the name `Lab Admin` and the address `admin@lab.example.com`."
+answer = '''
+git config --global user.name 'Lab Admin'
+git config --global user.email admin@lab.example.com
+git config --global --list
+'''
+check = '''
+su - admin -c 'git config --global user.name' | grep -qx 'Lab Admin'
+su - admin -c 'git config --global user.email' | grep -qx admin@lab.example.com
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Clone the repository into `/home/admin/site`."
+answer = '''
+git clone admin@node1:/srv/git/site.git
+cd site
+ls
+git log --oneline
+'''
+check = '''
+test -f /home/admin/site/tools.yml
+su - admin -c 'git -C site remote get-url origin' | grep -q 'node1.*/srv/git/site.git'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Add the package tree to the list in `tools.yml`, and run the playbook. When it works, commit the change with the message `Install tree everywhere`, and push it."
+answer = '''
+vim tools.yml
+          - tree
+:wq
+git diff
+ansible-playbook tools.yml
+git add tools.yml
+git commit -m 'Install tree everywhere'
+git push
+'''
+check = '''
+@node1 rpm -q tree
+@node2 rpm -q tree
+@node1 su - admin -c 'git -C /srv/git/site.git log -1 --format=%s main' | grep -qx 'Install tree everywhere'
+@node1 su - admin -c 'git -C /srv/git/site.git show main:tools.yml' | grep -q -- '- tree'
+'''
+
+[[labs.tasks]]
+on = "control"
+text = '''
+Write and run a new playbook called `motd.yml`, which makes `/etc/motd` say `Managed by Ansible` on every server.
+Make sure that Git will always ignore a file called `vault.pass`.
+Commit both files in one go, with the message `Add a message of the day`, and push.
+'''
+answer = '''
+vim motd.yml
+---
+- name: Say who manages this server
+  hosts: all
+  tasks:
+    - name: Write the message of the day
+      ansible.builtin.copy:
+        content: "Managed by Ansible\n"
+        dest: /etc/motd
+        mode: '0644'
+:wq
+ansible-playbook motd.yml
+echo vault.pass > .gitignore
+git status
+git add motd.yml .gitignore
+git commit -m 'Add a message of the day'
+git push
+'''
+check = '''
+@node2 grep -qx 'Managed by Ansible' /etc/motd
+@node1 su - admin -c 'git -C /srv/git/site.git log -1 --format=%s main' | grep -qx 'Add a message of the day'
+@node1 su - admin -c 'git -C /srv/git/site.git show main:.gitignore' | grep -qx 'vault.pass'
+@node1 su - admin -c 'git -C /srv/git/site.git ls-tree --name-only main' | grep -qx motd.yml
+'''
+
+[[labs.tasks]]
+on = "control"
+text = "Try out a change: add a line that says `broken` to the end of `motd.yml`, and look at it with Git. Then put the file back to the last version that you committed."
+answer = '''
+echo broken >> motd.yml
+git diff
+git restore motd.yml
+git status
+'''
+check = '''
+test -f /home/admin/site/motd.yml
+! grep -q broken /home/admin/site/motd.yml
+su - admin -c 'git -C site status --porcelain motd.yml' | wc -l | grep -qx 0
+'''
+ran = '^git (?:(?:restore|checkout) .*(?:motd\.yml|\.$)|reset --hard)'
+
+# ================================================================ Questions
+
+[[exams]]
+id = "rhce-setup"
+topic = "The RHCE exam and setting up Ansible"
+
+[[exams.questions]]
+q = "In EX294, you notice that Apache isn't running on node1, so you log in and start it by hand. Your playbook doesn't start it. What happens to that task when it's marked?"
+right = ["It fails, because the playbook is run on new servers"]
+wrong = ["It passes, because Apache is running", "It passes, as long as you enable the service as well", "It depends on which server is checked first"]
+why = "Red Hat marks EX294 by applying your playbooks to freshly installed systems. Nothing you did by hand is there."
+
+[[exams.questions]]
+q = "There's an `ansible.cfg` in the current directory, and another in your home directory called `~/.ansible.cfg`. Which settings does Ansible use?"
+right = ["Only those in the current directory's file"]
+wrong = ["Both, and the current directory wins where they differ", "Only those in the home directory's file", "Neither, because `/etc/ansible/ansible.cfg` always comes first"]
+why = "Ansible uses the first file it finds and ignores the others. `$ANSIBLE_CONFIG` comes first, then the current directory, then your home directory, then `/etc/ansible`."
+
+[[exams.questions]]
+q = "Which inventory makes a group called `prod` that has every server from `web` and `db`?"
+right = ["`[prod:children]`, then `web` and `db` on their own lines"]
+wrong = ["`[prod:vars]`, then `web` and `db` on their own lines", "`[prod]`, then `[web]` and `[db]` underneath", "`[prod:hosts]`, then `web` and `db` on their own lines"]
+why = "`:children` says that the names underneath are groups. `:vars` is for variables."
+
+[[exams.questions]]
+q = "A playbook runs by itself every night, with nobody there. It logs in, then fails with `Missing sudo password`. Which of these would fix it?"
+right = ["A `NOPASSWD` rule for its user on the managed nodes"]
+wrong = ["Running it with `-K`", "Set `remote_user = root` in the inventory", "Add `become = false` to `ansible.cfg`"]
+why = "`-K` stops and asks, and nobody's there to answer. When a person runs the playbook, it's safer to keep the password and use `-K`."
+
+[[exams.questions]]
+q = "What does `ansible all -m ansible.builtin.ping` test?"
+right = ["That Ansible can log in and run Python there"]
+wrong = ["That the servers answer an ICMP ping", "That the firewall lets web traffic in", "That the user can use `sudo` without a password"]
+why = "It has nothing to do with the network command of the same name. It logs in, runs a small Python program and expects `pong`."
+
+[[exams.questions]]
+q = "Which pattern runs a command on every server in `prod`, except those in `db`?"
+right = ["`'prod:!db'`"]
+wrong = ["`'prod:&db'`", "`'prod:db'`", "`'prod-db'`"]
+why = "`!` leaves a group out, and `&` keeps only the servers in both. Use quotes, because the shell treats `!` and `&` specially."
+
+[[exams.questions]]
+q = "A task fails with `UNREACHABLE!` on one server only. Which two are likely causes?"
+right = ["Your public key isn't on that server", "Its name doesn't resolve on the control node"]
+wrong = ["The module's options are wrong", "The package it installs doesn't exist", "The playbook has a tab in it"]
+why = "`UNREACHABLE` means that Ansible never got in. A wrong option or a missing package would be `FAILED`."
+
+[[exams.questions]]
+q = "Match each command to what it tells you."
+targets = [
+  { name = "ansible-inventory --graph", items = ["Which groups each server is in"] },
+  { name = "ansible-config dump --only-changed", items = ["Which settings aren't the default"] },
+  { name = "ansible --version", items = ["Which ansible.cfg is in use"] },
+  { name = "ansible all --list-hosts", items = ["Which servers a pattern matches"] },
+]
+why = "All four are safe to run at any time, because they don't change anything."
+
+[[exams]]
+id = "rhce-playbooks"
+topic = "Playbooks and modules"
+
+[[exams.questions]]
+q = "A play ends with `ok=5 changed=2 failed=0`. How many tasks ran without failing on that server?"
+right = ["5"]
+wrong = ["2", "3", "7"]
+why = "`ok` counts everything that worked, including the ones that changed something."
+
+[[exams.questions]]
+q = "You run a finished playbook for the second time. Which result tells you that it's well written?"
+right = ["`changed=0`"]
+wrong = ["`ok=0`", "`skipped=0`", "The same number of changes as the first time"]
+why = "Everything is already right, so nothing needs changing. If a task still says `changed`, it's doing something instead of describing a state."
+
+[[exams.questions]]
+q = "Which line would cause a YAML error?"
+right = ["`name: Fix: open the port`"]
+wrong = ["`name: 'Fix: open the port'`", "`name: Fix - open the port`", "`name: Fix:open the port`"]
+why = "A colon followed by a space starts a new key, so a value that has one needs quotes."
+
+[[exams.questions]]
+q = "You need the options for a module you've never used, and there's no internet. What do you run?"
+right = ["`ansible-doc ansible.posix.firewalld`"]
+wrong = ["`man ansible.posix.firewalld`", "`ansible-galaxy info ansible.posix.firewalld`", "`ansible-playbook --help firewalld`"]
+why = "`ansible-doc` shows a module's options, examples and results, straight from the files on the control node."
+
+[[exams.questions]]
+q = "A task has `ansible.builtin.command: ps aux | grep httpd`, and it fails. Why?"
+right = ["`command` doesn't understand pipes"]
+wrong = ["`ps` needs root", "`grep` isn't on the managed node", "The task has no `name`"]
+why = "`command` doesn't use a shell, so `|`, `>`, `*` and `&&` are passed on as ordinary words. `ansible.builtin.shell` understands them."
+
+[[exams.questions]]
+q = "Which command shows what a playbook would change in each file, without changing anything?"
+right = ["`ansible-playbook --check --diff site.yml`"]
+wrong = ["`ansible-playbook --syntax-check site.yml`", "`ansible-playbook --list-tasks site.yml`", "`ansible-playbook --step site.yml`"]
+why = "`--check` predicts the changes, and `--diff` shows the lines. `--syntax-check` only reads the file, and never connects."
+
+[[exams.questions]]
+q = "What's wrong with `mode: 644`?"
+right = ["YAML reads it as an ordinary number, so the permissions come out wrong"]
+wrong = ["Only root can set a mode", "It has to be `u=rw,g=r,o=r`", "Nothing, it's the same as `'0644'`"]
+why = "Without the leading 0 and quotes, it's the number 644, not octal. `'0644'` in quotes is always safe."
+
+[[exams.questions]]
+q = "Match each part of a playbook to what it is."
+targets = [
+  { name = "Play", items = ["Joins servers to a list of tasks"] },
+  { name = "Task", items = ["Calls one module"] },
+  { name = "Module", items = ["The program that does the work"] },
+  { name = "Handler", items = ["A task that waits to be notified"] },
+]
+why = "A playbook is a list of plays, and each play has a list of tasks."
+
+[[exams]]
+id = "rhce-navigator"
+topic = "ansible-navigator"
+
+[[exams.questions]]
+q = "What is an execution environment?"
+right = ["A container image with Ansible and collections in it"]
+wrong = ["A directory with your playbooks in it", "A Python virtual environment on each managed node", "A group of servers in the inventory"]
+why = "`ansible-navigator` runs your playbook inside it, so it behaves the same on every machine that has the image."
+
+[[exams.questions]]
+q = "A module works with `ansible-playbook`, but `ansible-navigator` says that it can't resolve it. What's the most likely reason?"
+right = ["Its collection isn't in the image or the project"]
+wrong = ["The managed node doesn't have Python", "The playbook has a syntax error", "`ansible-navigator` can't use collections"]
+why = "With an execution environment, Ansible sees the image's collections and your project's, not the ones installed on the control node."
+
+[[exams.questions]]
+q = "Which command runs `site.yml` and prints ordinary text?"
+right = ["`ansible-navigator run site.yml -m stdout`"]
+wrong = ["`ansible-navigator site.yml --text`", "`ansible-navigator playbook site.yml -m stdout`", "`ansible-navigator run site.yml --mode interactive`"]
+why = "`-m stdout` turns off the full-screen display. The subcommand for a playbook is `run`."
+
+[[exams.questions]]
+q = "Which two settings turn off the container, and stop ansible-navigator from saving a record of each run?"
+right = ["`execution-environment: enabled: false`", "`playbook-artifact: enable: false`"]
+wrong = ["`execution-environment: pull: false`", "`mode: stdout`", "`playbook-artifact: save-as: none`"]
+why = "One key is `enabled` and the other is `enable`. `mode` only decides how the output looks."
+
+[[exams.questions]]
+q = "Which file does `ansible-navigator` read from the project's directory?"
+right = ["`ansible-navigator.yml`"]
+wrong = ["`.ansible-navigator.yml`", "`navigator.cfg`", "`ansible-navigator.cfg`"]
+why = "In a project it has no dot in front. In your home directory it does: `~/.ansible-navigator.yml`."
+
+[[exams.questions]]
+q = "`ansible-navigator` tries to download its image every time, and there's no internet. The image is already on this machine. Which setting helps?"
+right = ["`pull: policy: missing`"]
+wrong = ["`pull: policy: always`", "`mode: stdout`", "`playbook-artifact: enable: false`"]
+why = "`missing` only downloads an image that isn't here. `never` would work too. The default, `tag`, always downloads one tagged `latest`."
+
+[[exams.questions]]
+q = "Your playbook needs a vault password, and you want `ansible-navigator` to ask for it. What do you add?"
+right = ["`--ep --ask-vault-pass`"]
+wrong = ["`--pp always --ask-vault-pass`", "`-m interactive --ask-vault-pass`", "`--ee false --ask-vault-pass`"]
+why = "`--ep` is short for `--enable-prompts`. It prints plain text and saves no artifact, because prompts don't work in the full-screen view or while one is saved."
+
+[[exams.questions]]
+q = "Match each older command to its `ansible-navigator` subcommand."
+targets = [
+  { name = "run", items = ["ansible-playbook"] },
+  { name = "doc", items = ["ansible-doc"] },
+  { name = "inventory", items = ["ansible-inventory"] },
+  { name = "config", items = ["ansible-config"] },
+]
+why = "Most options pass straight through, such as `--limit` and `--graph`."
+
+[[exams]]
+id = "rhce-variables"
+topic = "Variables, facts and results"
+
+[[exams.questions]]
+q = "`site_port` is 80 in `group_vars/web.yml`, 8080 in `host_vars/node1.yml`, and isn't set anywhere else. What does node1, which is in `web`, get?"
+right = ["8080"]
+wrong = ["80", "Both, as a list", "Neither, because Ansible stops with an error"]
+why = "A server's own variables beat its group's."
+
+[[exams.questions]]
+q = "Which way of setting a variable beats all the others?"
+right = ["`-e` on the command line"]
+wrong = ["`vars` in the play", "`host_vars`", "A role's `vars/main.yml`"]
+why = "Extra variables always win. That's handy for a test, but the marker won't be typing your `-e`."
+
+[[exams.questions]]
+q = "What's wrong with `name: {{ web_package }}`?"
+right = ["The value needs quotes, because it starts with `{{`"]
+wrong = ["Variables can't be used in `name`", "It should be `{% web_package %}`", "The variable's name can't have an underscore in it"]
+why = "YAML thinks that a value starting with `{` is a dictionary. Write `name: \"{{ web_package }}\"`."
+
+[[exams.questions]]
+q = "Which fact would you use to run a task only on RHEL 10?"
+right = ["`ansible_facts['distribution_major_version']`"]
+wrong = ["`ansible_facts['kernel_version']`", "`ansible_facts['os_family']`", "`ansible_facts['python_version']`"]
+why = "It's `10` on RHEL 10. `os_family` is `RedHat` on every version, and on CentOS and Fedora too."
+
+[[exams.questions]]
+q = "A task that runs `uname -r` has `register: kernel`. Which has just the text it printed?"
+right = ["`kernel.stdout`"]
+wrong = ["`kernel`", "`kernel.rc`", "`kernel.results[0]`"]
+why = "`kernel` is a dictionary with everything the module sent back. `rc` is the exit status."
+
+[[exams.questions]]
+q = "You want `command: uptime` to stop counting as a change. What do you add to the task?"
+right = ["`changed_when: false`"]
+wrong = ["`failed_when: false`", "`ignore_errors: true`", "`run_once: true`"]
+why = "`command` can't tell whether it changed anything, so it says that it did. This says it never does."
+
+[[exams.questions]]
+q = "`/etc/ansible/facts.d/shop.fact` on node1 has a section `[site]` with `port=8080`. How do you read it?"
+right = ["`ansible_facts['ansible_local']['shop']['site']['port']`"]
+wrong = ["`ansible_facts['shop']['port']`", "`ansible_local['site']['shop']['port']`", "`ansible_facts['facts.d']['shop.fact']['site']['port']`"]
+why = "It goes from the file's name to the section to the key, all under `ansible_local`."
+
+[[exams.questions]]
+q = "Match each variable to what it has."
+targets = [
+  { name = "inventory_hostname", items = ["The current server's name in the inventory"] },
+  { name = "group_names", items = ["The groups the current server is in"] },
+  { name = "groups", items = ["The members of every group"] },
+  { name = "hostvars", items = ["The variables of every server"] },
+]
+why = "Ansible sets these itself, so don't use the names for your own variables."
+
+[[exams]]
+id = "rhce-control"
+topic = "Loops, conditions, handlers and failure"
+
+[[exams.questions]]
+q = "Three tasks notify the same handler, and all three say `changed`. How many times does the handler run?"
+right = ["Once, at the end of the play"]
+wrong = ["Three times, once after each task", "Three times, at the end of the play", "Once, straight after the first task"]
+why = "Handlers wait until the end and run once, however many tasks notified them."
+
+[[exams.questions]]
+q = "Which `when` is written correctly?"
+right = ["`when: ansible_facts['memtotal_mb'] > 1024`"]
+wrong = ["`when: \"{{ ansible_facts['memtotal_mb'] }}\" > 1024`", "`when: {% ansible_facts['memtotal_mb'] > 1024 %}`", "`if: ansible_facts['memtotal_mb'] > 1024`"]
+why = "`when` is already an expression, so it doesn't take `{{ }}`."
+
+[[exams.questions]]
+q = "A template task changes a file and notifies `Restart Apache`. The next task fails on node1. Has Apache been restarted on node1?"
+right = ["No, because the play stopped there before its handlers ran"]
+wrong = ["Yes, as soon as the file changed", "Yes, because handlers still run after a later task fails", "No, because templates can't notify handlers"]
+why = "Handlers run when the play's tasks are done, and node1 never got there. `meta: flush_handlers` or `force_handlers: true` changes that."
+
+[[exams.questions]]
+q = "In a `block`, the second of three tasks fails. There's a `rescue` and an `always`. What runs next?"
+right = ["`rescue`, then `always`"]
+wrong = ["The third task, then `rescue`", "`always` only", "`always`, then `rescue`"]
+why = "The rest of the block is skipped. `rescue` runs because something failed, and `always` runs whatever happened."
+
+[[exams.questions]]
+q = "`grep` gives a status of 1 when it finds nothing. How do you stop only that from being a failure?"
+right = ["`failed_when: result.rc > 1`"]
+wrong = ["`ignore_errors: true`", "`failed_when: false`", "`changed_when: result.rc == 1`"]
+why = "`grep` uses 2 for a real problem. `ignore_errors` and `failed_when: false` would hide that as well."
+
+[[exams.questions]]
+q = "A list of packages is in `tools`. What's the quickest way to install them all?"
+right = ["Give the whole list to `name` in one `dnf` task"]
+wrong = ["Use a loop with one package at a time", "Write one task for each package", "Use `command: dnf install` in a loop"]
+why = "`dnf` takes a list and installs it in one go. A loop starts `dnf` again for each package."
+
+[[exams.questions]]
+q = "What does `any_errors_fatal: true` do in a play?"
+right = ["A failure on one server stops the play on all of them"]
+wrong = ["Every error is ignored", "A task that fails is tried again on every other server", "Warnings count as failures"]
+why = "Normally the other servers carry on without the one that failed."
+
+[[exams.questions]]
+q = "Match each setting to its job."
+targets = [
+  { name = "until", items = ["Try again until it's true"] },
+  { name = "notify", items = ["Ask a handler to run"] },
+  { name = "ignore_errors", items = ["Carry on after a failure"] },
+  { name = "assert", items = ["Stop unless something is true"] },
+]
+why = "`assert` is a module, and the others are keywords that go on a task."
+
+[[exams]]
+id = "rhce-templates"
+topic = "Templates and files"
+
+[[exams.questions]]
+q = "Which module puts a file on a server with `{{ }}` values filled in?"
+right = ["`ansible.builtin.template`"]
+wrong = ["`ansible.builtin.copy` with `src`", "`ansible.builtin.file`", "`ansible.builtin.fetch`"]
+why = "`copy` sends the file from `src` exactly as it is, braces and all."
+
+[[exams.questions]]
+q = "A template for `/etc/hosts` loops over `groups['all']` and uses each server's IP address. The play only has `hosts: db`. What goes wrong?"
+right = ["It stops, because there are no facts for the servers outside `db`"]
+wrong = ["Nothing, because `hostvars` collects the facts of any server it needs", "It writes only the servers in `db`", "It writes every address as `127.0.0.1`"]
+why = "Facts only exist for servers that a play has visited. Put an earlier play in the file with `hosts: all`."
+
+[[exams.questions]]
+q = "In `lineinfile`, `regexp` doesn't match any line. What happens with `state: present`?"
+right = ["The line is added at the end of the file"]
+wrong = ["The task fails, and the file isn't changed", "Nothing", "The whole file is replaced"]
+why = "It goes at the end, unless you say where with `insertafter` or `insertbefore`."
+
+[[exams.questions]]
+q = "What does `validate: sshd -t -f %s` do on a template task?"
+right = ["Checks the new file before it replaces the old one"]
+wrong = ["Checks the old file, and stops if it's broken", "Restarts SSH after the change", "Checks the template's syntax on the control node"]
+why = "`%s` is the name of a temporary copy. If the command fails, the old file stays."
+
+[[exams.questions]]
+q = "Which Jinja2 repeats a line for each item in a list?"
+right = ["`{% for user in users %}` … `{% endfor %}`"]
+wrong = ["`{{ for user in users }}` … `{{ endfor }}`", "`{% loop users %}` … `{% endloop %}`", "`{# for user in users #}` … `{# endfor #}`"]
+why = "`{% %}` is for instructions, `{{ }}` is for values, and `{# #}` is a comment."
+
+[[exams.questions]]
+q = "`copy` has `src: site/` and `dest: /srv/web`. What ends up on the server?"
+right = ["The files from `site`, straight in `/srv/web`"]
+wrong = ["`/srv/web/site`, with the files in it", "An empty directory", "An archive called `/srv/web/site.tar`"]
+why = "The `/` at the end of `src` means what's inside the directory. Without it, you'd get `/srv/web/site`."
+
+[[exams.questions]]
+q = "What does `{{ port | default(80) }}` give when `port` isn't set?"
+right = ["80"]
+wrong = ["An error", "An empty string", "The text `port`"]
+why = "Without the filter, an undefined variable would stop the task."
+
+[[exams.questions]]
+q = "Match each job to the module."
+targets = [
+  { name = "fetch", items = ["Bring a file back to the control node"] },
+  { name = "blockinfile", items = ["Add several lines to a file you don't own"] },
+  { name = "file", items = ["Make a directory or a link"] },
+  { name = "replace", items = ["Change every match in a file"] },
+]
+why = "Use a template when you're responsible for the whole file, and these when you aren't."
+
+[[exams]]
+id = "rhce-vault"
+topic = "Ansible Vault"
+
+[[exams.questions]]
+q = "Which command changes the password of `secret.yml` and keeps it encrypted the whole time?"
+right = ["`ansible-vault rekey secret.yml`"]
+wrong = ["`ansible-vault edit secret.yml`", "`ansible-vault decrypt secret.yml`, then `encrypt`", "`ansible-vault create secret.yml`"]
+why = "`rekey` asks for the old password, then the new one, if no password file is set. Decrypting first would leave the secret on the disk in plain text for a while."
+
+[[exams.questions]]
+q = "`vars_files` loads an encrypted file. What else does the playbook need so that it can read it?"
+right = ["Nothing, but you give the vault password when you run it"]
+wrong = ["`encrypted: true` under `vars_files`", "A first task that runs `ansible-vault decrypt` on the control node", "`become: true`, so that it can read the file"]
+why = "Ansible sees from the first line that the file is encrypted. The password comes from `--ask-vault-pass`, a password file, or `ansible.cfg`."
+
+[[exams.questions]]
+q = "You set a user's password with `password: \"{{ user_password }}\"`, and nobody can log in with it. Why?"
+right = ["`password` needs a hash, not the password itself"]
+wrong = ["The variable has to be called `password`", "A variable from a vault file can't be used in `user`", "The user needs `append: true`"]
+why = "The module writes the value straight into `/etc/shadow`. Use `password_hash('sha512')`."
+
+[[exams.questions]]
+q = "A task that sets a password with `password_hash('sha512')` says `changed` on every run. What stops that?"
+right = ["`update_password: on_create`"]
+wrong = ["`no_log: true`", "`changed_when: true`", "`password_expire_max: 0`"]
+why = "The filter picks a new salt each time, so the hash is always different. `on_create` only sets it for a new user."
+
+[[exams.questions]]
+q = "What does `no_log: true` do?"
+right = ["Hides what the task was given and what it sent back"]
+wrong = ["Encrypts the task's variables", "Stops the managed node from logging what it does", "Deletes the playbook's log afterwards"]
+why = "Vault protects the file, but a decrypted value can still show up in the output, such as with `-v`."
+
+[[exams.questions]]
+q = "Which setting in `ansible.cfg` saves you from typing the vault password?"
+right = ["`vault_password_file = ./vault.pass`"]
+wrong = ["`vault_password = Lantern-58`", "`ask_vault_pass = ./vault.pass`", "`vault_file = secret.yml`"]
+why = "The file has the password on one line. Keep its mode at 600, and keep it out of Git."
+
+[[exams.questions]]
+q = "`ERROR! Attempting to decrypt but no vault secrets found`. What does it mean?"
+right = ["You didn't give a vault password at all"]
+wrong = ["You gave the wrong vault password", "The file isn't encrypted", "The file is empty"]
+why = "The wrong password gives `Decryption failed` instead."
+
+[[exams.questions]]
+q = "Match each `ansible-vault` command to when you'd use it."
+targets = [
+  { name = "view", items = ["Read a secret without leaving it in plain text"] },
+  { name = "edit", items = ["Change one of the values"] },
+  { name = "encrypt", items = ["Protect a file that already exists"] },
+  { name = "encrypt_string", items = ["Protect one value in a readable file"] },
+]
+why = "`decrypt` turns the file back into plain text for good, so you rarely want it."
+
+[[exams]]
+id = "rhce-roles"
+topic = "Roles"
+
+[[exams.questions]]
+q = "Where do you put a variable that people using your role are meant to change?"
+right = ["`defaults/main.yml`"]
+wrong = ["`vars/main.yml`", "`meta/argument_specs.yml`", "`tasks/main.yml`"]
+why = "Defaults are the weakest, so an inventory or a play can override them. `vars` beats both."
+
+[[exams.questions]]
+q = "A play has `tasks`, then `roles`, in that order in the file. Which runs first?"
+right = ["`roles`"]
+wrong = ["`tasks`", "They run at the same time", "It depends on the role"]
+why = "The order in the file doesn't matter. It's always `pre_tasks`, `roles`, `tasks`, then `post_tasks`."
+
+[[exams.questions]]
+q = "What does the start of `roles/apache/tasks/main.yml` look like?"
+right = ["`- name: Install Apache`"]
+wrong = ["`tasks:`", "`- hosts: web`", "`- role: apache/tasks/main`"]
+why = "It's only a list of tasks. The play that uses the role decides which servers it runs on."
+
+[[exams.questions]]
+q = "Which command makes the directories for a new role in `roles/apache`?"
+right = ["`ansible-galaxy role init --init-path roles apache`"]
+wrong = ["`ansible-galaxy role install -p roles apache`", "`ansible-playbook --init roles/apache`", "`ansible-galaxy collection init roles.apache`"]
+why = "`install` would look for somebody else's role called `apache`."
+
+[[exams.questions]]
+q = "In a role, a task has `ansible.builtin.template` with `src: index.html.j2`. Where does Ansible find the file?"
+right = ["In the role's `templates` directory"]
+wrong = ["In the role's `files` directory", "In the directory that has `ansible.cfg`", "On the managed node"]
+why = "A template's `src` is looked up in `templates`, and a copy's in `files`."
+
+[[exams.questions]]
+q = "Something has to be done before a role runs, in the same play. Where does it go?"
+right = ["`pre_tasks`"]
+wrong = ["`tasks`, above `roles`", "`handlers`", "The role's `meta/main.yml`"]
+why = "`tasks` always run after `roles`, wherever you write them."
+
+[[exams.questions]]
+q = "`roles/requirements.yml` has a role with a web address as `src` and no `name`. What's the risk?"
+right = ["The role gets its name from the file in the address"]
+wrong = ["The role can't be downloaded", "It replaces every other role", "The role is installed on the managed nodes instead"]
+why = "Then `roles: [motd]` might not find it. Giving a `name` avoids the guesswork."
+
+[[exams.questions]]
+q = "Match each directory in a role to what goes there."
+targets = [
+  { name = "handlers", items = ["Restart Apache when it's told to"] },
+  { name = "files", items = ["A logo to copy as it is"] },
+  { name = "templates", items = ["A settings file with a variable in it"] },
+  { name = "meta", items = ["Which other roles it needs"] },
+]
+why = "Ansible finds each of these by itself. You don't give it the paths."
+
+[[exams]]
+id = "rhce-collections"
+topic = "Collections and system roles"
+
+[[exams.questions]]
+q = "A playbook stops with `couldn't resolve module/action 'ansible.posix.firewalld'`. What do you do?"
+right = ["Install the `ansible.posix` collection on the control node"]
+wrong = ["Install `firewalld` on the managed nodes", "Install the `ansible.posix` collection on the managed nodes", "Add `become: true` to the play"]
+why = "Ansible can't find the module itself, and modules live on the control node."
+
+[[exams.questions]]
+q = "Which command installs a collection from a file into your project?"
+right = ["`ansible-galaxy collection install ansible-posix-1.6.2.tar.gz -p collections`"]
+wrong = ["`ansible-galaxy role install ansible-posix-1.6.2.tar.gz -p collections`", "`tar -xf ansible-posix-1.6.2.tar.gz -C collections`", "`dnf install ansible-posix-1.6.2.tar.gz`"]
+why = "Unpacking it yourself doesn't make the directories that Ansible looks for: `ansible_collections/ansible/posix`."
+
+[[exams.questions]]
+q = "How does a requirements file for collections start?"
+right = ["With the word `collections:`, then a list"]
+wrong = ["Straight away with a list", "With the heading `[collections]`, then one on each line", "With `hosts: localhost`"]
+why = "A list with nothing above it is read as roles."
+
+[[exams.questions]]
+q = "Which package gives you `rhel-system-roles.timesync`?"
+right = ["`rhel-system-roles`, on the control node"]
+wrong = ["`rhel-system-roles`, on every managed node", "`chrony`, on the control node", "`ansible-core`, on the control node"]
+why = "Roles are only needed where the playbook runs. The role installs `chrony` on the managed nodes itself."
+
+[[exams.questions]]
+q = "You set `roles_path = ./roles` in `ansible.cfg`, and now `rhel-system-roles.selinux` isn't found. Why?"
+right = ["`/usr/share/ansible/roles` isn't in the path any more"]
+wrong = ["System roles only work from `/etc/ansible`", "The role's name should be `selinux`", "SELinux is off on the control node"]
+why = "Setting `roles_path` replaces the default list. Add the directory back, with a colon between the two."
+
+[[exams.questions]]
+q = "Which variable tells the `storage` role to make a volume group with volumes in it?"
+right = ["`storage_pools`"]
+wrong = ["`storage_volumes`", "`storage_vgs`", "`storage_disks`"]
+why = "A pool is a volume group. `storage_volumes` is for file systems straight on a disk."
+
+[[exams.questions]]
+q = "The `selinux` role has `selinux_fcontexts` for `/srv/site`, but the files there keep their old type. What's missing?"
+right = ["`selinux_restore_dirs` with `/srv/site` in it"]
+wrong = ["`selinux_state: enforcing` for `/srv/site` as well", "`selinux_booleans` for `httpd`", "`persistent: true` on the rule"]
+why = "A rule doesn't change files that already exist. This variable makes the role run `restorecon` on them."
+
+[[exams.questions]]
+q = "Match each module to its collection."
+targets = [
+  { name = "ansible.builtin", items = ["template"] },
+  { name = "ansible.posix", items = ["firewalld", "mount"] },
+  { name = "community.general", items = ["lvol"] },
+]
+why = "Search with `ansible-doc -l | grep` when you aren't sure."
+
+[[exams]]
+id = "rhce-admin"
+topic = "Software, services, users and jobs"
+
+[[exams.questions]]
+q = "In `yum_repository`, which option becomes the text in square brackets in the `.repo` file?"
+right = ["`name`"]
+wrong = ["`description`", "`baseurl`", "`file`"]
+why = "`name` is the repository's ID. `description` becomes the line called `name` in the file, which is easy to mix up."
+
+[[exams.questions]]
+q = "A `firewalld` task has `service: http`, `permanent: true` and `state: enabled`. What happens?"
+right = ["The rule is saved, but it isn't used until a reload or restart"]
+wrong = ["The rule is used straight away, but it's lost at the next restart", "The rule works now and after a restart", "The task fails, because `immediate` is required"]
+why = "Add `immediate: true` to change the running firewall as well."
+
+[[exams.questions]]
+q = "`user` has `name: kim` and `groups: [ops]`, and kim is already in `wheel`. What happens to `wheel`?"
+right = ["Kim is taken out of it"]
+wrong = ["Kim stays in it", "The task fails", "`wheel` becomes kim's main group"]
+why = "`groups` is the complete list, unless you add `append: true`."
+
+[[exams.questions]]
+q = "Why does a `cron` task need a `name`?"
+right = ["So that the next run finds the same job instead of adding another"]
+wrong = ["So that `crond` can show it in the log each time the job runs", "Because it's the command that runs", "Because it's the user who owns the job"]
+why = "The name is written as a comment, `#Ansible: Nightly report`, above the job."
+
+[[exams.questions]]
+q = "A `cron` task has `minute: '0'` and no `hour`. When does it run?"
+right = ["At the start of every hour"]
+wrong = ["At midnight", "Every minute", "Never, because `hour` is required"]
+why = "Any time you leave out is `*`, which means every one."
+
+[[exams.questions]]
+q = "How do you make a server start in `multi-user.target`, so that the second run changes nothing?"
+right = ["Make `/etc/systemd/system/default.target` a link with `file`"]
+wrong = ["`command: systemctl set-default multi-user.target`", "`service: name=multi-user state=started`", "`command: systemctl isolate multi-user.target`"]
+why = "`file` checks the link before it changes it. The first `command` works, but it counts as a change every time, and `isolate` doesn't last."
+
+[[exams.questions]]
+q = "You want a package at its newest version. What's `state`?"
+right = ["`latest`"]
+wrong = ["`present`", "`installed`", "`updated`"]
+why = "`present` and `installed` are the same thing, and both are happy with an old version."
+
+[[exams.questions]]
+q = "Match each job to the module."
+targets = [
+  { name = "authorized_key", items = ["Let somebody log in with a key"] },
+  { name = "rpm_key", items = ["Trust a repository's signatures"] },
+  { name = "uri", items = ["Check that a website answers"] },
+  { name = "reboot", items = ["Restart a server, and wait for it"] },
+]
+why = "`authorized_key` is in `ansible.posix`. The others come with `ansible-core`."
+
+[[exams]]
+id = "rhce-storage"
+topic = "Storage, SELinux and archives"
+
+[[exams.questions]]
+q = "You run a `parted` task without `state`. What does it do?"
+right = ["Only reads the disk"]
+wrong = ["Makes the partition", "Deletes the partition", "Fails, because `state` is required"]
+why = "The default is `info`. Add `state: present` to make a partition."
+
+[[exams.questions]]
+q = "Which `mount` state mounts a file system now and adds it to `/etc/fstab`?"
+right = ["`mounted`"]
+wrong = ["`present`", "`ephemeral`", "`enabled`"]
+why = "`present` only writes to `/etc/fstab`. `ephemeral` only mounts it."
+
+[[exams.questions]]
+q = "`lvol` makes a volume bigger, but `df` still shows the old size. What's missing?"
+right = ["`resizefs: true`"]
+wrong = ["`force: true`", "`state: mounted`", "`pesize: 8M`"]
+why = "The volume grew, but the file system on it didn't."
+
+[[exams.questions]]
+q = "One server's volume group is too small for the volume you want. How do you make a smaller one there, without the play failing?"
+right = ["Put the first try in a `block`, and the smaller one in `rescue`"]
+wrong = ["Add `ignore_errors: true`, then make the smaller one everywhere", "Use a handler for the smaller one", "Add `force: true` to the first try"]
+why = "`rescue` only runs where the block failed, and the play counts as a success."
+
+[[exams.questions]]
+q = "`sefcontext` ran without a problem, but Apache still can't read `/srv/site`. What do you add?"
+right = ["A `restorecon -R /srv/site`"]
+wrong = ["`setenforce 0`", "`mode: '0777'` on the directory", "A restart of `httpd`"]
+why = "`sefcontext` saves the rule. `restorecon` applies it to the files that are there."
+
+[[exams.questions]]
+q = "Apache has to listen on port 82, with SELinux enforcing. Which module do you need?"
+right = ["`community.general.seport`"]
+wrong = ["`ansible.posix.seboolean`", "`community.general.sefcontext`", "`ansible.posix.selinux`"]
+why = "The port has to have the type `http_port_t`. It's what `semanage port -a` does by hand."
+
+[[exams.questions]]
+q = "`unarchive` has `src: http://content.lab.example.com/site.tar.gz`. What else does it need?"
+right = ["`remote_src: true`"]
+wrong = ["`format: gz`", "`state: present`", "`url: true`"]
+why = "That tells it to get the file on the managed node, instead of looking for it on the control node."
+
+[[exams.questions]]
+q = "Match each module to what you'd do by hand."
+targets = [
+  { name = "lvg", items = ["pvcreate and vgcreate"] },
+  { name = "lvol", items = ["lvcreate"] },
+  { name = "filesystem", items = ["mkfs"] },
+  { name = "seboolean", items = ["setsebool -P"] },
+]
+why = "`lvg` makes the physical volumes too, so you don't need a separate step for `pvcreate`."
+
+[[exams]]
+id = "rhce-git"
+topic = "Git and VS Code"
+
+[[exams.questions]]
+q = "You've committed your work, but the server doesn't have it. What did you miss?"
+right = ["`git push`"]
+wrong = ["`git add`", "`git pull`", "`git merge`"]
+why = "A commit is only saved in your own copy until you push it."
+
+[[exams.questions]]
+q = "`git push` says `rejected` and `fetch first`. What do you do?"
+right = ["`git pull --rebase`, then push again"]
+wrong = ["`git push --force`", "Clone the repository again and start over", "`git commit --amend`, then push again"]
+why = "Someone else pushed first. `--force` would throw their work away."
+
+[[exams.questions]]
+q = "You changed `web.yml`, haven't added it, and want the last committed version back. What do you run?"
+right = ["`git restore web.yml`"]
+wrong = ["`git restore --staged web.yml`", "`git rm web.yml`", "`git pull`"]
+why = "`--staged` only takes a file out of the next commit, and leaves your changes in it."
+
+[[exams.questions]]
+q = "A vault password was committed and pushed last week. You add the file to `.gitignore`. Is the password safe now?"
+right = ["No, it's still in the history, so change the password"]
+wrong = ["Yes, because `.gitignore` takes it out of earlier commits too", "Yes, once you push `.gitignore`", "Yes, because the file was only a text file"]
+why = "`.gitignore` only affects files that Git isn't following yet. Anybody with a copy can still read the old commit."
+
+[[exams.questions]]
+q = "Which file tells VS Code how to open your project in a development container?"
+right = ["`.devcontainer/devcontainer.json`"]
+wrong = ["`.vscode/settings.json`", "`ansible-navigator.yml`", "`execution-environment.yml`"]
+why = "It names the image, and how to start it. `.vscode/settings.json` has the editor's own settings."
+
+[[exams.questions]]
+q = "What does `git add tools.yml` do?"
+right = ["Puts the file as it is now in the next commit"]
+wrong = ["Saves a new version", "Sends the file as it is now to the server", "Makes a new, empty file"]
+why = "If you change the file again afterwards, add it again, or the commit has the older version."
+
+[[exams.questions]]
+q = "Which should never go into a Git repository?"
+right = ["The file with your vault password in it"]
+wrong = ["A variables file that's encrypted with Vault", "`ansible.cfg`", "The inventory"]
+why = "Encrypted files are safe to share. The password that opens them isn't."
+
+[[exams.questions]]
+q = "Put the job with the command."
+targets = [
+  { name = "git status", items = ["See which files have changed"] },
+  { name = "git diff", items = ["See which lines have changed"] },
+  { name = "git log", items = ["See the earlier commits"] },
+  { name = "git clone", items = ["Get your own copy of a repository"] },
+]
+why = "The first three only look, so you can run them as often as you like."
+
+# ================================================================ Practice exams
+# `grade.fresh` names the servers that are built again before marking, and `grade.run` has the commands that are
+# then run on control.
+
+[[papers]]
+id = "rhce-paper-1"
+title = "Practice exam 1: the booking service"
+intro = "You're admin on control, and you can use sudo there. On node1 and node2, admin has your SSH key and can use sudo without a password. Work in /home/admin/bookings, and use the file names in the tasks. To mark it, both nodes are built again, and then your playbooks are run in the order of the tasks."
+minutes = 150
+user = "admin"
+consoles = ["control"]
+grade = { fresh = ["node1", "node2"], run = '''
+cd bookings && ansible-playbook base.yml
+cd bookings && ansible-playbook banner.yml
+cd bookings && ansible-playbook staff.yml
+cd bookings && ansible-playbook app.yml
+cd bookings && ansible-playbook disks.yml
+cd bookings && ansible-playbook records.yml
+cd bookings && ansible-playbook time.yml
+cd bookings && ansible-playbook jobs.yml
+''' }
+
+[papers.servers.control]
+trusts = ["node1", "node2"]
+setup = ["ready"]
+
+[papers.servers.node1]
+packages = ["firewalld"]
+setup = ["ready", "systemctl -q enable --now firewalld"]
+
+[papers.servers.node2]
+packages = ["firewalld"]
+setup = ["ready", "systemctl -q enable --now firewalld"]
+
+[[papers.tasks]]
+on = "control"
+topic = "Setup and inventories"
+text = '''
+Install Ansible on control, and set up the project in `/home/admin/bookings`.
+The inventory is a file called `inventory`. node1 is in the group app, and node2 is in the group records. The group site has both groups in it.
+`ansible.cfg` uses that inventory, logs in as admin, and becomes root by itself.
+Roles are in `/home/admin/bookings/roles` and `/usr/share/ansible/roles`.
+Collections are in `/home/admin/bookings/collections` and `/usr/share/ansible/collections`.
+'''
+answer = '''
+sudo dnf install -y ansible-core
+mkdir -p bookings/roles bookings/collections
+cd bookings
+vim inventory
+[app]
+node1
+
+[records]
+node2
+
+[site:children]
+app
+records
+:wq
+vim ansible.cfg
+[defaults]
+inventory = /home/admin/bookings/inventory
+remote_user = admin
+roles_path = /home/admin/bookings/roles:/usr/share/ansible/roles
+collections_path = /home/admin/bookings/collections:/usr/share/ansible/collections
+
+[privilege_escalation]
+become = true
+:wq
+ansible-inventory --graph
+'''
+check = '''
+rpm -q ansible-core
+su - admin -c 'cd bookings && ansible app --list-hosts' | grep -q node1
+su - admin -c 'cd bookings && ansible records --list-hosts' | grep -q node2
+su - admin -c 'cd bookings && ansible site --list-hosts' | grep -q 'hosts (2)'
+su - admin -c 'cd bookings && ansible site -m command -a whoami' | grep -cx root | grep -qx 2
+su - admin -c 'cd bookings && ansible-config dump --only-changed' | grep -q '/home/admin/bookings/roles'
+su - admin -c 'cd bookings && ansible-config dump --only-changed' | grep -q '/home/admin/bookings/collections'
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Collections"
+text = '''
+Install these collections in `/home/admin/bookings/collections`:
+`ansible.posix`, from `http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz`
+`community.general`, from `http://content.lab.example.com/collections/community-general-8.6.8.tar.gz`
+'''
+answer = '''
+ansible-galaxy collection install http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz http://content.lab.example.com/collections/community-general-8.6.8.tar.gz -p collections
+'''
+check = '''
+test -f /home/admin/bookings/collections/ansible_collections/ansible/posix/MANIFEST.json
+test -f /home/admin/bookings/collections/ansible_collections/community/general/MANIFEST.json
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Software"
+text = '''
+Write `base.yml` for the group site.
+Add a repository with the ID `lab`, the name `Lab packages` and the address `http://content.lab.example.com/lab`. It's enabled, and signatures aren't checked.
+Install lab-tools from it on every server.
+Install tmux only on servers in the group app.
+Set the time zone to `Australia/Brisbane`.
+'''
+answer = '''
+vim base.yml
+---
+- name: Set up every server
+  hosts: site
+  tasks:
+    - name: Add the repository
+      ansible.builtin.yum_repository:
+        name: lab
+        description: Lab packages
+        baseurl: http://content.lab.example.com/lab
+        enabled: true
+        gpgcheck: false
+
+    - name: Install the tools
+      ansible.builtin.dnf:
+        name: lab-tools
+        state: present
+
+    - name: Install tmux on the app servers
+      ansible.builtin.dnf:
+        name: tmux
+        state: present
+      when: "'app' in group_names"
+
+    - name: Set the time zone
+      community.general.timezone:
+        name: Australia/Brisbane
+:wq
+ansible-playbook base.yml
+'''
+check = '''
+@node1 rpm -q lab-tools tmux
+@node2 rpm -q lab-tools
+@node2 ! rpm -q tmux
+@node1 grep -q '^\[lab\]' /etc/yum.repos.d/*.repo
+@node1 timedatectl show -p Timezone --value | grep -qx Australia/Brisbane
+@node2 timedatectl show -p Timezone --value | grep -qx Australia/Brisbane
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Templates and facts"
+text = '''
+Write a template and `banner.yml`, which puts it on every server in the group site as `/etc/motd`. It has two lines:
+`Name:` and the server's full name
+`Memory:` and its total memory in MB, with nothing after the number
+'''
+answer = '''
+mkdir templates
+vim templates/motd.j2
+Name: {{ ansible_facts['fqdn'] }}
+Memory: {{ ansible_facts['memtotal_mb'] }}
+:wq
+vim banner.yml
+---
+- name: Say what each server is
+  hosts: site
+  tasks:
+    - name: Write the message of the day
+      ansible.builtin.template:
+        src: motd.j2
+        dest: /etc/motd
+        mode: '0644'
+:wq
+ansible-playbook banner.yml
+'''
+check = '''
+@node1 head -n 1 /etc/motd | grep -qx 'Name: node1.lab.example.com'
+@node2 head -n 1 /etc/motd | grep -qx 'Name: node2.lab.example.com'
+@node1 sed -n 2p /etc/motd | grep -Eqx 'Memory: [0-9]+'
+@node2 test $(wc -l < /etc/motd) = 2
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Vault, users and sudo"
+text = '''
+Keep a password in an encrypted file, and write `staff.yml`, which uses it for the front desk's accounts on every server in the group site.
+The file is `secret.yml`. It has the variable `staff_password`, with the value `Harbour-22`.
+The vault password is `Lantern-58`. It's in the file `vault.pass`, so your playbooks run without asking.
+There's a group desk, and the users kim, with the user ID 2101, and lee, with 2102. Both are also in desk, and have that password.
+Everyone in desk can use sudo for anything, without a password.
+'''
+answer = '''
+echo Lantern-58 > vault.pass
+chmod 600 vault.pass
+sed -i '/^inventory/a vault_password_file = /home/admin/bookings/vault.pass' ansible.cfg
+ansible-vault create secret.yml
+staff_password: Harbour-22
+:wq
+vim staff.yml
+---
+- name: Make the front desk's accounts
+  hosts: site
+  vars_files:
+    - secret.yml
+  vars:
+    staff:
+      - name: kim
+        uid: 2101
+      - name: lee
+        uid: 2102
+  tasks:
+    - name: Make the group
+      ansible.builtin.group:
+        name: desk
+        state: present
+
+    - name: Make the users
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        uid: "{{ item.uid }}"
+        groups: desk
+        append: true
+        password: "{{ staff_password | password_hash('sha512') }}"
+        update_password: on_create
+      loop: "{{ staff }}"
+      no_log: true
+
+    - name: Let them use sudo
+      ansible.builtin.copy:
+        content: "%desk ALL=(ALL) NOPASSWD: ALL\n"
+        dest: /etc/sudoers.d/desk
+        mode: '0440'
+        validate: visudo -cf %s
+:wq
+ansible-playbook staff.yml
+'''
+check = '''
+head -n 1 /home/admin/bookings/secret.yml | grep -q '^\$ANSIBLE_VAULT;'
+echo Lantern-58 > /root/vp && ansible-vault view --vault-password-file /root/vp /home/admin/bookings/secret.yml | grep -Eq "^staff_password: ['\"]?Harbour-22"
+@node1 test "$(id -u kim) $(id -u lee)" = '2101 2102'
+@node2 id -nG lee | tr ' ' '\n' | grep -qx desk
+@node2 getent shadow kim | grep -q '^kim:\$'
+@node1 sudo -l -U kim | grep -q 'NOPASSWD: ALL'
+! grep -q Harbour-22 /home/admin/bookings/staff.yml
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Roles"
+text = '''
+Write a role called frontend in the project, and `app.yml`, which uses it on the group app.
+Apache listens on port 8181 instead of 80, and starts at boot.
+SELinux stays enforcing and allows that port, and the firewall lets it in.
+The home page comes from a template, and says `Bookings on`, then the server's short name.
+A handler restarts Apache when its settings change.
+'''
+answer = '''
+ansible-galaxy role init --init-path roles frontend
+vim roles/frontend/tasks/main.yml
+:%d
+---
+- name: Install what's needed
+  ansible.builtin.dnf:
+    name:
+      - httpd
+      - policycoreutils-python-utils
+    state: present
+
+- name: Let Apache use the port
+  community.general.seport:
+    ports: "{{ frontend_port }}"
+    proto: tcp
+    setype: http_port_t
+    state: present
+
+- name: Listen on it
+  ansible.builtin.lineinfile:
+    path: /etc/httpd/conf/httpd.conf
+    regexp: '^Listen '
+    line: "Listen {{ frontend_port }}"
+  notify: Restart Apache
+
+- name: Write the home page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    mode: '0644'
+
+- name: Start Apache now and at boot
+  ansible.builtin.service:
+    name: httpd
+    state: started
+    enabled: true
+
+- name: Let people in
+  ansible.posix.firewalld:
+    port: "{{ frontend_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+:wq
+vim roles/frontend/handlers/main.yml
+:%d
+---
+- name: Restart Apache
+  ansible.builtin.service:
+    name: httpd
+    state: restarted
+:wq
+vim roles/frontend/defaults/main.yml
+:%d
+---
+frontend_port: 8181
+:wq
+vim roles/frontend/templates/index.html.j2
+Bookings on {{ ansible_facts['hostname'] }}
+:wq
+vim app.yml
+---
+- name: Set up the booking page
+  hosts: app
+  roles:
+    - frontend
+:wq
+ansible-playbook app.yml
+curl http://node1:8181
+'''
+check = '''
+curl -s http://node1:8181 | grep -qx 'Bookings on node1'
+@node1 systemctl -q is-enabled httpd
+@node1 getenforce | grep -qx Enforcing
+@node1 semanage port -l | grep '^http_port_t' | grep -Eq '[ ,]8181,'
+@node1 ! ss -tln | grep -q ':80 '
+test -f /home/admin/bookings/roles/frontend/tasks/main.yml
+grep -rq 'Bookings on {{' /home/admin/bookings/roles/frontend/templates
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Storage"
+text = '''
+Write `disks.yml` for the group records.
+The whole of `/dev/vdb` is in a volume group called ledger.
+It has a logical volume called entries, of 900 MiB, with an ext4 file system.
+It's mounted on `/srv/entries`, now and at every boot.
+'''
+answer = '''
+vim disks.yml
+---
+- name: Make room for the records
+  hosts: records
+  tasks:
+    - name: Make the volume group
+      community.general.lvg:
+        vg: ledger
+        pvs: /dev/vdb
+
+    - name: Make the logical volume
+      community.general.lvol:
+        vg: ledger
+        lv: entries
+        size: 900m
+
+    - name: Put a file system on it
+      community.general.filesystem:
+        fstype: ext4
+        dev: /dev/ledger/entries
+
+    - name: Mount it
+      ansible.posix.mount:
+        path: /srv/entries
+        src: /dev/ledger/entries
+        fstype: ext4
+        state: mounted
+:wq
+ansible-playbook disks.yml
+'''
+check = '''
+@node2 test "$(lsblk -dbno SIZE /dev/ledger/entries)" = 943718400
+@node2 findmnt -no FSTYPE /srv/entries | grep -qx ext4
+@node2 grep -Eq '[[:space:]]/srv/entries[[:space:]]+ext4' /etc/fstab
+@node1 ! vgs ledger
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Blocks and errors"
+text = '''
+Write `records.yml` for the group site. It ends without a failure on both servers.
+It runs the command `vgs ledger`.
+Where that works, `/etc/records` says `Records are here`.
+Where it fails, `/etc/records` says `No records here`.
+'''
+answer = '''
+vim records.yml
+---
+- name: Say where the records are
+  hosts: site
+  tasks:
+    - name: Look for the volume group
+      block:
+        - name: Ask for it
+          ansible.builtin.command: vgs ledger
+          changed_when: false
+
+        - name: Say that they're here
+          ansible.builtin.copy:
+            content: "Records are here\n"
+            dest: /etc/records
+            mode: '0644'
+      rescue:
+        - name: Say that they aren't
+          ansible.builtin.copy:
+            content: "No records here\n"
+            dest: /etc/records
+            mode: '0644'
+:wq
+ansible-playbook records.yml
+'''
+check = '''
+@node1 grep -qx 'No records here' /etc/records
+@node2 grep -qx 'Records are here' /etc/records
+su - admin -c 'cd bookings && ansible-playbook records.yml' | grep -c 'failed=0' | grep -qx 2
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "System roles"
+text = '''
+Install the RHEL system roles on control. Write `time.yml` for the group site, which uses the timesync role.
+Both servers get their time from content.lab.example.com, with iburst on.
+'''
+answer = '''
+sudo dnf install -y rhel-system-roles
+vim time.yml
+---
+- name: Set the time
+  hosts: site
+  vars:
+    timesync_ntp_servers:
+      - hostname: content.lab.example.com
+        iburst: true
+  roles:
+    - rhel-system-roles.timesync
+:wq
+ansible-playbook time.yml
+'''
+check = '''
+rpm -q rhel-system-roles
+@node1 grep -Eq '^server content\.lab\.example\.com iburst' /etc/chrony.conf
+@node2 grep -Eq '^server content\.lab\.example\.com iburst' /etc/chrony.conf
+@node1 systemctl -q is-active chronyd
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Cron and targets"
+text = '''
+Write `jobs.yml`. It has two parts.
+On the group records, root has a cron job called `Pack up`, which runs `tar -czf /root/entries.tar.gz /srv/entries` at 23:15 every Sunday.
+On the whole group site, servers start in `multi-user.target`.
+'''
+answer = '''
+vim jobs.yml
+---
+- name: Pack up the records every week
+  hosts: records
+  tasks:
+    - name: Add the job
+      ansible.builtin.cron:
+        name: Pack up
+        minute: '15'
+        hour: '23'
+        weekday: '0'
+        job: tar -czf /root/entries.tar.gz /srv/entries
+
+- name: Start without a desktop
+  hosts: site
+  tasks:
+    - name: Set the default target
+      ansible.builtin.file:
+        src: /usr/lib/systemd/system/multi-user.target
+        dest: /etc/systemd/system/default.target
+        state: link
+:wq
+ansible-playbook jobs.yml
+'''
+check = '''
+@node2 crontab -l | grep -Eiq '^15 23 \* \* (0|7|sun) tar -czf /root/entries.tar.gz /srv/entries$'
+@node2 crontab -l | grep -qx '#Ansible: Pack up'
+@node1 systemctl get-default | grep -qx multi-user.target
+@node2 systemctl get-default | grep -qx multi-user.target
+'''
+
+[[papers]]
+id = "rhce-paper-2"
+title = "Practice exam 2: the photo archive"
+intro = "You're admin on control, and you can use sudo there. On node1 and node2, admin has your SSH key and can use sudo without a password. Another admin has started the project, in a Git repository at /srv/git/archive.git on control. Use the file names in the tasks. To mark it, both nodes are built again, and then your playbooks are run in the order of the tasks."
+minutes = 150
+user = "admin"
+consoles = ["control"]
+grade = { fresh = ["node1", "node2"], run = '''
+cd archive && ansible-playbook web.yml
+cd archive && ansible-playbook people.yml
+cd archive && ansible-playbook peers.yml
+cd archive && ansible-playbook backup-disk.yml
+cd archive && ansible-playbook photos.yml
+cd archive && ansible-playbook watch.yml
+cd archive && ansible-playbook motd.yml
+cd archive && ansible-playbook collect.yml
+''' }
+
+[papers.servers.control]
+packages = ["ansible-core", "ansible-navigator", "git-core"]
+trusts = ["node1", "node2"]
+setup = ["ready", '''
+install -d -o admin -g admin /srv/git
+cat > /root/seed.sh <<'END'
+git init -q --bare -b main /srv/git/archive.git
+git clone -q /srv/git/archive.git /tmp/seed 2> /dev/null
+cd /tmp/seed
+git config user.name Sam
+git config user.email sam@lab.example.com
+printf '[defaults]\ninventory = ./inventory\nremote_user = admin\nroles_path = ./roles:/usr/share/ansible/roles\ncollections_path = ./collections:/usr/share/ansible/collections\n\n[privilege_escalation]\nbecome = true\n' > ansible.cfg
+printf '[files]\nnode1\n\n[backup]\nnode2\n' > inventory
+printf -- '---\n- name: Set up the photo site\n  hosts: files\n  tasks:\n    - name: Install Apache\n      ansible.builtin.dnf:\n        name: apache\n        state: present\n\n    - name: Write the home page\n      ansible.builtin.copy:\n        content: "Photos\\n"\n        dest: /var/www/html/index.html\n        mode: 0644\n\n    - name: Start Apache\n      ansible.builtin.service:\n        name: httpd\n        state: started\n' > web.yml
+git add .
+git commit -q -m 'Start the photo site'
+git push -q origin main
+END
+su - admin -c 'bash -s' < /root/seed.sh
+rm -rf /tmp/seed /root/seed.sh
+''']
+
+[papers.servers.node1]
+packages = ["firewalld"]
+setup = ["ready", "systemctl -q enable --now firewalld"]
+
+[papers.servers.node2]
+packages = ["firewalld"]
+setup = ["ready", "systemctl -q enable --now firewalld"]
+
+[[papers.tasks]]
+on = "control"
+topic = "ansible-navigator"
+text = '''
+Clone the repository into `/home/admin/archive`. There, write `ansible-navigator.yml`, so that ansible-navigator:
+prints ordinary text
+runs without an execution environment
+uses the project's inventory
+doesn't save a record of each run
+'''
+answer = '''
+git clone /srv/git/archive.git
+cd archive
+vim ansible-navigator.yml
+---
+ansible-navigator:
+  ansible:
+    inventory:
+      entries:
+        - ./inventory
+  execution-environment:
+    enabled: false
+  mode: stdout
+  playbook-artifact:
+    enable: false
+:wq
+ansible-navigator inventory --graph
+'''
+check = '''
+test -f /home/admin/archive/web.yml
+su - admin -c 'cd archive && ansible-navigator inventory --graph' | grep -q node1
+grep -Eq '^ +mode: stdout' /home/admin/archive/ansible-navigator.yml
+grep -Eiq '^ +enable: *(false|no)' /home/admin/archive/ansible-navigator.yml
+grep -Eq '^ +- .*inventory' /home/admin/archive/ansible-navigator.yml
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Fixing a playbook"
+text = '''
+`web.yml` in the repository doesn't work. Fix it, so that `http://node1` says `Photos` to other servers, and still does after a restart.
+You'll need two collections, now and later. Put them in the project's collections directory:
+`ansible.posix`, from `http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz`
+`community.general`, from `http://content.lab.example.com/collections/community-general-8.6.8.tar.gz`
+'''
+answer = '''
+ansible-galaxy collection install http://content.lab.example.com/collections/ansible-posix-1.6.2.tar.gz http://content.lab.example.com/collections/community-general-8.6.8.tar.gz -p collections
+ansible-playbook web.yml
+vim web.yml
+:%d
+---
+- name: Set up the photo site
+  hosts: files
+  tasks:
+    - name: Install Apache
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Write the home page
+      ansible.builtin.copy:
+        content: "Photos\n"
+        dest: /var/www/html/index.html
+        mode: '0644'
+
+    - name: Start Apache now and at boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+
+    - name: Let people in
+      ansible.posix.firewalld:
+        service: http
+        permanent: true
+        immediate: true
+        state: enabled
+:wq
+ansible-playbook web.yml
+curl http://node1
+'''
+check = '''
+curl -s http://node1 | grep -qx Photos
+@node1 systemctl -q is-enabled httpd
+@node1 firewall-cmd --permanent --query-service=http
+@node1 stat -c %a /var/www/html/index.html | grep -qx 644
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Loops and conditions"
+text = '''
+Write `people.yml` for all servers, and a variables file called `people-list.yml`, with a list of people and their teams.
+kim and lee are in the team photo, and sam is in backup.
+The groups photo and backup are on every server.
+The people in photo are only on the group files, and those in backup only on the group backup.
+Each person is also in the group with their team's name.
+'''
+answer = '''
+vim people-list.yml
+---
+people:
+  - name: kim
+    team: photo
+  - name: lee
+    team: photo
+  - name: sam
+    team: backup
+:wq
+vim people.yml
+---
+- name: Make the teams and their people
+  hosts: all
+  vars_files:
+    - people-list.yml
+  tasks:
+    - name: Make the groups
+      ansible.builtin.group:
+        name: "{{ item }}"
+      loop:
+        - photo
+        - backup
+
+    - name: Make the photo team
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        groups: photo
+        append: true
+      loop: "{{ people }}"
+      when:
+        - item.team == 'photo'
+        - "'files' in group_names"
+
+    - name: Make the backup team
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        groups: backup
+        append: true
+      loop: "{{ people }}"
+      when:
+        - item.team == 'backup'
+        - "'backup' in group_names"
+:wq
+ansible-playbook people.yml
+'''
+check = '''
+@node1 id -nG kim | tr ' ' '\n' | grep -qx photo
+@node1 id -nG lee | tr ' ' '\n' | grep -qx photo
+@node1 ! id sam
+@node2 id -nG sam | tr ' ' '\n' | grep -qx backup
+@node2 ! id kim
+@node2 getent group photo
+grep -q 'team' /home/admin/archive/people-list.yml
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Templates and facts"
+text = '''
+Write `peers.yml`. It makes the file `/etc/archive/peers.conf` on the group files, from a template.
+Every server in the inventory has a line, whichever group it's in.
+Each line is the short name, an equals sign and the IP address, such as `node2=192.168.50.22`.
+The directory `/etc/archive` has the mode 0750.
+'''
+answer = '''
+mkdir templates
+vim templates/peers.conf.j2
+{% for host in groups['all'] %}
+{{ hostvars[host]['ansible_facts']['hostname'] }}={{ hostvars[host]['ansible_facts']['default_ipv4']['address'] }}
+{% endfor %}
+:wq
+vim peers.yml
+---
+- name: Collect facts from every server
+  hosts: all
+
+- name: Write the list of servers
+  hosts: files
+  tasks:
+    - name: Make the directory
+      ansible.builtin.file:
+        path: /etc/archive
+        state: directory
+        mode: '0750'
+
+    - name: Write the list
+      ansible.builtin.template:
+        src: peers.conf.j2
+        dest: /etc/archive/peers.conf
+        mode: '0640'
+:wq
+ansible-playbook peers.yml
+'''
+check = '''
+@node1 grep -Eqx 'node1=192\.168\.50\.[0-9]+' /etc/archive/peers.conf
+@node1 grep -Eqx 'node2=192\.168\.50\.[0-9]+' /etc/archive/peers.conf
+@node1 test $(wc -l < /etc/archive/peers.conf) = 2
+@node1 stat -c %a /etc/archive | grep -qx 750
+@node2 ! test -e /etc/archive/peers.conf
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Storage"
+text = '''
+Write `backup-disk.yml` for the group backup.
+`/dev/vdb` has a GPT partition of 2 GiB, with an XFS file system.
+It's mounted on `/backup` with the option `noexec`, now and at every boot.
+'''
+answer = '''
+vim backup-disk.yml
+---
+- name: Make room for backups
+  hosts: backup
+  tasks:
+    - name: Make the partition
+      community.general.parted:
+        device: /dev/vdb
+        label: gpt
+        number: 1
+        part_start: 1MiB
+        part_end: 2049MiB
+        state: present
+
+    - name: Put a file system on it
+      community.general.filesystem:
+        fstype: xfs
+        dev: /dev/vdb1
+
+    - name: Mount it
+      ansible.posix.mount:
+        path: /backup
+        src: /dev/vdb1
+        fstype: xfs
+        opts: noexec
+        state: mounted
+:wq
+ansible-playbook backup-disk.yml
+'''
+check = '''
+@node2 test "$(lsblk -bno SIZE /dev/vdb1)" -ge 2100000000
+@node2 test "$(lsblk -bno SIZE /dev/vdb1)" -le 2200000000
+@node2 findmnt -no FSTYPE /backup | grep -qx xfs
+@node2 findmnt -no OPTIONS /backup | grep -q noexec
+@node2 grep -Eq '[[:space:]]/backup[[:space:]]+xfs[[:space:]]+[^[:space:]]*noexec' /etc/fstab
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "System roles"
+text = '''
+Install the RHEL system roles on control. Write `photos.yml` for the group files.
+It makes the directory `/srv/photos`.
+Then it uses the selinux role for the rest.
+`/srv/photos` and everything in it has the type `httpd_sys_content_t`, for good.
+SELinux stays enforcing.
+The Boolean `httpd_use_nfs` is on, for good.
+'''
+answer = '''
+sudo dnf install -y rhel-system-roles
+vim photos.yml
+---
+- name: Make a home for the photos
+  hosts: files
+  vars:
+    selinux_state: enforcing
+    selinux_booleans:
+      - name: httpd_use_nfs
+        state: true
+        persistent: true
+    selinux_fcontexts:
+      - target: '/srv/photos(/.*)?'
+        setype: httpd_sys_content_t
+        state: present
+    selinux_restore_dirs:
+      - /srv/photos
+  pre_tasks:
+    - name: Make the directory
+      ansible.builtin.file:
+        path: /srv/photos
+        state: directory
+        mode: '0755'
+  roles:
+    - rhel-system-roles.selinux
+:wq
+ansible-playbook photos.yml
+'''
+check = '''
+@node1 stat -c %C /srv/photos | grep -q ':httpd_sys_content_t:'
+@node1 matchpathcon -n /srv/photos/a.jpg | grep -q ':httpd_sys_content_t:'
+@node1 getsebool httpd_use_nfs | grep -q 'on$'
+@node1 semanage boolean -l | grep -Eq '^httpd_use_nfs +\(on *, *on\)'
+@node1 grep -q '^SELINUX=enforcing' /etc/selinux/config
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Services"
+text = '''
+Write `watch.yml` for the group files. It makes a service called photo-watch.
+The unit file is in `/etc/systemd/system`.
+It runs `/usr/bin/sleep infinity` as the user nobody.
+It's running now, and it starts at boot.
+'''
+answer = '''
+vim watch.yml
+---
+- name: Watch for new photos
+  hosts: files
+  tasks:
+    - name: Write the unit
+      ansible.builtin.copy:
+        content: |
+          [Unit]
+          Description=Watch for new photos
+
+          [Service]
+          User=nobody
+          ExecStart=/usr/bin/sleep infinity
+
+          [Install]
+          WantedBy=multi-user.target
+        dest: /etc/systemd/system/photo-watch.service
+        mode: '0644'
+      notify: Restart the service
+
+    - name: Start it now and at boot
+      ansible.builtin.systemd_service:
+        name: photo-watch
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  handlers:
+    - name: Restart the service
+      ansible.builtin.systemd_service:
+        name: photo-watch
+        state: restarted
+:wq
+ansible-playbook watch.yml
+'''
+check = '''
+@node1 systemctl -q is-active photo-watch
+@node1 systemctl -q is-enabled photo-watch
+@node1 test -f /etc/systemd/system/photo-watch.service
+@node1 ps -o user= -C sleep | grep -q nobody
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Roles"
+text = '''
+Install a role in the project's roles directory, and write `motd.yml`, which runs it on every server.
+It's at `http://content.lab.example.com/roles/motd.tar.gz`. Use the file `roles/requirements.yml`, and call it `motd`.
+In its message, the owner is `Photo team` on the group files, and `Backup team` on the group backup.
+Set the owners in group_vars, not in the playbook.
+'''
+answer = '''
+mkdir -p roles group_vars
+vim roles/requirements.yml
+---
+- src: http://content.lab.example.com/roles/motd.tar.gz
+  name: motd
+:wq
+ansible-galaxy role install -r roles/requirements.yml -p roles
+cat roles/motd/defaults/main.yml
+echo 'motd_owner: Photo team' > group_vars/files.yml
+echo 'motd_owner: Backup team' > group_vars/backup.yml
+vim motd.yml
+---
+- name: Say who looks after each server
+  hosts: all
+  roles:
+    - motd
+:wq
+ansible-playbook motd.yml
+'''
+check = '''
+@node1 grep -q 'Photo team' /etc/motd
+@node2 grep -q 'Backup team' /etc/motd
+grep -rq 'motd_owner' /home/admin/archive/group_vars
+! grep -q 'motd_owner' /home/admin/archive/motd.yml
+grep -q 'motd.tar.gz' /home/admin/archive/roles/requirements.yml
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Archives and files"
+text = '''
+Write `collect.yml` for all servers.
+It packs up `/etc/yum.repos.d` as `/root/repos.tar.gz`.
+Then it brings each server's archive back to control, as `collected/node1.tar.gz` and `collected/node2.tar.gz` in the project.
+'''
+answer = '''
+vim collect.yml
+---
+- name: Keep a copy of each server's repositories
+  hosts: all
+  tasks:
+    - name: Pack them up
+      community.general.archive:
+        path: /etc/yum.repos.d
+        dest: /root/repos.tar.gz
+        format: gz
+        mode: '0600'
+
+    - name: Bring them back
+      ansible.builtin.fetch:
+        src: /root/repos.tar.gz
+        dest: "collected/{{ inventory_hostname }}.tar.gz"
+        flat: true
+:wq
+ansible-playbook collect.yml
+'''
+check = '''
+@node1 tar -tzf /root/repos.tar.gz
+@node2 tar -tzf /root/repos.tar.gz
+tar -tzf /home/admin/archive/collected/node1.tar.gz
+tar -tzf /home/admin/archive/collected/node2.tar.gz
+'''
+
+[[papers.tasks]]
+on = "control"
+topic = "Git"
+text = '''
+Save your work in Git, and push it to the repository that you cloned.
+Git ignores the directories collections and collected, and the file `ansible-navigator.log`.
+Everything else that you've added or changed is committed, with any message.
+Your name is `Lab Admin`, and your address is `admin@lab.example.com`.
+'''
+answer = '''
+git config --global user.name 'Lab Admin'
+git config --global user.email admin@lab.example.com
+printf 'collections/\ncollected/\nansible-navigator.log\n' > .gitignore
+git add .
+git status
+git commit -m 'Set up the photo archive'
+git push
+'''
+check = '''
+su - admin -c 'git -C /srv/git/archive.git ls-tree -r --name-only main' | grep -qx photos.yml
+su - admin -c 'git -C /srv/git/archive.git ls-tree -r --name-only main' | grep -qx ansible-navigator.yml
+su - admin -c 'git -C /srv/git/archive.git show main:web.yml' | grep -q 'name: httpd'
+! su - admin -c 'git -C /srv/git/archive.git ls-tree -r --name-only main' | grep -Eq '^(collections/|collected/|ansible-navigator.log)'
+su - admin -c 'git -C /srv/git/archive.git log -1 --format=%an main' | grep -qx 'Lab Admin'
+'''

@@ -5,5 +5,6 @@ sort_by = "date"
 transparent = true
 
 [extra]
+noindex = true
 search_title = "Guides from 2024"
 +++

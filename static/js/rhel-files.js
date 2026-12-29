@@ -1,4 +1,4 @@
-// The files of a simulated RHEL server, for the RHCSA labs: directories, permissions, links and
+// The files of a simulated RHEL server, for the RHCSA and RHCE labs: directories, permissions, links and
 // mounted file systems. rhel-shell.js reads commands, and the other rhel-*.js files are the commands.
 //
 //   const files = new RHEL.Files(world);

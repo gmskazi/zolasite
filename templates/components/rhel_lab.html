@@ -1,4 +1,4 @@
-{# A Linux practice lab from data/rhcsa.toml: {{ <rhel_lab id="rhcsa-users" /> }}. The start of
+{# A Linux practice lab from data/rhcsa.toml or data/rhce.toml: {{ <rhel_lab id="rhcsa-users" /> }}. The start of
    the ID says which file. The tasks and answers work without JavaScript. static/js/lab.js adds the terminal,
    and static/js/rhel-session.js checks the tasks.
 
@@ -13,7 +13,7 @@
   <div class="lab-head">
     <h3>{{ lab.title | escape_html }}</h3>
     <p>{{ lab.intro | escape_html }}</p>
-    <p class="lab-cables">These servers are simulated in your browser. They don't run Red Hat Enterprise Linux.</p>
+    <p class="lab-cables">These servers are simulated in your browser. They don't run Red Hat Enterprise Linux{% if track == "rhce" %} or the real Ansible{% endif %}.</p>
   </div>
   <div class="lab-terminal" data-lab-terminal>
     <p>Turn on JavaScript to use the practice terminal. The tasks and answers still work without it.</p>

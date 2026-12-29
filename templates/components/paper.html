@@ -1,4 +1,4 @@
-{# A hands-on practice exam from [[papers]] in data/rhcsa.toml:
+{# A hands-on practice exam from [[papers]] in data/rhcsa.toml or data/rhce.toml:
    {{ <paper id="rhcsa-paper-1" /> }}. static/js/paper.js runs it, by the rules in static/js/paper-sitting.js. As in
    lab.html, there can't be a blank line here. #}
 {%- component paper(id) %}
@@ -8,7 +8,7 @@
 {%- if found | length == 0 %}{{ throw(message="No practice exam called " ~ id ~ " in data/" ~ track ~ ".toml") }}{% endif %}
 {%- set paper = found | first %}
 <div class="exam paper" id="{{ id }}">
-  <p><strong>{{ paper.tasks | length }} tasks in {{ paper.minutes }} minutes.</strong> The servers are simulated in your browser. {{ paper.intro | escape_html | regex_replace(pattern="`([^`]+)`", rep="<code>$1</code>") | safe }}</p>
+  <p><strong>{{ paper.tasks | length }} tasks in {{ paper.minutes }} minutes.</strong> The servers{% if track == 'rhce' %} and Ansible{% endif %} are simulated in your browser. {{ paper.intro | escape_html | regex_replace(pattern="`([^`]+)`", rep="<code>$1</code>") | safe }}</p>
   <div data-exam-start><p>Turn on JavaScript to take the exam. Without it, the tasks and answers are below.</p></div>
   <noscript>
     <ol>

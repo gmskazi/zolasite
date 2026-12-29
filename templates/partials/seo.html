@@ -1,6 +1,6 @@
 {# Everything search engines and link previews read: the title, description, canonical address, share
    tags and structured data. Set `description` and `extra.search_title` in a page's front matter to
-   change what it shows. #}
+   change what it shows. `extra.noindex = true` keeps a section out of search results and the sitemap. #}
 {% set heading = config.title %}
 {% set description = config.description %}
 {% set url = current_url | default(value="") %}
@@ -30,6 +30,7 @@
   {% endif %}
 {% elif section is defined %}
   {% set heading = section.extra.search_title | default(value=section.title) %}
+  {% set noindex = section.extra.noindex | default(value=false) %}
   {% set description = section.description or config.description %}
 {% else %}
   {% set heading = "Page not found" %}
